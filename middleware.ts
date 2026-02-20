@@ -2,11 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { createServerClient } from "@supabase/ssr";
 
-import { getSupabaseEnv } from "@/lib/supabase/env";
-
 export async function middleware(req: NextRequest) {
   const res = NextResponse.next();
-  const { url, anonKey } = getSupabaseEnv();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
   const supabase = createServerClient(url, anonKey, {
     cookies: {
