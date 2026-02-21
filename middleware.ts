@@ -6,6 +6,7 @@ export async function middleware(req: NextRequest) {
   const res = NextResponse.next();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
+  if (!url || !anonKey) return res;
 
   const supabase = createServerClient(url, anonKey, {
     cookies: {
@@ -20,9 +21,11 @@ export async function middleware(req: NextRequest) {
     },
   });
 
+  try {
   await supabase.auth.getUser();
-
+} catch {
   return res;
+}
 }
 export const config = {
   matcher: [
