@@ -20,13 +20,15 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-
   try {
-  await supabase.auth.getUser();
-} catch {
+    await supabase.auth.getUser();
+  } catch {
+    return res;
+  }
+
   return res;
 }
-}
+  
 export const config = {
   matcher: [
     "/((?!_next/static|_next/image|favicon.ico|.*\\.ico$|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
