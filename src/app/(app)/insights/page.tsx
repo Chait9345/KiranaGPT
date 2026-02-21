@@ -58,6 +58,19 @@ function asDate(value: unknown): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+async function generateWithTimeout(
+  ai: GoogleGenAI,
+  input: { model: string; contents: string[] },
+  timeoutMs: number,
+) {
+  return await Promise.race([
+    ai.models.generateContent(input),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("AI request timed out")), timeoutMs),
+    ),
+  ]);
+}
+
 export default async function InsightsPage() {
   const supabase = await createSupabaseServerClient();
   const { data: inventory } = await supabase.from("inventory").select("*");
@@ -158,15 +171,24 @@ export default async function InsightsPage() {
         khatabook: (khatabook ?? []).slice(0, 50),
       };
 
-      const resp = await Promise.race([
-        ai.models.generateContent({
-          model: "gemini-2.5-flash",
-          contents: [`${prompt}\n\nData:\n${JSON.stringify(payload)}`],
-        }),
-        new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error("AI request timed out")), 12000),
-        ),
-      ]);
+      const input = {
+        model: "gemini-2.5-flash",
+        contents: [`${prompt}\n\nData:\n${JSON.stringify(payload)}`],
+      };
+
+      let resp:
+        | Awaited<ReturnType<GoogleGenAI["models"]["generateContent"]>>
+        | undefined;
+
+      try {
+        resp = await generateWithTimeout(ai, input, 25000);
+      } catch (e) {
+        if (e instanceof Error && e.message.includes("timed out")) {
+          resp = await generateWithTimeout(ai, input, 35000);
+        } else {
+          throw e;
+        }
+      }
 
       recommendation = resp.text ?? "";
       if (!recommendation.trim()) {
