@@ -1,12 +1,17 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { createServerClient } from "@supabase/ssr";
-
 export async function middleware(req: NextRequest) {
   const res = NextResponse.next();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
   if (!url || !anonKey) return res;
+
+  let createServerClient: typeof import("@supabase/ssr").createServerClient;
+  try {
+    ({ createServerClient } = await import("@supabase/ssr"));
+  } catch {
+    return res;
+  }
 
   const supabase = createServerClient(url, anonKey, {
     cookies: {
