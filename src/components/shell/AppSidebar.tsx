@@ -16,30 +16,46 @@ const nav = [
   { href: "/insights", label: "Dimaag AI", icon: BarChart3 },
 ];
 
-export function AppSidebar({ className }: { className?: string }) {
+export function AppSidebar({
+  className,
+  defaultOpen = false,
+  forceOpen,
+}: {
+  className?: string;
+  defaultOpen?: boolean;
+  forceOpen?: boolean;
+}) {
   const pathname = usePathname();
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(defaultOpen);
+  const isOpen = forceOpen ?? open;
 
   return (
     <aside
       className={cn(
         "h-full border-r border-border bg-card/40 backdrop-blur supports-[backdrop-filter]:bg-card/30",
-        open ? "w-[240px]" : "w-[70px]",
+        isOpen ? "w-[240px]" : "w-[70px]",
         "transition-[width] duration-200",
         className,
       )}
     >
-      <div className={cn("flex h-14 items-center gap-2 border-b border-border", open ? "px-4" : "px-2 justify-center")}
+      <div
+        className={cn(
+          "flex h-14 items-center gap-2 border-b border-border",
+          isOpen ? "px-4" : "px-2 justify-center",
+        )}
       >
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-foreground"
+          className={cn(
+            "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-foreground",
+            forceOpen && "hidden",
+          )}
           aria-label="Menu"
         >
           <Menu className="h-5 w-5" />
         </button>
-        {open ? (
+        {isOpen ? (
           <Link href="/" className="flex items-center" aria-label="Home">
             <Image
               src="/logo.png"
@@ -53,7 +69,7 @@ export function AppSidebar({ className }: { className?: string }) {
         ) : null}
       </div>
 
-      <nav className={cn("p-2", open && "p-3")}>
+      <nav className={cn("p-2", isOpen && "p-3")}>
         {nav.map((item) => {
           const active = pathname === item.href;
           const Icon = item.icon;
@@ -64,13 +80,13 @@ export function AppSidebar({ className }: { className?: string }) {
               href={item.href}
               className={cn(
                 "flex items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
-                open && "justify-start",
+                isOpen && "justify-start",
                 "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                 active && "bg-muted text-foreground ring-1 ring-border",
               )}
             >
               <Icon className="h-4 w-4" />
-              {open ? <span>{item.label}</span> : null}
+              {isOpen ? <span>{item.label}</span> : null}
             </Link>
           );
         })}
@@ -80,12 +96,12 @@ export function AppSidebar({ className }: { className?: string }) {
             type="submit"
             className={cn(
               "flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
-              open && "justify-start",
+              isOpen && "justify-start",
               "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
             )}
           >
             <LogOut className="h-4 w-4" />
-            {open ? <span>Sign Out</span> : null}
+            {isOpen ? <span>Sign Out</span> : null}
           </button>
         </form>
       </nav>
