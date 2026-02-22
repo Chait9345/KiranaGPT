@@ -86,7 +86,7 @@ export async function processImage(base64Image: string): Promise<ParsedItems> {
     "Analyze this retail note. For every item, extract the name, the weight/quantity (e.g., 1kg), and the price. Return a JSON array: { items: [{ item_name: string, stock_level: number, price_per_unit: number, unit_type: string }] }. Ensure you capture the quantity even if it is handwritten messy.";
 
   const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
+    model: "gemini-1.5-flash",
     contents: [
       "Extract items from this image.",
       {

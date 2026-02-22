@@ -172,7 +172,7 @@ export default async function InsightsPage() {
       };
 
       const input = {
-        model: "gemini-2.5-flash",
+        model: "gemini-1.5-flash",
         contents: [`${prompt}\n\nData:\n${JSON.stringify(payload)}`],
       };
 
