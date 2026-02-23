@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
 import { AppSidebar } from "@/components/shell/AppSidebar";
+import { FloatingActionButton } from "@/components/shell/FloatingActionButton";
 import { MobileNav } from "@/components/shell/MobileNav";
 import { TopBar } from "@/components/shell/TopBar";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -28,6 +29,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </div>
 
+      <FloatingActionButton />
       <MobileNav />
     </div>
   );

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Pencil } from "lucide-react";
+import { Pencil, TriangleAlert } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 import { cn } from "@/lib/utils";
@@ -13,7 +13,22 @@ type InventoryRow = {
   stock_level?: unknown;
   price_per_unit?: unknown;
   unit_type?: unknown;
+  expiry_date?: unknown;
 };
+
+function asDate(value: unknown): Date | null {
+  if (!value) return null;
+  const d = new Date(String(value));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function isExpirySoon(value: unknown): boolean {
+  const d = asDate(value);
+  if (!d) return false;
+  const now = Date.now();
+  const diff = d.getTime() - now;
+  return diff >= 0 && diff <= 30 * 24 * 60 * 60 * 1000;
+}
 
 export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
   const searchParams = useSearchParams();
@@ -108,6 +123,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
             const stock = Number(r.stock_level ?? 0) || 0;
             const unit = String(r.unit_type ?? "");
             const price = Number(r.price_per_unit ?? 0) || 0;
+            const expirySoon = isExpirySoon(r.expiry_date);
             const pct = Math.max(0, Math.min(100, (stock / maxStock) * 100));
 
             return (
@@ -122,12 +138,19 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                 whileTap={{ scale: 0.98 }}
                 className={cn(
                   "rounded-2xl border border-border bg-white/5 p-4 backdrop-blur-md",
-                  stock < 5 && "border-destructive/40 bg-destructive/5",
+                  stock === 0
+                    ? "border-red-500/40 bg-red-500/10"
+                    : stock < 5
+                      ? "border-destructive/40 bg-destructive/5"
+                      : null,
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold tracking-tight">{name}</div>
+                    <div className="flex items-center gap-2">
+                      <div className="truncate text-sm font-semibold tracking-tight">{name}</div>
+                      {expirySoon ? <TriangleAlert className="h-4 w-4 text-orange-300" /> : null}
+                    </div>
                     <div className="mt-1 text-xs text-muted-foreground">
                       {unit || "-"} · ₹ {price.toLocaleString("en-IN")}
                     </div>
@@ -147,7 +170,15 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                 <div className="mt-3">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>Stock</span>
-                    <span className="text-foreground">{stock}</span>
+                    <span
+                      className={cn(
+                        "text-foreground",
+                        stock === 0 && "text-red-200",
+                        stock > 0 && stock < 5 && "text-yellow-400",
+                      )}
+                    >
+                      {stock}
+                    </span>
                   </div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500">
                     <div
@@ -185,6 +216,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                 const stock = Number(r.stock_level ?? 0) || 0;
                 const unit = String(r.unit_type ?? "");
                 const price = Number(r.price_per_unit ?? 0) || 0;
+                const expirySoon = isExpirySoon(r.expiry_date);
 
                 return (
                   <motion.tr
@@ -195,11 +227,24 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                     transition={{ duration: 0.18 }}
                     className={cn(
                       "border-b border-border last:border-b-0",
-                      stock < 5 && "bg-destructive/5",
+                      stock === 0 ? "bg-red-500/10" : stock < 5 ? "bg-destructive/5" : null,
                     )}
                   >
-                    <td className="px-4 py-3 font-medium">{name}</td>
-                    <td className="px-4 py-3">{stock}</td>
+                    <td className={cn("px-4 py-3 font-medium", stock === 0 && "text-red-200")}>
+                      <div className="flex items-center gap-2">
+                        <span>{name}</span>
+                        {expirySoon ? <TriangleAlert className="h-4 w-4 text-orange-300" /> : null}
+                      </div>
+                    </td>
+                    <td
+                      className={cn(
+                        "px-4 py-3",
+                        stock === 0 && "text-red-200",
+                        stock > 0 && stock < 5 && "text-yellow-400",
+                      )}
+                    >
+                      {stock}
+                    </td>
                     <td className="px-4 py-3 text-muted-foreground">{unit || "-"}</td>
                     <td className="px-4 py-3">₹ {price.toLocaleString("en-IN")}</td>
                   </motion.tr>

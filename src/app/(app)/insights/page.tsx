@@ -1,7 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { GoogleGenAI } from "@google/genai";
-import ReactMarkdown from "react-markdown";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -71,6 +70,53 @@ async function generateWithTimeout(
   ]);
 }
 
+type Insight = {
+  title: string;
+  description: string;
+  urgency: "high" | "medium" | "low";
+  action_text: string;
+};
+
+function extractJson(text: string): unknown {
+  const trimmed = text.trim();
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const withoutFences = trimmed
+      .replace(/^```(?:json)?/i, "")
+      .replace(/```$/i, "")
+      .trim();
+
+    try {
+      return JSON.parse(withoutFences);
+    } catch {
+      const match = withoutFences.match(/\[[\s\S]*\]/);
+      if (!match) throw new Error("Gemini did not return JSON");
+      return JSON.parse(match[0]);
+    }
+  }
+}
+
+function coerceInsights(value: unknown): Insight[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((v) => (v && typeof v === "object" ? (v as Record<string, unknown>) : null))
+    .filter((v): v is Record<string, unknown> => Boolean(v))
+    .map((v) => {
+      const urgencyRaw = String(v.urgency ?? "low").toLowerCase();
+      const urgency: Insight["urgency"] =
+        urgencyRaw === "high" ? "high" : urgencyRaw === "medium" ? "medium" : "low";
+
+      return {
+        title: String(v.title ?? "Insight").slice(0, 60),
+        description: String(v.description ?? "").slice(0, 120),
+        urgency,
+        action_text: String(v.action_text ?? "").slice(0, 60),
+      };
+    })
+    .filter((v) => v.title.trim().length > 0);
+}
+
 export default async function InsightsPage() {
   const supabase = await createSupabaseServerClient();
   const { data: inventory } = await supabase.from("inventory").select("*");
@@ -134,7 +180,8 @@ export default async function InsightsPage() {
     .slice(0, 5);
 
   const apiKey = process.env.GEMINI_API_KEY;
-  let recommendation = "";
+  let rawOutput = "";
+  let insights: Insight[] = [];
   let error: string | null = null;
 
   if (!apiKey) {
@@ -143,19 +190,14 @@ export default async function InsightsPage() {
     try {
       const ai = new GoogleGenAI({ apiKey });
       const prompt =
-        "You are a Business Analyst for a predictive retail OS. Return a Markdown report using:\n" +
-        "- ## section headers\n" +
-        "- **bold** for key terms, names, and numbers\n" +
-        "- bullet points\n" +
-        "- Use blockquotes for urgent callouts, e.g. > **URGENT:** ...\n\n" +
-        "Analyze: (1) Inventory vs Weather in Bengaluru, (2) Dead stock (items not updated in 14+ days), (3) High-risk debtors (high debt + inactive), (4) Revenue trends from transactions.\n\n" +
-        "Include these sections:\n" +
-        "## Revenue Trends\n" +
-        "## Weather Signal (Bengaluru)\n" +
-        "## Inventory vs Weather Recommendations\n" +
-        "## Dead Stock Watchlist\n" +
-        "## High-Risk Debtors\n" +
-        "## Next 7 Days Plan\n";
+        "You are a retail operator copilot. Return STRICT JSON ONLY. No markdown, no prose.\n" +
+        "Return a JSON array of insights with this exact shape:\n" +
+        "[{\"title\": string, \"description\": string, \"urgency\": \"high\"|\"medium\"|\"low\", \"action_text\": string}]\n" +
+        "Rules:\n" +
+        "- Max 6 insights\n" +
+        "- description must be <= 15 words\n" +
+        "- action_text must be <= 6 words\n" +
+        "- Focus on revenue trends, weather signal (Bengaluru), low stock, dead stock, and high-risk debtors\n";
 
       const payload = {
         weather: {
@@ -190,9 +232,16 @@ export default async function InsightsPage() {
         }
       }
 
-      recommendation = resp.text ?? "";
-      if (!recommendation.trim()) {
+      rawOutput = resp.text ?? "";
+      if (!rawOutput.trim()) {
         error = "AI did not return a response.";
+      } else {
+        try {
+          const parsed = extractJson(rawOutput);
+          insights = coerceInsights(parsed).slice(0, 6);
+        } catch (e) {
+          error = describeError(e);
+        }
       }
     } catch (e) {
       error = describeError(e);
@@ -247,28 +296,61 @@ export default async function InsightsPage() {
           <div className="relative overflow-hidden rounded-2xl border border-emerald-500/50 bg-emerald-500/20 p-5 shadow-xl shadow-emerald-500/10">
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent" />
             <div className="relative">
-              <div className="text-sm font-semibold text-emerald-300">AI Recommendation</div>
-              <div className="mt-3 text-sm text-foreground">
-                {error ? (
-                  <div className="whitespace-pre-wrap">{error}</div>
-                ) : (
-                  <ReactMarkdown
-                    components={{
-                      blockquote: ({ children }) => (
-                        <blockquote className="my-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm">
-                          {children}
-                        </blockquote>
-                      ),
-                      h2: ({ children }) => (
-                        <h2 className="mt-4 text-sm font-semibold tracking-tight text-foreground">{children}</h2>
-                      ),
-                      ul: ({ children }) => <ul className="mt-2 list-disc space-y-1 pl-5">{children}</ul>,
-                    }}
-                  >
-                    {recommendation}
-                  </ReactMarkdown>
-                )}
-              </div>
+              <div className="text-sm font-semibold text-emerald-300">Dimaag AI</div>
+
+              {error ? <div className="mt-3 whitespace-pre-wrap text-sm text-foreground">{error}</div> : null}
+
+              {!error && insights.length ? (
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {insights.map((it, idx) => {
+                    const urgencyClass =
+                      it.urgency === "high"
+                        ? "border-red-500/50 shadow-[0_0_0_1px_rgba(239,68,68,0.35),0_0_24px_rgba(239,68,68,0.12)]"
+                        : it.urgency === "medium"
+                          ? "border-amber-500/40"
+                          : "border-emerald-500/30";
+
+                    const badgeClass =
+                      it.urgency === "high"
+                        ? "bg-red-500/15 text-red-200"
+                        : it.urgency === "medium"
+                          ? "bg-amber-500/15 text-amber-200"
+                          : "bg-emerald-500/15 text-emerald-200";
+
+                    return (
+                      <div
+                        key={`${it.title}-${idx}`}
+                        className={
+                          "relative overflow-hidden rounded-2xl border bg-black/15 p-4 backdrop-blur-md " +
+                          urgencyClass
+                        }
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-semibold tracking-tight text-foreground">{it.title}</div>
+                            <div className="mt-1 text-xs text-muted-foreground">{it.description}</div>
+                          </div>
+                          <span className={"shrink-0 rounded-full px-2 py-1 text-[11px] font-medium " + badgeClass}>
+                            {it.urgency.toUpperCase()}
+                          </span>
+                        </div>
+
+                        {it.action_text.trim().length ? (
+                          <div className="mt-3">
+                            <div className="inline-flex h-9 items-center justify-center rounded-xl bg-emerald-500/20 px-3 text-sm font-medium text-emerald-100 ring-1 ring-emerald-500/30">
+                              {it.action_text}
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
+
+              {!error && !insights.length && rawOutput.trim().length ? (
+                <div className="mt-3 whitespace-pre-wrap text-sm text-foreground">{rawOutput}</div>
+              ) : null}
             </div>
           </div>
         </CardContent>
