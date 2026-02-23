@@ -25,10 +25,14 @@ export function MobileSidebar() {
 
       {open ? (
         <div className="fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
+          <div
+            className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+            onClick={() => setOpen(false)}
+          />
 
-          <div className="absolute inset-y-0 left-0 w-80 max-w-[85vw] bg-slate-900 text-white">
-            <div className="flex h-14 items-center justify-end border-b border-white/10 bg-slate-900 px-3 pt-[env(safe-area-inset-top)]">
+          <div className="absolute inset-y-0 left-0 w-80 max-w-[85vw]">
+            <div className="h-full rounded-r-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white shadow-2xl ring-1 ring-white/10">
+              <div className="flex h-14 items-center justify-end border-b border-white/10 bg-white/0 px-3 pt-[env(safe-area-inset-top)]">
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -40,12 +44,13 @@ export function MobileSidebar() {
               >
                 <X className="h-4 w-4" />
               </button>
-            </div>
+              </div>
 
-            <AppSidebar
-              forceOpen
-              className="h-[calc(100dvh-3.5rem)] w-full border-r-0 bg-slate-900 text-white"
-            />
+              <AppSidebar
+                forceOpen
+                className="h-[calc(100dvh-3.5rem)] w-full border-r-0 bg-transparent text-white supports-[backdrop-filter]:bg-transparent"
+              />
+            </div>
           </div>
         </div>
       ) : null}
