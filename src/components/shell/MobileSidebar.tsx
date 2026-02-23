@@ -49,7 +49,7 @@ export function MobileSidebar() {
               <AppSidebar
                 forceOpen
                 variant="mobile"
-                className="h-[calc(100dvh-3.5rem)] w-full border-r-0 bg-transparent text-white supports-[backdrop-filter]:bg-transparent"
+                className="h-[calc(100dvh-3.5rem)] w-full border-r-0"
               />
             </div>
           </div>
