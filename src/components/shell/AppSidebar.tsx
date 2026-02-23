@@ -4,13 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
-import { BarChart3, BookOpen, Boxes, LayoutDashboard, LogOut, Menu } from "lucide-react";
+import { BarChart3, BookOpen, Boxes, LayoutDashboard, LogOut, Menu, Receipt } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { signOut } from "@/lib/actions/auth";
 
 const nav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/pos", label: "Quick Sell", icon: Receipt },
   { href: "/inventory", label: "Stock manager", icon: Boxes },
   { href: "/ledger", label: "Udhaar Book", icon: BookOpen },
   { href: "/insights", label: "Dimaag AI", icon: BarChart3 },
