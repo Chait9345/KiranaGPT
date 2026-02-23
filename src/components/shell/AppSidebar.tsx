@@ -33,7 +33,7 @@ export function AppSidebar({
   const isMobile = variant === "mobile";
 
   const asideBase = isMobile
-    ? "h-full bg-transparent text-white"
+    ? "h-full bg-slate-950/95 text-white backdrop-blur supports-[backdrop-filter]:bg-slate-950/80"
     : "h-full border-r border-border bg-card/40 backdrop-blur supports-[backdrop-filter]:bg-card/30";
 
   const headerBase = isMobile
@@ -41,11 +41,11 @@ export function AppSidebar({
     : "border-b border-border";
 
   const itemBase = isMobile
-    ? "text-white/90 hover:bg-white/10 hover:text-white"
+    ? "bg-white/5 text-white/90 hover:bg-white/10 hover:text-white"
     : "text-muted-foreground hover:bg-muted/60 hover:text-foreground";
 
   const itemActive = isMobile
-    ? "bg-white/12 text-white ring-1 ring-white/15"
+    ? "bg-white/15 text-white ring-1 ring-white/20"
     : "bg-muted text-foreground ring-1 ring-border";
 
   const menuButtonBase = isMobile
