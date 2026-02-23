@@ -48,6 +48,24 @@ export async function checkoutPos(input: {
     totalAmount += (Number(it.price_per_unit) || 0) * (Number(it.quantity) || 0);
   }
 
+  if (input.payment_status === "pending" && input.customer_id) {
+    const { data: cust, error: custErr } = await supabase
+      .from("khatabook")
+      .select("id,total_debt,credit_limit")
+      .eq("id", input.customer_id)
+      .eq("owner_id", owner_id)
+      .maybeSingle();
+
+    if (custErr) return { ok: false, error: custErr.message };
+    if (!cust) return { ok: false, error: "Customer not found" };
+
+    const currentDebt = Number((cust as any).total_debt ?? 0) || 0;
+    const limit = Number((cust as any).credit_limit ?? 2000) || 2000;
+    if (currentDebt + totalAmount > limit) {
+      return { ok: false, error: "Credit limit reached for this customer" };
+    }
+  }
+
   for (const it of items) {
     const { data: invRow, error: invErr } = await supabase
       .from("inventory")

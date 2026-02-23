@@ -20,7 +20,7 @@ export default async function PosPage() {
   const { data: customers } = user
     ? await supabase
         .from("khatabook")
-        .select("id,customer_name,phone_number,total_debt")
+        .select("*")
         .eq("owner_id", user.id)
         .order("updated_at", { ascending: false })
         .limit(50)

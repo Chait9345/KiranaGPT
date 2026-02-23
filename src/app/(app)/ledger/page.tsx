@@ -6,6 +6,13 @@ import { LedgerClient } from "@/components/features/LedgerClient";
 
 export default async function LedgerPage() {
   const supabase = await createSupabaseServerClient();
+
+  try {
+    await supabase.rpc("decay_khatabook_trust_scores");
+  } catch {
+    // ignore
+  }
+
   const { data: customers } = await supabase.from("khatabook").select("*");
   const rows = (customers ?? []) as Array<Record<string, unknown>>;
 

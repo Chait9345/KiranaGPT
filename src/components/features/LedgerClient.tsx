@@ -2,13 +2,16 @@
 
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Pencil } from "lucide-react";
+import { Pencil, Shield } from "lucide-react";
+import Link from "next/link";
 
 type LedgerRow = {
   id?: string | number;
   customer_name?: unknown;
   phone_number?: unknown;
   total_debt?: unknown;
+  trust_score?: unknown;
+  credit_limit?: unknown;
 };
 
 type TransactionRow = {
@@ -108,9 +111,19 @@ export function LedgerClient({
             const name = String(r.customer_name ?? "");
             const phone = String(r.phone_number ?? "");
             const amount = Number(r.total_debt ?? 0) || 0;
+            const trust = Number(r.trust_score ?? 100);
+            const limit = Number(r.credit_limit ?? 2000);
+            const limitReached = amount > limit;
             const hasPhone = phone.trim().length > 0;
             const customerId = String((r as { id?: unknown }).id ?? "").trim();
             const lastPurchases = customerId ? transactionsByCustomer?.[customerId] : undefined;
+
+            const shieldClass =
+              trust >= 80
+                ? "text-emerald-300"
+                : trust >= 50
+                  ? "text-yellow-300"
+                  : "text-red-300";
 
             return (
               <motion.div
@@ -125,8 +138,20 @@ export function LedgerClient({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-semibold tracking-tight">{name}</div>
+                    <div className="flex items-center gap-2">
+                      <div className="truncate text-sm font-semibold tracking-tight">{name}</div>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-white/80">
+                        <Shield className={"h-3.5 w-3.5 " + shieldClass} />
+                        {Number.isFinite(trust) ? Math.max(0, Math.min(100, Math.round(trust))) : 100}
+                      </span>
+                    </div>
                     <div className="mt-1 text-xs text-muted-foreground">{phone || "-"}</div>
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                      <span>Limit: ₹ {Number.isFinite(limit) ? Math.round(limit).toLocaleString("en-IN") : "2,000"}</span>
+                      {limitReached ? (
+                        <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-red-200">Limit Reached</span>
+                      ) : null}
+                    </div>
                   </div>
 
                   <motion.button
@@ -148,6 +173,16 @@ export function LedgerClient({
                 <div className="mt-3">
                   {hasPhone ? (
                     <div className="grid gap-2">
+                      <Link
+                        href={`/pos?customer=${encodeURIComponent(customerId)}`}
+                        aria-disabled={limitReached}
+                        className={
+                          "inline-flex h-10 w-full items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-medium text-foreground" +
+                          (limitReached ? " pointer-events-none opacity-60" : "")
+                        }
+                      >
+                        Add Credit
+                      </Link>
                       <motion.a
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
@@ -192,6 +227,8 @@ export function LedgerClient({
               <th className="px-4 py-3 font-medium">Customer</th>
               <th className="px-4 py-3 font-medium">Phone</th>
               <th className="px-4 py-3 font-medium">Total Debt</th>
+              <th className="px-4 py-3 font-medium">Trust</th>
+              <th className="px-4 py-3 font-medium">Limit</th>
               <th className="px-4 py-3 font-medium">Action</th>
             </tr>
           </thead>
@@ -201,9 +238,19 @@ export function LedgerClient({
                 const name = String(r.customer_name ?? "");
                 const phone = String(r.phone_number ?? "");
                 const amount = Number(r.total_debt ?? 0) || 0;
+                const trust = Number(r.trust_score ?? 100);
+                const limit = Number(r.credit_limit ?? 2000);
+                const limitReached = amount > limit;
                 const hasPhone = phone.trim().length > 0;
                 const customerId = String((r as { id?: unknown }).id ?? "").trim();
                 const lastPurchases = customerId ? transactionsByCustomer?.[customerId] : undefined;
+
+                const shieldClass =
+                  trust >= 80
+                    ? "text-emerald-300"
+                    : trust >= 50
+                      ? "text-yellow-300"
+                      : "text-red-300";
 
                 return (
                   <motion.tr
@@ -218,8 +265,32 @@ export function LedgerClient({
                     <td className="px-4 py-3 text-muted-foreground">{phone}</td>
                     <td className="px-4 py-3">₹ {amount.toLocaleString("en-IN")}</td>
                     <td className="px-4 py-3">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-white/80">
+                        <Shield className={"h-3.5 w-3.5 " + shieldClass} />
+                        {Number.isFinite(trust) ? Math.max(0, Math.min(100, Math.round(trust))) : 100}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-muted-foreground">₹ {Number.isFinite(limit) ? Math.round(limit).toLocaleString("en-IN") : "2,000"}</span>
+                        {limitReached ? (
+                          <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] text-red-200">Limit Reached</span>
+                        ) : null}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
                       {hasPhone ? (
                         <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/pos?customer=${encodeURIComponent(customerId)}`}
+                            aria-disabled={limitReached}
+                            className={
+                              "inline-flex items-center rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-foreground" +
+                              (limitReached ? " pointer-events-none opacity-60" : "")
+                            }
+                          >
+                            Add Credit
+                          </Link>
                           <motion.a
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
@@ -252,7 +323,7 @@ export function LedgerClient({
 
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-sm text-muted-foreground">
+                <td colSpan={6} className="px-4 py-6 text-center text-sm text-muted-foreground">
                   No matching customers.
                 </td>
               </tr>

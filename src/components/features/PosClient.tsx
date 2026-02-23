@@ -3,7 +3,7 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, Minus, Plus, Receipt, Send, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import { checkoutPos } from "@/lib/actions/pos";
@@ -21,6 +21,8 @@ type CustomerRow = {
   id?: unknown;
   customer_name?: unknown;
   phone_number?: unknown;
+  total_debt?: unknown;
+  credit_limit?: unknown;
 };
 
 type CartLine = {
@@ -86,6 +88,7 @@ export function PosClient({
   customers: Record<string, unknown>[];
 }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [cart, setCart] = React.useState<CartLine[]>([]);
   const [busy, setBusy] = React.useState<string | null>(null);
   const [customerId, setCustomerId] = React.useState<string>("");
@@ -111,13 +114,32 @@ export function PosClient({
         id: toId(r.id),
         name: String(r.customer_name ?? "").trim() || "Customer",
         phone: String(r.phone_number ?? "").trim(),
+        total_debt: toNumber(r.total_debt),
+        credit_limit: toNumber(r.credit_limit) || 2000,
       }))
       .filter((r) => r.id);
   }, [customers]);
 
+  React.useEffect(() => {
+    const cid = String(searchParams.get("customer") ?? "").trim();
+    if (cid) {
+      setCustomerId(cid);
+    }
+  }, [searchParams]);
+
   const total = React.useMemo(() => {
     return cart.reduce((sum, l) => sum + l.price_per_unit * l.quantity, 0);
   }, [cart]);
+
+  const selectedCustomer = React.useMemo(() => {
+    return customerOptions.find((c) => c.id === customerId) ?? null;
+  }, [customerOptions, customerId]);
+
+  const limitReached = React.useMemo(() => {
+    if (!selectedCustomer) return false;
+    const nextDebt = (selectedCustomer.total_debt || 0) + total;
+    return nextDebt > (selectedCustomer.credit_limit || 2000);
+  }, [selectedCustomer, total]);
 
   function addToCart(item: { id: string; name: string; price: number; unit: string }) {
     setCart((prev) => {
@@ -351,17 +373,23 @@ export function PosClient({
 
                 <button
                   type="button"
-                  disabled={!cart.length || busy != null || !customerId}
+                  disabled={!cart.length || busy != null || !customerId || limitReached}
                   onClick={() => doCheckout("pending")}
                   className={cn(
                     "inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-emerald-500/30 bg-slate-950 px-4 text-sm font-semibold text-white",
-                    (!cart.length || busy != null || !customerId) && "opacity-60",
+                    (!cart.length || busy != null || !customerId || limitReached) && "opacity-60",
                   )}
                 >
                   <Receipt className="h-4 w-4" />
                   Add to Udhaar
                 </button>
               </div>
+
+              {customerId && limitReached ? (
+                <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+                  Limit Reached for this customer.
+                </div>
+              ) : null}
 
               <button
                 type="button"

@@ -1,4 +1,5 @@
 import { MobileSidebar } from "@/components/shell/MobileSidebar";
+import { VoiceCommandButton } from "@/components/shell/VoiceCommandButton";
 
 export function TopBar({ title }: { title: string }) {
   return (
@@ -11,6 +12,7 @@ export function TopBar({ title }: { title: string }) {
           <h1 className="truncate text-sm font-semibold tracking-tight">{title}</h1>
         </div>
         <div className="flex items-center gap-2">
+          <VoiceCommandButton />
           <div className="hidden text-xs text-muted-foreground sm:block">India-first retail ops</div>
           <div className="h-8 w-8 rounded-xl bg-primary/15 ring-1 ring-primary/25" />
         </div>
