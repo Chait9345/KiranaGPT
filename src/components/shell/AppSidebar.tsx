@@ -20,19 +20,42 @@ export function AppSidebar({
   className,
   defaultOpen = false,
   forceOpen,
+  variant = "default",
 }: {
   className?: string;
   defaultOpen?: boolean;
   forceOpen?: boolean;
+  variant?: "default" | "mobile";
 }) {
   const pathname = usePathname();
   const [open, setOpen] = React.useState(defaultOpen);
   const isOpen = forceOpen ?? open;
+  const isMobile = variant === "mobile";
+
+  const asideBase = isMobile
+    ? "h-full bg-transparent text-white"
+    : "h-full border-r border-border bg-card/40 backdrop-blur supports-[backdrop-filter]:bg-card/30";
+
+  const headerBase = isMobile
+    ? "border-b border-white/10"
+    : "border-b border-border";
+
+  const itemBase = isMobile
+    ? "text-white/90 hover:bg-white/10 hover:text-white"
+    : "text-muted-foreground hover:bg-muted/60 hover:text-foreground";
+
+  const itemActive = isMobile
+    ? "bg-white/12 text-white ring-1 ring-white/15"
+    : "bg-muted text-foreground ring-1 ring-border";
+
+  const menuButtonBase = isMobile
+    ? "border border-white/10 bg-white/10 text-white"
+    : "border border-white/10 bg-white/5 text-foreground";
 
   return (
     <aside
       className={cn(
-        "h-full border-r border-border bg-card/40 backdrop-blur supports-[backdrop-filter]:bg-card/30",
+        asideBase,
         isOpen ? "w-[240px]" : "w-[70px]",
         "transition-[width] duration-200",
         className,
@@ -40,7 +63,8 @@ export function AppSidebar({
     >
       <div
         className={cn(
-          "flex h-14 items-center gap-2 border-b border-border",
+          "flex h-14 items-center gap-2",
+          headerBase,
           isOpen ? "px-4" : "px-2 justify-center",
         )}
       >
@@ -48,7 +72,8 @@ export function AppSidebar({
           type="button"
           onClick={() => setOpen((v) => !v)}
           className={cn(
-            "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-foreground",
+            "inline-flex h-10 w-10 items-center justify-center rounded-xl",
+            menuButtonBase,
             forceOpen && "hidden",
           )}
           aria-label="Menu"
@@ -81,8 +106,8 @@ export function AppSidebar({
               className={cn(
                 "flex items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
                 isOpen && "justify-start",
-                "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                active && "bg-muted text-foreground ring-1 ring-border",
+                itemBase,
+                active && itemActive,
               )}
             >
               <Icon className="h-4 w-4" />
@@ -97,7 +122,7 @@ export function AppSidebar({
             className={cn(
               "flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
               isOpen && "justify-start",
-              "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+              itemBase,
             )}
           >
             <LogOut className="h-4 w-4" />
