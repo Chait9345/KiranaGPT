@@ -1,7 +1,7 @@
 "use server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { askClaude, describeError } from "@/lib/anthropic";
+import { askAI, describeError } from "@/lib/ai";
 
 export type ChatMessage = {
   role: "user" | "assistant";
@@ -71,7 +71,7 @@ export async function askShopAssistant(history: ChatMessage[], message: string):
     `Shopkeeper: ${text}`;
 
   try {
-    const reply = await askClaude({ system, content: prompt, maxTokens: 512, timeoutMs: 20000 });
+    const reply = await askAI({ system, content: prompt, maxTokens: 512, timeoutMs: 20000 });
     if (!reply) return { ok: false, error: "The assistant didn't return a response - try again." };
     return { ok: true, reply };
   } catch (e) {

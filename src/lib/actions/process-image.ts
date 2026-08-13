@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { askClaude, extractJson } from "@/lib/anthropic";
+import { askAI, extractJson } from "@/lib/ai";
 
 type ParsedItems = {
   items: Array<{
@@ -58,7 +58,7 @@ export async function processImage(base64Image: string): Promise<ParsedItems> {
   const { data: imageData, mimeType } = parseDataUrl(base64Image);
   const media_type = SUPPORTED_MIME_TYPES.has(mimeType) ? mimeType : "image/jpeg";
 
-  const text = await askClaude({
+  const text = await askAI({
     kind: "vision",
     system:
       "Analyze this retail note. For every item, extract the name, the weight/quantity (e.g., 1kg), and the price. " +

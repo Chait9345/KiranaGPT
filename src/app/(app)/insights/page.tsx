@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { askClaude, extractJson } from "@/lib/anthropic";
+import { askAI, extractJson } from "@/lib/ai";
 
 export const runtime = "nodejs";
 
@@ -161,8 +161,8 @@ export default async function InsightsPage() {
   let insights: Insight[] = [];
   let error: string | null = null;
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    error = "Missing ANTHROPIC_API_KEY env var";
+  if (!process.env.GROQ_API_KEY) {
+    error = "Missing GROQ_API_KEY env var";
   } else {
     try {
       const system =
@@ -189,7 +189,7 @@ export default async function InsightsPage() {
         khatabook: (khatabook ?? []).slice(0, 50),
       };
 
-      rawOutput = await askClaude({
+      rawOutput = await askAI({
         system,
         content: `Data:\n${JSON.stringify(payload)}`,
         maxTokens: 1024,

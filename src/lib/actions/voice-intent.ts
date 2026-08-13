@@ -1,6 +1,6 @@
 "use server";
 
-import { askClaude, extractJson, describeError } from "@/lib/anthropic";
+import { askAI, extractJson, describeError } from "@/lib/ai";
 
 type VoiceIntentResult =
   | { ok: true; intent: unknown }
@@ -14,7 +14,7 @@ export async function parseVoiceIntent(transcript: string): Promise<VoiceIntentR
   if (!text) return { ok: false, error: "Missing transcript" };
 
   try {
-    const raw = await askClaude({
+    const raw = await askAI({
       system:
         "Return STRICT JSON ONLY. No markdown, no prose.\n" +
         "Parse the user's retail voice command into intent.\n" +
