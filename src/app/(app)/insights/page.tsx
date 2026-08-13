@@ -65,6 +65,18 @@ type Insight = {
   action_text: string;
 };
 
+// The model is asked for a bare array, but instruction-following isn't
+// perfect - some responses wrap it as { insights: [...] } instead. Accept
+// both shapes rather than silently producing zero insights.
+function toInsightArray(parsed: unknown): unknown[] {
+  if (Array.isArray(parsed)) return parsed;
+  if (parsed && typeof parsed === "object") {
+    const obj = parsed as Record<string, unknown>;
+    if (Array.isArray(obj.insights)) return obj.insights;
+  }
+  return [];
+}
+
 function coerceInsights(value: unknown): Insight[] {
   if (!Array.isArray(value)) return [];
   return value
@@ -201,9 +213,12 @@ export default async function InsightsPage() {
       } else {
         try {
           const parsed = extractJson(rawOutput);
-          insights = coerceInsights(parsed).slice(0, 6);
-        } catch (e) {
-          error = describeError(e);
+          insights = coerceInsights(toInsightArray(parsed)).slice(0, 6);
+          if (!insights.length) {
+            error = "Couldn't generate insights this time - try refreshing the page.";
+          }
+        } catch {
+          error = "Couldn't generate insights this time - try refreshing the page.";
         }
       }
     } catch (e) {
@@ -308,10 +323,6 @@ export default async function InsightsPage() {
                     );
                   })}
                 </div>
-              ) : null}
-
-              {!error && !insights.length && rawOutput.trim().length ? (
-                <div className="mt-3 whitespace-pre-wrap text-sm text-foreground">{rawOutput}</div>
               ) : null}
             </div>
           </div>
