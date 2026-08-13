@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { SerwistProvider } from "@serwist/turbopack/react";
 import "./globals.css";
 
 import { EliteWelcomeOverlay } from "@/components/shell/EliteWelcomeOverlay";
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
     title: "KiranaGPT",
   },
 };
@@ -34,7 +35,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#0a0a0a",
+  themeColor: "#f5f7f8",
   viewportFit: "cover",
 };
 
@@ -53,8 +54,10 @@ export default function RootLayout({
         </head>
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-dvh bg-background text-foreground antialiased`}
       >
-        <EliteWelcomeOverlay />
-        {children}
+        <SerwistProvider swUrl="/serwist/sw.js">
+          <EliteWelcomeOverlay />
+          {children}
+        </SerwistProvider>
       </body>
     </html>
   );

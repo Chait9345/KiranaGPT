@@ -1,11 +1,21 @@
 "use client";
 
 import * as React from "react";
+import { useActionState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Pencil, TriangleAlert } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { updateInventoryItem, type UpdateInventoryState } from "@/lib/actions/inventory";
 
 type InventoryRow = {
   id?: string | number;
@@ -14,7 +24,114 @@ type InventoryRow = {
   price_per_unit?: unknown;
   unit_type?: unknown;
   expiry_date?: unknown;
+  barcode?: unknown;
 };
+
+const editInitialState: UpdateInventoryState = { ok: false };
+
+function EditInventoryDialog({ row, onClose }: { row: InventoryRow | null; onClose: () => void }) {
+  const [state, formAction, pending] = useActionState(updateInventoryItem, editInitialState);
+
+  React.useEffect(() => {
+    if (state.ok) onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ok]);
+
+  if (!row) return null;
+
+  return (
+    <Dialog open={Boolean(row)} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit Item</DialogTitle>
+          <DialogDescription>Update stock, price, or unit for this item.</DialogDescription>
+        </DialogHeader>
+
+        <form action={formAction} className="grid gap-3">
+          <input type="hidden" name="id" value={String(row.id ?? "")} />
+
+          <div className="grid gap-2">
+            <label htmlFor="edit_item_name" className="text-sm font-medium">
+              Item Name
+            </label>
+            <input
+              id="edit_item_name"
+              name="item_name"
+              required
+              defaultValue={String(row.item_name ?? "")}
+              className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <label htmlFor="edit_stock_level" className="text-sm font-medium">
+                Stock Level
+              </label>
+              <input
+                id="edit_stock_level"
+                name="stock_level"
+                type="number"
+                step="1"
+                defaultValue={Number(row.stock_level ?? 0) || 0}
+                className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              />
+            </div>
+            <div className="grid gap-2">
+              <label htmlFor="edit_unit_type" className="text-sm font-medium">
+                Unit
+              </label>
+              <input
+                id="edit_unit_type"
+                name="unit_type"
+                defaultValue={String(row.unit_type ?? "")}
+                className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-2">
+            <label htmlFor="edit_price_per_unit" className="text-sm font-medium">
+              Price per Unit
+            </label>
+            <input
+              id="edit_price_per_unit"
+              name="price_per_unit"
+              type="number"
+              step="0.01"
+              defaultValue={Number(row.price_per_unit ?? 0) || 0}
+              className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            />
+          </div>
+
+          <div className="grid gap-2">
+            <label htmlFor="edit_barcode" className="text-sm font-medium">
+              Barcode
+            </label>
+            <input
+              id="edit_barcode"
+              name="barcode"
+              defaultValue={String(row.barcode ?? "")}
+              className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            />
+          </div>
+
+          {state.error ? <div className="text-sm text-destructive">{state.error}</div> : null}
+
+          <DialogFooter>
+            <button
+              type="submit"
+              disabled={pending}
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60"
+            >
+              {pending ? "Saving..." : "Save Changes"}
+            </button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 function asDate(value: unknown): Date | null {
   if (!value) return null;
@@ -35,6 +152,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
   const [query, setQuery] = React.useState("");
   const [lowStockOnly, setLowStockOnly] = React.useState(false);
   const [prioritySort, setPrioritySort] = React.useState(false);
+  const [editing, setEditing] = React.useState<InventoryRow | null>(null);
 
   React.useEffect(() => {
     const lowStock = searchParams.get("lowStock");
@@ -137,11 +255,11 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 className={cn(
-                  "rounded-2xl border border-border bg-white/5 p-4 backdrop-blur-md",
+                  "rounded-2xl border border-border bg-muted/40 p-4",
                   stock === 0
-                    ? "border-red-500/40 bg-red-500/10"
+                    ? "border-red-300 bg-red-50"
                     : stock < 5
-                      ? "border-destructive/40 bg-destructive/5"
+                      ? "border-amber-300 bg-amber-50"
                       : null,
                 )}
               >
@@ -149,7 +267,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <div className="truncate text-sm font-semibold tracking-tight">{name}</div>
-                      {expirySoon ? <TriangleAlert className="h-4 w-4 text-orange-300" /> : null}
+                      {expirySoon ? <TriangleAlert className="h-4 w-4 text-orange-500" /> : null}
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">
                       {unit || "-"} · ₹ {price.toLocaleString("en-IN")}
@@ -160,7 +278,8 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     type="button"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-white/5 text-muted-foreground"
+                    onClick={() => setEditing(r)}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground"
                     aria-label="Quick Edit"
                   >
                     <Pencil className="h-4 w-4" />
@@ -173,16 +292,16 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                     <span
                       className={cn(
                         "text-foreground",
-                        stock === 0 && "text-red-200",
-                        stock > 0 && stock < 5 && "text-yellow-400",
+                        stock === 0 && "text-red-600",
+                        stock > 0 && stock < 5 && "text-amber-600",
                       )}
                     >
                       {stock}
                     </span>
                   </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500">
+                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-gradient-to-r from-red-400 via-amber-400 to-emerald-500">
                     <div
-                      className="ml-auto h-full bg-black/65"
+                      className="ml-auto h-full bg-muted"
                       style={{ width: `${100 - pct}%` }}
                     />
                   </div>
@@ -193,7 +312,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
         </AnimatePresence>
 
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-border bg-white/5 p-6 text-center text-sm text-muted-foreground backdrop-blur-md">
+          <div className="rounded-2xl border border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
             No matching inventory items.
           </div>
         ) : null}
@@ -207,6 +326,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
               <th className="px-4 py-3 font-medium">Stock</th>
               <th className="px-4 py-3 font-medium">Unit</th>
               <th className="px-4 py-3 font-medium">Price</th>
+              <th className="px-4 py-3 font-medium">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -230,23 +350,33 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                       stock === 0 ? "bg-red-500/10" : stock < 5 ? "bg-destructive/5" : null,
                     )}
                   >
-                    <td className={cn("px-4 py-3 font-medium", stock === 0 && "text-red-200")}>
+                    <td className={cn("px-4 py-3 font-medium", stock === 0 && "text-red-600")}>
                       <div className="flex items-center gap-2">
                         <span>{name}</span>
-                        {expirySoon ? <TriangleAlert className="h-4 w-4 text-orange-300" /> : null}
+                        {expirySoon ? <TriangleAlert className="h-4 w-4 text-orange-500" /> : null}
                       </div>
                     </td>
                     <td
                       className={cn(
                         "px-4 py-3",
-                        stock === 0 && "text-red-200",
-                        stock > 0 && stock < 5 && "text-yellow-400",
+                        stock === 0 && "text-red-600",
+                        stock > 0 && stock < 5 && "text-amber-600",
                       )}
                     >
                       {stock}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{unit || "-"}</td>
                     <td className="px-4 py-3">₹ {price.toLocaleString("en-IN")}</td>
+                    <td className="px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(r)}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-muted text-muted-foreground"
+                        aria-label="Quick Edit"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    </td>
                   </motion.tr>
                 );
               })}
@@ -254,7 +384,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
 
             {filtered.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-sm text-muted-foreground">
+                <td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">
                   No matching inventory items.
                 </td>
               </tr>
@@ -262,6 +392,8 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
           </tbody>
         </table>
       </div>
+
+      <EditInventoryDialog row={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

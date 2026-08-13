@@ -1,15 +1,22 @@
 @import "tailwindcss";
 
+/*
+ * Light, high-contrast, utilitarian palette. Previously a dark-only
+ * neon/glassmorphism theme (near-black background, cyan glow layers,
+ * translucent glass cards) - fine for a SaaS landing page, hard to read
+ * for a shopkeeper glancing at a phone in bright daylight. This favors
+ * plain surfaces, solid borders, and dark text on light backgrounds.
+ */
 :root {
-  --background: #020617;
-  --foreground: #e5f6ff;
-  --card: rgba(255, 255, 255, 0.04);
-  --card-foreground: #e5f6ff;
-  --muted: rgba(255, 255, 255, 0.06);
-  --muted-foreground: rgba(229, 246, 255, 0.70);
-  --border: rgba(255, 255, 255, 0.10);
-  --primary: #22d3ee;
-  --primary-foreground: #021318;
+  --background: #f5f7f8;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --muted: #eef1f3;
+  --muted-foreground: #5b6572;
+  --border: #dde2e6;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
 }
 
 @theme inline {
@@ -26,33 +33,8 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #020617;
-    --foreground: #e5f6ff;
-  }
-}
-
 body {
-  background:
-    radial-gradient(900px 600px at 15% 10%, rgba(8, 145, 178, 0.10), transparent 55%),
-    radial-gradient(900px 600px at 85% 15%, rgba(8, 145, 178, 0.10), transparent 55%),
-    radial-gradient(1200px 900px at 50% 80%, rgba(8, 145, 178, 0.08), transparent 60%),
-    linear-gradient(180deg, #020617 0%, #0f172a 100%);
+  background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
-}
-
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  background:
-    radial-gradient(600px 420px at 12% 18%, rgba(34, 211, 238, 0.16), transparent 60%),
-    radial-gradient(520px 380px at 88% 22%, rgba(56, 189, 248, 0.14), transparent 60%),
-    radial-gradient(540px 420px at 55% 82%, rgba(14, 165, 233, 0.10), transparent 60%),
-    radial-gradient(1200px 900px at 50% 50%, rgba(255, 255, 255, 0.05), transparent 70%);
-  mix-blend-mode: screen;
 }

@@ -35,9 +35,13 @@ export async function recordSale(
 
   const owner_id = userData.user.id;
 
+  // Look up the item name for the transaction row, then run the whole
+  // sale through the same atomic checkout_sale() RPC used by the POS
+  // screen (see supabase/migrations/0002_atomic_checkout.sql) instead
+  // of a separate read-then-write path that could race with it.
   const { data: invRow, error: invErr } = await supabase
     .from("inventory")
-    .select("id,item_name,stock_level")
+    .select("id,item_name")
     .eq("id", inventory_id)
     .eq("owner_id", owner_id)
     .maybeSingle();
@@ -45,54 +49,24 @@ export async function recordSale(
   if (invErr) return { ok: false, error: invErr.message };
   if (!invRow) return { ok: false, error: "Inventory item not found" };
 
-  const currentStock = Number((invRow as Record<string, unknown>).stock_level ?? 0) || 0;
-  const newStock = currentStock - quantity;
-  if (newStock < 0) {
-    return { ok: false, error: `Insufficient stock. Current: ${currentStock}` };
-  }
-
   const item_name = String((invRow as Record<string, unknown>).item_name ?? "");
+  const price_per_unit = quantity > 0 ? amount / quantity : amount;
 
-  const { error: stockErr } = await supabase
-    .from("inventory")
-    .update({ stock_level: newStock })
-    .eq("id", inventory_id)
-    .eq("owner_id", owner_id);
-
-  if (stockErr) return { ok: false, error: stockErr.message };
-
-  const { error: txErr } = await supabase.from("transactions").insert({
-    owner_id,
-    inventory_id,
-    customer_id,
-    item_name,
-    quantity,
-    amount,
-    payment_status,
+  const { error: rpcError } = await supabase.rpc("checkout_sale", {
+    p_owner_id: owner_id,
+    p_items: [
+      {
+        inventory_id,
+        item_name,
+        quantity,
+        price_per_unit,
+      },
+    ],
+    p_payment_status: payment_status,
+    p_customer_id: payment_status === "pending" ? customer_id : null,
   });
 
-  if (txErr) return { ok: false, error: txErr.message };
-
-  if (payment_status === "pending" && customer_id) {
-    const { data: cust, error: custErr } = await supabase
-      .from("khatabook")
-      .select("id,total_debt")
-      .eq("id", customer_id)
-      .eq("owner_id", owner_id)
-      .maybeSingle();
-
-    if (custErr) return { ok: false, error: custErr.message };
-    if (!cust) return { ok: false, error: "Customer not found" };
-
-    const currentDebt = Number((cust as Record<string, unknown>).total_debt ?? 0) || 0;
-    const { error: debtErr } = await supabase
-      .from("khatabook")
-      .update({ total_debt: currentDebt + amount })
-      .eq("id", customer_id)
-      .eq("owner_id", owner_id);
-
-    if (debtErr) return { ok: false, error: debtErr.message };
-  }
+  if (rpcError) return { ok: false, error: rpcError.message };
 
   revalidatePath("/inventory");
   revalidatePath("/ledger");

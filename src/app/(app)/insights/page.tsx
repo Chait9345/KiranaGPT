@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-import { GoogleGenAI } from "@google/genai";
-
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { askClaude, extractJson } from "@/lib/anthropic";
 
 export const runtime = "nodejs";
 
@@ -57,45 +58,12 @@ function asDate(value: unknown): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-async function generateWithTimeout(
-  ai: GoogleGenAI,
-  input: { model: string; contents: string[] },
-  timeoutMs: number,
-) {
-  return await Promise.race([
-    ai.models.generateContent(input),
-    new Promise<never>((_, reject) =>
-      setTimeout(() => reject(new Error("AI request timed out")), timeoutMs),
-    ),
-  ]);
-}
-
 type Insight = {
   title: string;
   description: string;
   urgency: "high" | "medium" | "low";
   action_text: string;
 };
-
-function extractJson(text: string): unknown {
-  const trimmed = text.trim();
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    const withoutFences = trimmed
-      .replace(/^```(?:json)?/i, "")
-      .replace(/```$/i, "")
-      .trim();
-
-    try {
-      return JSON.parse(withoutFences);
-    } catch {
-      const match = withoutFences.match(/\[[\s\S]*\]/);
-      if (!match) throw new Error("Gemini did not return JSON");
-      return JSON.parse(match[0]);
-    }
-  }
-}
 
 function coerceInsights(value: unknown): Insight[] {
   if (!Array.isArray(value)) return [];
@@ -119,8 +87,17 @@ function coerceInsights(value: unknown): Insight[] {
 
 export default async function InsightsPage() {
   const supabase = await createSupabaseServerClient();
-  const { data: inventory } = await supabase.from("inventory").select("*");
-  const { data: khatabook } = await supabase.from("khatabook").select("*");
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  const { data: inventory } = await supabase.from("inventory").select("*").eq("owner_id", user.id);
+  const { data: khatabook } = await supabase.from("khatabook").select("*").eq("owner_id", user.id);
 
   const nowDate = new Date();
   const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
@@ -130,6 +107,7 @@ export default async function InsightsPage() {
   const { data: txRows } = await supabase
     .from("transactions")
     .select("amount,created_at,payment_status")
+    .eq("owner_id", user.id)
     .gte("created_at", yesterdayStart.toISOString())
     .order("created_at", { ascending: false })
     .limit(500);
@@ -179,17 +157,15 @@ export default async function InsightsPage() {
     .sort((a, b) => b.total_debt - a.total_debt)
     .slice(0, 5);
 
-  const apiKey = process.env.GEMINI_API_KEY;
   let rawOutput = "";
   let insights: Insight[] = [];
   let error: string | null = null;
 
-  if (!apiKey) {
-    error = "Missing GEMINI_API_KEY env var";
+  if (!process.env.ANTHROPIC_API_KEY) {
+    error = "Missing ANTHROPIC_API_KEY env var";
   } else {
     try {
-      const ai = new GoogleGenAI({ apiKey });
-      const prompt =
+      const system =
         "You are a retail operator copilot. Return STRICT JSON ONLY. No markdown, no prose.\n" +
         "Return a JSON array of insights with this exact shape:\n" +
         "[{\"title\": string, \"description\": string, \"urgency\": \"high\"|\"medium\"|\"low\", \"action_text\": string}]\n" +
@@ -213,26 +189,13 @@ export default async function InsightsPage() {
         khatabook: (khatabook ?? []).slice(0, 50),
       };
 
-      const input = {
-        model: "gemini-1.5-flash",
-        contents: [`${prompt}\n\nData:\n${JSON.stringify(payload)}`],
-      };
+      rawOutput = await askClaude({
+        system,
+        content: `Data:\n${JSON.stringify(payload)}`,
+        maxTokens: 1024,
+        timeoutMs: 25000,
+      });
 
-      let resp:
-        | Awaited<ReturnType<GoogleGenAI["models"]["generateContent"]>>
-        | undefined;
-
-      try {
-        resp = await generateWithTimeout(ai, input, 25000);
-      } catch (e) {
-        if (e instanceof Error && e.message.includes("timed out")) {
-          resp = await generateWithTimeout(ai, input, 35000);
-        } else {
-          throw e;
-        }
-      }
-
-      rawOutput = resp.text ?? "";
       if (!rawOutput.trim()) {
         error = "AI did not return a response.";
       } else {
@@ -293,10 +256,9 @@ export default async function InsightsPage() {
             </div>
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-emerald-500/50 bg-emerald-500/20 p-5 shadow-xl shadow-emerald-500/10">
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-transparent to-transparent" />
+          <div className="relative overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
             <div className="relative">
-              <div className="text-sm font-semibold text-emerald-300">Dimaag AI</div>
+              <div className="text-sm font-semibold text-emerald-700">Dimaag AI</div>
 
               {error ? <div className="mt-3 whitespace-pre-wrap text-sm text-foreground">{error}</div> : null}
 
@@ -305,23 +267,23 @@ export default async function InsightsPage() {
                   {insights.map((it, idx) => {
                     const urgencyClass =
                       it.urgency === "high"
-                        ? "border-red-500/50 shadow-[0_0_0_1px_rgba(239,68,68,0.35),0_0_24px_rgba(239,68,68,0.12)]"
+                        ? "border-red-300"
                         : it.urgency === "medium"
-                          ? "border-amber-500/40"
-                          : "border-emerald-500/30";
+                          ? "border-amber-300"
+                          : "border-emerald-200";
 
                     const badgeClass =
                       it.urgency === "high"
-                        ? "bg-red-500/15 text-red-200"
+                        ? "bg-red-100 text-red-700"
                         : it.urgency === "medium"
-                          ? "bg-amber-500/15 text-amber-200"
-                          : "bg-emerald-500/15 text-emerald-200";
+                          ? "bg-amber-100 text-amber-700"
+                          : "bg-emerald-100 text-emerald-700";
 
                     return (
                       <div
                         key={`${it.title}-${idx}`}
                         className={
-                          "relative overflow-hidden rounded-2xl border bg-black/15 p-4 backdrop-blur-md " +
+                          "relative overflow-hidden rounded-2xl border bg-white p-4 shadow-sm " +
                           urgencyClass
                         }
                       >
@@ -337,7 +299,7 @@ export default async function InsightsPage() {
 
                         {it.action_text.trim().length ? (
                           <div className="mt-3">
-                            <div className="inline-flex h-9 items-center justify-center rounded-xl bg-emerald-500/20 px-3 text-sm font-medium text-emerald-100 ring-1 ring-emerald-500/30">
+                            <div className="inline-flex h-9 items-center justify-center rounded-xl bg-emerald-100 px-3 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200">
                               {it.action_text}
                             </div>
                           </div>

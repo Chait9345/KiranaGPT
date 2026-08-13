@@ -44,34 +44,20 @@ export function DashboardEliteGrid(props: {
     show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
   } as const;
 
-  const gradientBorder =
-    "before:pointer-events-none before:absolute before:inset-0 before:rounded-2xl " +
-    "before:p-px before:bg-[linear-gradient(135deg,rgba(34,211,238,0.55),rgba(34,211,238,0.00),rgba(255,255,255,0.06))] " +
-    "before:[mask:linear-gradient(#000_0_0)_content-box,linear-gradient(#000_0_0)] before:[mask-composite:xor] before:[-webkit-mask-composite:xor]";
-
   const CardShell = (p: {
     children: React.ReactNode;
     className?: string;
   }) => (
     <motion.div
       variants={item}
-      whileHover={{ scale: 1.02 }}
+      whileHover={{ scale: 1.01 }}
       whileTap={{ scale: 0.99 }}
       className={
-        "relative overflow-hidden rounded-2xl bg-slate-900/40 p-5 backdrop-blur-xl " +
-        "transition-shadow " +
-        gradientBorder +
-        " hover:shadow-[0_0_34px_rgba(34,211,238,0.22)] " +
+        "relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm " +
+        "transition-shadow hover:shadow-md " +
         (p.className ?? "")
       }
     >
-      <motion.div
-        aria-hidden="true"
-        initial={{ x: "-140%" }}
-        animate={{ x: "140%" }}
-        transition={{ duration: 1.1, ease: "easeInOut", repeat: Infinity, repeatDelay: 3.9 }}
-        className="pointer-events-none absolute -top-24 left-0 h-64 w-24 rotate-12 bg-gradient-to-b from-transparent via-white/18 to-transparent blur-sm"
-      />
       {p.children}
     </motion.div>
   );
@@ -85,7 +71,7 @@ export function DashboardEliteGrid(props: {
               <div>
                 <div className="text-xs text-muted-foreground">Welcome</div>
                 <div className="mt-1 text-lg font-semibold tracking-tight">KiranaGPT Dashboard</div>
-                <div className="mt-1 text-sm text-muted-foreground">Elite Retail OS snapshot</div>
+                <div className="mt-1 text-sm text-muted-foreground">Today&apos;s shop snapshot</div>
               </div>
               <div className="hidden h-10 w-10 rounded-xl bg-primary/10 ring-1 ring-primary/25 lg:block" />
             </div>
@@ -114,7 +100,7 @@ export function DashboardEliteGrid(props: {
 
           <CardShell className="sm:col-span-1 lg:col-span-3">
             <div className="text-xs text-muted-foreground">Total Credit (Udhaar)</div>
-            <div className="mt-2 text-3xl font-semibold tracking-tight text-white/90">₹ {props.totalCredit.toLocaleString("en-IN")}</div>
+            <div className="mt-2 text-3xl font-semibold tracking-tight text-foreground">₹ {props.totalCredit.toLocaleString("en-IN")}</div>
             <div className="mt-2 text-xs text-muted-foreground">Outstanding across customers</div>
           </CardShell>
 
@@ -124,7 +110,7 @@ export function DashboardEliteGrid(props: {
             <div className="mt-3">
               <Link
                 href="/ledger"
-                className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-semibold text-foreground"
+                className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-semibold text-foreground"
               >
                 Open Udhaar Book
               </Link>
@@ -154,7 +140,7 @@ export function DashboardEliteGrid(props: {
                         <div className="truncate font-medium">{d.name || "Customer"}</div>
                         <div className="font-semibold text-primary">₹ {d.debt.toLocaleString("en-IN")}</div>
                       </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                      <div className="h-2 overflow-hidden rounded-full bg-muted">
                         <div className="h-full rounded-full bg-gradient-to-r from-primary/30 to-primary" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
@@ -176,7 +162,7 @@ export function DashboardEliteGrid(props: {
                   <div className="grid gap-2">
                     {props.activity.map((a) => {
                       const Icon = a.type === "inventory" ? Plus : Minus;
-                      const iconBg = a.type === "inventory" ? "bg-primary/15 text-primary" : "bg-red-500/15 text-red-300";
+                      const iconBg = a.type === "inventory" ? "bg-primary/10 text-primary" : "bg-red-50 text-red-600";
 
                       return (
                         <motion.div
@@ -185,7 +171,7 @@ export function DashboardEliteGrid(props: {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -6 }}
                           transition={{ duration: 0.18 }}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3"
+                          className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 px-3 py-3"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <div className={`grid h-9 w-9 place-items-center rounded-xl ${iconBg}`}

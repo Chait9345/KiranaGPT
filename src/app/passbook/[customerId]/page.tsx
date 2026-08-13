@@ -62,7 +62,7 @@ export default async function PassbookPage({ params }: { params: { customerId: s
           <CardDescription>View-only customer ledger</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
+          <div className="rounded-2xl border border-border bg-muted/40 p-4">
             <div className="text-xs font-medium text-muted-foreground">Customer</div>
             <div className="mt-1 text-base font-semibold tracking-tight">{name}</div>
             <div className="mt-3 flex items-center justify-between">

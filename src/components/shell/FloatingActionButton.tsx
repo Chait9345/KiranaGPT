@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpenText, Camera, Plus, Receipt } from "lucide-react";
+import { Camera, MessageCircle, Plus, Receipt, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -29,9 +29,14 @@ export function FloatingActionButton() {
       onClick: () => router.push("/inventory#smart-scan"),
     },
     {
-      label: "Add Udhaar",
-      icon: BookOpenText,
-      onClick: () => router.push("/ledger"),
+      label: "Add Customer",
+      icon: UserPlus,
+      onClick: () => router.push("/ledger?addCustomer=1"),
+    },
+    {
+      label: "Ask KiranaGPT",
+      icon: MessageCircle,
+      onClick: () => router.push("/assistant"),
     },
   ];
 

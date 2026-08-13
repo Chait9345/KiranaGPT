@@ -2,9 +2,11 @@
 
 import * as React from "react";
 import { Mic } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import { parseVoiceIntent } from "@/lib/actions/voice-intent";
+import { checkStockByName } from "@/lib/actions/inventory";
 
 declare global {
   interface Window {
@@ -19,7 +21,15 @@ function getSpeechRecognitionCtor(): any {
   return window.SpeechRecognition ?? window.webkitSpeechRecognition ?? null;
 }
 
+type VoiceIntent = {
+  action?: "add_stock" | "sell" | "check_stock" | "open_inventory" | "open_ledger" | "unknown";
+  item?: string | null;
+  quantity?: number | null;
+  unit?: string | null;
+};
+
 export function VoiceCommandButton() {
+  const router = useRouter();
   const recRef = React.useRef<any>(null);
   const [listening, setListening] = React.useState(false);
   const [toast, setToast] = React.useState<ToastState>(null);
@@ -61,7 +71,18 @@ export function VoiceCommandButton() {
 
     rec.onstart = () => setListening(true);
     rec.onend = () => setListening(false);
-    rec.onerror = () => setListening(false);
+    rec.onerror = (event: any) => {
+      setListening(false);
+      const code = String(event?.error ?? "unknown");
+      const messages: Record<string, string> = {
+        "not-allowed": "Mic permission denied - allow microphone access for this site.",
+        "no-speech": "Didn't hear anything - hold the button and speak.",
+        "audio-capture": "No microphone found on this device.",
+        network: "Speech recognition needs an internet connection.",
+        aborted: "Voice input cancelled.",
+      };
+      showToast(messages[code] ?? `Voice input error: ${code}`);
+    };
 
     rec.onresult = async (event: any) => {
       const t = String(event?.results?.[0]?.[0]?.transcript ?? "").trim();
@@ -71,10 +92,11 @@ export function VoiceCommandButton() {
 
       const res = await parseVoiceIntent(t);
       if (!res.ok) {
-        console.log("[voice-intent] error:", res.error);
-      } else {
-        console.log("[voice-intent] intent:", res.intent);
+        showToast(`Couldn't understand: ${res.error}`);
+        return;
       }
+
+      await act(res.intent as VoiceIntent);
     };
 
     try {
@@ -89,6 +111,56 @@ export function VoiceCommandButton() {
       recRef.current?.stop?.();
     } catch {
       // ignore
+    }
+  }
+
+  async function act(intent: VoiceIntent) {
+    const action = intent?.action ?? "unknown";
+    const item = String(intent?.item ?? "").trim();
+
+    switch (action) {
+      case "open_inventory": {
+        router.push("/inventory");
+        return;
+      }
+      case "open_ledger": {
+        router.push("/ledger");
+        return;
+      }
+      case "add_stock": {
+        const qty = intent?.quantity != null ? String(intent.quantity) : "";
+        const unit = intent?.unit ? String(intent.unit) : "";
+        const params = new URLSearchParams();
+        if (item) params.set("prefillItem", item);
+        if (qty) params.set("prefillQty", qty);
+        if (unit) params.set("prefillUnit", unit);
+        router.push(`/inventory?${params.toString()}`);
+        return;
+      }
+      case "sell": {
+        const params = new URLSearchParams();
+        if (item) params.set("item", item);
+        router.push(`/pos?${params.toString()}`);
+        return;
+      }
+      case "check_stock": {
+        if (!item) {
+          showToast("Which item? Try again.");
+          return;
+        }
+        const res = await checkStockByName(item);
+        if (!res.ok) {
+          showToast(res.error);
+        } else if (!res.found) {
+          showToast(`No item matching "${item}" in stock.`);
+        } else {
+          showToast(`${res.item_name}: ${res.stock_level} ${res.unit_type || ""} in stock`.trim());
+        }
+        return;
+      }
+      default: {
+        showToast("Didn't catch that. Try: \"add 5kg sugar\", \"sell rice\", \"check stock of oil\".");
+      }
     }
   }
 
@@ -120,7 +192,7 @@ export function VoiceCommandButton() {
 
       {toast ? (
         <div className="pointer-events-none fixed left-1/2 top-[calc(3.75rem+env(safe-area-inset-top))] z-[60] w-[min(92vw,36rem)] -translate-x-1/2">
-          <div className="rounded-2xl border border-white/10 bg-slate-950/85 px-4 py-3 text-sm text-white shadow-2xl backdrop-blur">
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/90 px-4 py-3 text-sm text-white shadow-2xl backdrop-blur">
             {toast.message}
           </div>
         </div>

@@ -3,6 +3,9 @@
 import * as React from "react";
 import { useActionState } from "react";
 import { motion } from "framer-motion";
+import { useRouter, useSearchParams } from "next/navigation";
+
+import { ScanBarcode } from "lucide-react";
 
 import {
   Dialog,
@@ -13,18 +16,43 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { BarcodeScannerModal } from "@/components/features/BarcodeScannerModal";
 import { quickAddInventoryItem } from "@/lib/actions/inventory";
 
 const initialState: { ok: boolean; error?: string } = { ok: false };
 
 export function InventoryQuickAdd() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [open, setOpen] = React.useState(false);
+  const [scannerOpen, setScannerOpen] = React.useState(false);
+  const [barcode, setBarcode] = React.useState("");
   const [state, formAction, pending] = useActionState(quickAddInventoryItem, initialState);
+
+  const prefillItem = searchParams.get("prefillItem") ?? "";
+  const prefillQty = searchParams.get("prefillQty") ?? "";
+  const prefillUnit = searchParams.get("prefillUnit") ?? "";
+  const hasPrefill = Boolean(prefillItem || prefillQty || prefillUnit);
+
+  // Opened via a voice command ("add 5kg sugar") - auto-open prefilled
+  // instead of making the user retype what they just said.
+  React.useEffect(() => {
+    if (hasPrefill) setOpen(true);
+  }, [hasPrefill]);
 
   React.useEffect(() => {
     if (state.ok) {
       setOpen(false);
+      setBarcode("");
+      if (hasPrefill) {
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete("prefillItem");
+        params.delete("prefillQty");
+        params.delete("prefillUnit");
+        router.replace(params.toString() ? `/inventory?${params.toString()}` : "/inventory");
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.ok]);
 
   return (
@@ -55,6 +83,8 @@ export function InventoryQuickAdd() {
               id="item_name"
               name="item_name"
               required
+              defaultValue={prefillItem}
+              key={`name-${prefillItem}`}
               className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
             />
           </div>
@@ -69,7 +99,8 @@ export function InventoryQuickAdd() {
                 name="stock_level"
                 type="number"
                 step="1"
-                defaultValue={0}
+                defaultValue={prefillQty || 0}
+                key={`qty-${prefillQty}`}
                 className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
               />
             </div>
@@ -81,6 +112,8 @@ export function InventoryQuickAdd() {
                 id="unit_type"
                 name="unit_type"
                 placeholder="kg / pcs / l"
+                defaultValue={prefillUnit}
+                key={`unit-${prefillUnit}`}
                 className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
               />
             </div>
@@ -100,6 +133,31 @@ export function InventoryQuickAdd() {
             />
           </div>
 
+          <div className="grid gap-2">
+            <label htmlFor="barcode" className="text-sm font-medium">
+              Barcode (optional)
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                id="barcode"
+                name="barcode"
+                value={barcode}
+                onChange={(e) => setBarcode(e.target.value)}
+                placeholder="Scan or type"
+                className="h-10 flex-1 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
+              />
+              <button
+                type="button"
+                onClick={() => setScannerOpen(true)}
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background/40 px-3 text-sm font-medium text-foreground"
+                aria-label="Scan barcode"
+              >
+                <ScanBarcode className="h-4 w-4" />
+                Scan
+              </button>
+            </div>
+          </div>
+
           {state.error ? <div className="text-sm text-destructive">{state.error}</div> : null}
 
           <DialogFooter>
@@ -115,6 +173,12 @@ export function InventoryQuickAdd() {
           </DialogFooter>
         </form>
       </DialogContent>
+
+      <BarcodeScannerModal
+        open={scannerOpen}
+        onOpenChange={setScannerOpen}
+        onDetected={(code) => setBarcode(code)}
+      />
     </Dialog>
   );
 }

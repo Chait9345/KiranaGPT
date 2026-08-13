@@ -1,9 +1,20 @@
 "use client";
 
 import * as React from "react";
+import { useActionState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Pencil, Shield } from "lucide-react";
 import Link from "next/link";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { updateKhatabookCustomer, type UpdateCustomerState } from "@/lib/actions/khatabook";
 
 type LedgerRow = {
   id?: string | number;
@@ -13,6 +24,87 @@ type LedgerRow = {
   trust_score?: unknown;
   credit_limit?: unknown;
 };
+
+const editCustomerInitialState: UpdateCustomerState = { ok: false };
+
+function EditCustomerDialog({ row, onClose }: { row: LedgerRow | null; onClose: () => void }) {
+  const [state, formAction, pending] = useActionState(updateKhatabookCustomer, editCustomerInitialState);
+
+  React.useEffect(() => {
+    if (state.ok) onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.ok]);
+
+  if (!row) return null;
+
+  return (
+    <Dialog open={Boolean(row)} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit Customer</DialogTitle>
+          <DialogDescription>Update name, phone, or credit limit.</DialogDescription>
+        </DialogHeader>
+
+        <form action={formAction} className="grid gap-3">
+          <input type="hidden" name="id" value={String(row.id ?? "")} />
+
+          <div className="grid gap-2">
+            <label htmlFor="edit_customer_name" className="text-sm font-medium">
+              Name
+            </label>
+            <input
+              id="edit_customer_name"
+              name="name"
+              required
+              defaultValue={String(row.customer_name ?? "")}
+              className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <label htmlFor="edit_customer_phone" className="text-sm font-medium">
+                Phone
+              </label>
+              <input
+                id="edit_customer_phone"
+                name="phone"
+                inputMode="tel"
+                defaultValue={String(row.phone_number ?? "")}
+                className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              />
+            </div>
+            <div className="grid gap-2">
+              <label htmlFor="edit_credit_limit" className="text-sm font-medium">
+                Credit Limit
+              </label>
+              <input
+                id="edit_credit_limit"
+                name="credit_limit"
+                type="number"
+                step="0.01"
+                defaultValue={Number(row.credit_limit ?? 2000) || 2000}
+                className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              />
+            </div>
+          </div>
+
+          {state.error ? <div className="text-sm text-destructive">{state.error}</div> : null}
+
+          <DialogFooter>
+            <button
+              type="submit"
+              disabled={pending}
+              className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60"
+            >
+              {pending ? "Saving..." : "Save Changes"}
+            </button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 type TransactionRow = {
   customer_id?: unknown;
@@ -40,8 +132,11 @@ function toSettleAndRemindLink(input: {
   const name = String(input.customer_name ?? "");
   const amount = Number(input.total_debt ?? 0) || 0;
 
-  const vpa = "your-vpa@upi";
-  const upiLink = `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent("KiranaGPT")}&am=${encodeURIComponent(String(amount))}&cu=INR`;
+  const vpa = String(process.env.NEXT_PUBLIC_UPI_VPA ?? "").trim();
+  const payee = String(process.env.NEXT_PUBLIC_UPI_NAME ?? "KiranaGPT").trim();
+  const upiLink = vpa
+    ? `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(payee)}&am=${encodeURIComponent(String(amount))}&cu=INR`
+    : "";
 
   const items = (input.lastPurchases ?? [])
     .map((t) => String(t.item_name ?? "").trim())
@@ -49,11 +144,12 @@ function toSettleAndRemindLink(input: {
     .slice(0, 3);
   const itemsText = items.length ? items.join(", ") : "your recent purchases";
 
-  const text =
-    `Hi ${name}, your current balance is ₹${amount}. ` +
-    `Your last purchases were: ${itemsText}. ` +
-    `Pay here: ${upiLink}. ` +
-    `(Edit VPA: ${vpa})`;
+  const text = upiLink
+    ? `Hi ${name}, your current balance is ₹${amount}. ` +
+      `Your last purchases were: ${itemsText}. ` +
+      `Pay here: ${upiLink}`
+    : `Hi ${name}, your current balance is ₹${amount}. ` +
+      `Your last purchases were: ${itemsText}.`;
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
@@ -67,6 +163,7 @@ export function LedgerClient({
 }) {
   const [query, setQuery] = React.useState("");
   const [highestDebtFirst, setHighestDebtFirst] = React.useState(true);
+  const [editing, setEditing] = React.useState<LedgerRow | null>(null);
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -120,10 +217,10 @@ export function LedgerClient({
 
             const shieldClass =
               trust >= 80
-                ? "text-emerald-300"
+                ? "text-emerald-600"
                 : trust >= 50
-                  ? "text-yellow-300"
-                  : "text-red-300";
+                  ? "text-amber-600"
+                  : "text-red-600";
 
             return (
               <motion.div
@@ -134,13 +231,13 @@ export function LedgerClient({
                 transition={{ duration: 0.18 }}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="rounded-2xl border border-border bg-white/5 p-4 backdrop-blur-md"
+                className="rounded-2xl border border-border bg-muted/40 p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <div className="truncate text-sm font-semibold tracking-tight">{name}</div>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-white/80">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-[11px] text-muted-foreground">
                         <Shield className={"h-3.5 w-3.5 " + shieldClass} />
                         {Number.isFinite(trust) ? Math.max(0, Math.min(100, Math.round(trust))) : 100}
                       </span>
@@ -149,7 +246,7 @@ export function LedgerClient({
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
                       <span>Limit: ₹ {Number.isFinite(limit) ? Math.round(limit).toLocaleString("en-IN") : "2,000"}</span>
                       {limitReached ? (
-                        <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-red-200">Limit Reached</span>
+                        <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-red-700">Limit Reached</span>
                       ) : null}
                     </div>
                   </div>
@@ -158,7 +255,8 @@ export function LedgerClient({
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     type="button"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-white/5 text-muted-foreground"
+                    onClick={() => setEditing(r)}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground"
                     aria-label="Quick Edit"
                   >
                     <Pencil className="h-4 w-4" />
@@ -177,7 +275,7 @@ export function LedgerClient({
                         href={`/pos?customer=${encodeURIComponent(customerId)}`}
                         aria-disabled={limitReached}
                         className={
-                          "inline-flex h-10 w-full items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-medium text-foreground" +
+                          "inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-medium text-foreground" +
                           (limitReached ? " pointer-events-none opacity-60" : "")
                         }
                       >
@@ -199,7 +297,7 @@ export function LedgerClient({
                         href={toSettleAndRemindLink({ ...r, lastPurchases })}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-white/10 bg-white/5 px-4 text-sm font-medium text-foreground"
+                        className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-medium text-foreground"
                       >
                         Settle &amp; Remind
                       </motion.a>
@@ -214,7 +312,7 @@ export function LedgerClient({
         </AnimatePresence>
 
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-border bg-white/5 p-6 text-center text-sm text-muted-foreground backdrop-blur-md">
+          <div className="rounded-2xl border border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
             No matching customers.
           </div>
         ) : null}
@@ -247,10 +345,10 @@ export function LedgerClient({
 
                 const shieldClass =
                   trust >= 80
-                    ? "text-emerald-300"
+                    ? "text-emerald-600"
                     : trust >= 50
-                      ? "text-yellow-300"
-                      : "text-red-300";
+                      ? "text-amber-600"
+                      : "text-red-600";
 
                 return (
                   <motion.tr
@@ -265,7 +363,7 @@ export function LedgerClient({
                     <td className="px-4 py-3 text-muted-foreground">{phone}</td>
                     <td className="px-4 py-3">₹ {amount.toLocaleString("en-IN")}</td>
                     <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-white/80">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-1 text-[11px] text-muted-foreground">
                         <Shield className={"h-3.5 w-3.5 " + shieldClass} />
                         {Number.isFinite(trust) ? Math.max(0, Math.min(100, Math.round(trust))) : 100}
                       </span>
@@ -274,47 +372,57 @@ export function LedgerClient({
                       <div className="flex items-center gap-2">
                         <span className="text-muted-foreground">₹ {Number.isFinite(limit) ? Math.round(limit).toLocaleString("en-IN") : "2,000"}</span>
                         {limitReached ? (
-                          <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] text-red-200">Limit Reached</span>
+                          <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] text-red-700">Limit Reached</span>
                         ) : null}
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      {hasPhone ? (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Link
-                            href={`/pos?customer=${encodeURIComponent(customerId)}`}
-                            aria-disabled={limitReached}
-                            className={
-                              "inline-flex items-center rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-foreground" +
-                              (limitReached ? " pointer-events-none opacity-60" : "")
-                            }
-                          >
-                            Add Credit
-                          </Link>
-                          <motion.a
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            href={toWhatsAppLink(r)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
-                          >
-                            Send Reminder
-                          </motion.a>
-                          <motion.a
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            href={toSettleAndRemindLink({ ...r, lastPurchases })}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-sm font-medium text-foreground"
-                          >
-                            Settle &amp; Remind
-                          </motion.a>
-                        </div>
-                      ) : (
-                        <span className="text-sm text-muted-foreground">Missing phone</span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {hasPhone ? (
+                          <>
+                            <Link
+                              href={`/pos?customer=${encodeURIComponent(customerId)}`}
+                              aria-disabled={limitReached}
+                              className={
+                                "inline-flex items-center rounded-xl border border-border bg-muted px-3 py-1.5 text-sm font-medium text-foreground" +
+                                (limitReached ? " pointer-events-none opacity-60" : "")
+                              }
+                            >
+                              Add Credit
+                            </Link>
+                            <motion.a
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                              href={toWhatsAppLink(r)}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
+                            >
+                              Send Reminder
+                            </motion.a>
+                            <motion.a
+                              whileHover={{ scale: 1.02 }}
+                              whileTap={{ scale: 0.98 }}
+                              href={toSettleAndRemindLink({ ...r, lastPurchases })}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center rounded-xl border border-border bg-muted px-3 py-1.5 text-sm font-medium text-foreground"
+                            >
+                              Settle &amp; Remind
+                            </motion.a>
+                          </>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">Missing phone</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setEditing(r)}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground"
+                          aria-label="Quick Edit"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      </div>
                     </td>
                   </motion.tr>
                 );
@@ -331,6 +439,8 @@ export function LedgerClient({
           </tbody>
         </table>
       </div>
+
+      <EditCustomerDialog row={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

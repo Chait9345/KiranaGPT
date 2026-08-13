@@ -28,7 +28,7 @@ export function MobileNav() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-50 md:hidden">
       <div className="mx-auto max-w-6xl px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <div className="grid grid-cols-5 items-end gap-1 rounded-2xl border border-white/10 bg-white/5 p-2 shadow-lg backdrop-blur-md">
+        <div className="grid grid-cols-5 items-end gap-1 rounded-2xl border border-border bg-card p-2 shadow-lg">
           {items.map((item) => {
             const active = pathname === item.href;
             const Icon = item.icon;

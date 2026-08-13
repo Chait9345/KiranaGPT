@@ -26,19 +26,19 @@ export function MobileSidebar() {
       {open ? (
         <div className="fixed inset-0 z-50">
           <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]"
             onClick={() => setOpen(false)}
           />
 
           <div className="absolute inset-y-0 left-0 w-80 max-w-[85vw]">
-            <div className="h-full rounded-r-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white shadow-2xl ring-1 ring-white/10">
-              <div className="flex h-14 items-center justify-end border-b border-white/10 bg-white/0 px-3 pt-[env(safe-area-inset-top)]">
+            <div className="h-full rounded-r-2xl bg-card text-foreground shadow-2xl ring-1 ring-border">
+              <div className="flex h-14 items-center justify-end border-b border-border px-3 pt-[env(safe-area-inset-top)]">
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
                   className={cn(
                     "inline-flex h-9 w-9 items-center justify-center rounded-xl",
-                    "border border-white/10 bg-white/10 text-white",
+                    "border border-border bg-muted text-foreground",
                   )}
                   aria-label="Close navigation"
                 >
@@ -49,6 +49,7 @@ export function MobileSidebar() {
               <AppSidebar
                 forceOpen
                 variant="mobile"
+                onNavigate={() => setOpen(false)}
                 className="h-[calc(100dvh-3.5rem)] w-full border-r-0"
               />
             </div>

@@ -32,3 +32,38 @@ export async function addKhatabookCustomer(formData: FormData) {
 
   revalidatePath("/ledger");
 }
+
+export type UpdateCustomerState = { ok: boolean; error?: string };
+
+export async function updateKhatabookCustomer(
+  _prevState: UpdateCustomerState,
+  formData: FormData,
+): Promise<UpdateCustomerState> {
+  const id = String(formData.get("id") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").trim();
+  const creditLimit = Number(formData.get("credit_limit") ?? 2000) || 2000;
+
+  if (!id) return { ok: false, error: "Missing customer id" };
+  if (!name) return { ok: false, error: "Name is required" };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return { ok: false, error: "Unauthenticated" };
+  }
+
+  const { error } = await supabase
+    .from("khatabook")
+    .update({ customer_name: name, phone_number: phone, credit_limit: creditLimit })
+    .eq("id", id)
+    .eq("owner_id", userData.user.id);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  revalidatePath("/ledger");
+  revalidatePath("/dashboard");
+  return { ok: true };
+}

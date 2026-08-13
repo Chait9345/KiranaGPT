@@ -43,89 +43,24 @@ export async function checkoutPos(input: {
 
   const owner_id = userData.user.id;
 
-  let totalAmount = 0;
-  for (const it of items) {
-    totalAmount += (Number(it.price_per_unit) || 0) * (Number(it.quantity) || 0);
-  }
-
-  if (input.payment_status === "pending" && input.customer_id) {
-    const { data: cust, error: custErr } = await supabase
-      .from("khatabook")
-      .select("id,total_debt,credit_limit")
-      .eq("id", input.customer_id)
-      .eq("owner_id", owner_id)
-      .maybeSingle();
-
-    if (custErr) return { ok: false, error: custErr.message };
-    if (!cust) return { ok: false, error: "Customer not found" };
-
-    const currentDebt = Number((cust as any).total_debt ?? 0) || 0;
-    const limit = Number((cust as any).credit_limit ?? 2000) || 2000;
-    if (currentDebt + totalAmount > limit) {
-      return { ok: false, error: "Credit limit reached for this customer" };
-    }
-  }
-
-  for (const it of items) {
-    const { data: invRow, error: invErr } = await supabase
-      .from("inventory")
-      .select("id,stock_level,item_name")
-      .eq("id", it.inventory_id)
-      .eq("owner_id", owner_id)
-      .maybeSingle();
-
-    if (invErr) return { ok: false, error: invErr.message };
-    if (!invRow) return { ok: false, error: "Inventory item not found" };
-
-    const currentStock = Number((invRow as any).stock_level ?? 0) || 0;
-    const qty = Number(it.quantity) || 0;
-    if (qty <= 0) return { ok: false, error: "Invalid quantity" };
-
-    const newStock = currentStock - qty;
-    if (newStock < 0) {
-      return { ok: false, error: `Insufficient stock for ${String((invRow as any).item_name ?? "item")}` };
-    }
-
-    const { error: updErr } = await supabase
-      .from("inventory")
-      .update({ stock_level: newStock })
-      .eq("id", it.inventory_id)
-      .eq("owner_id", owner_id);
-
-    if (updErr) return { ok: false, error: updErr.message };
-
-    const { error: txErr } = await supabase.from("transactions").insert({
-      owner_id,
+  // Whole checkout runs as a single atomic DB transaction (see
+  // supabase/migrations/0002_atomic_checkout.sql) so concurrent
+  // checkouts can't oversell stock, and a mid-cart failure rolls back
+  // everything instead of leaving a half-committed sale.
+  const { error: rpcError } = await supabase.rpc("checkout_sale", {
+    p_owner_id: owner_id,
+    p_items: items.map((it) => ({
       inventory_id: it.inventory_id,
-      customer_id: input.customer_id,
       item_name: it.item_name,
-      quantity: qty,
-      amount: (Number(it.price_per_unit) || 0) * qty,
-      payment_status: input.payment_status,
-    });
+      quantity: Number(it.quantity) || 0,
+      price_per_unit: Number(it.price_per_unit) || 0,
+    })),
+    p_payment_status: input.payment_status,
+    p_customer_id: input.payment_status === "pending" ? input.customer_id : null,
+  });
 
-    if (txErr) return { ok: false, error: txErr.message };
-  }
-
-  if (input.payment_status === "pending" && input.customer_id) {
-    const { data: cust, error: custErr } = await supabase
-      .from("khatabook")
-      .select("id,total_debt")
-      .eq("id", input.customer_id)
-      .eq("owner_id", owner_id)
-      .maybeSingle();
-
-    if (custErr) return { ok: false, error: custErr.message };
-    if (!cust) return { ok: false, error: "Customer not found" };
-
-    const currentDebt = Number((cust as any).total_debt ?? 0) || 0;
-    const { error: debtErr } = await supabase
-      .from("khatabook")
-      .update({ total_debt: currentDebt + totalAmount })
-      .eq("id", input.customer_id)
-      .eq("owner_id", owner_id);
-
-    if (debtErr) return { ok: false, error: debtErr.message };
+  if (rpcError) {
+    return { ok: false, error: rpcError.message };
   }
 
   revalidatePath("/inventory");

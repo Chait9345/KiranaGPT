@@ -21,7 +21,7 @@ export default async function InventoryPage() {
     <Card>
       <CardContent>
         <div className="grid gap-4">
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-md">
+          <div className="rounded-2xl border border-border bg-card p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="text-xs font-medium tracking-tight text-muted-foreground">Action Center</div>
@@ -32,7 +32,7 @@ export default async function InventoryPage() {
                 <InventoryQuickAdd />
                 <Link
                   href="#smart-scan"
-                  className="inline-flex h-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 px-3 text-sm font-medium text-foreground transition hover:bg-white/10 active:bg-white/15"
+                  className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-muted px-3 text-sm font-medium text-foreground transition hover:bg-muted/70"
                 >
                   Smart Scan
                 </Link>

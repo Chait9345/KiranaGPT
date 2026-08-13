@@ -1,9 +1,9 @@
 "use server";
 
-import { GoogleGenAI } from "@google/genai";
 import { revalidatePath } from "next/cache";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { askClaude, extractJson } from "@/lib/anthropic";
 
 type ParsedItems = {
   items: Array<{
@@ -52,56 +52,26 @@ function coerceResult(input: unknown): ParsedItems {
   };
 }
 
-function extractJson(text: string): unknown {
-  const trimmed = text.trim();
-  try {
-    return JSON.parse(trimmed);
-  } catch {
-    const withoutFences = trimmed
-      .replace(/^```(?:json)?/i, "")
-      .replace(/```$/i, "")
-      .trim();
-
-    try {
-      return JSON.parse(withoutFences);
-    } catch {
-      const match = withoutFences.match(/\{[\s\S]*\}/);
-      if (!match) throw new Error("Gemini did not return JSON");
-      return JSON.parse(match[0]);
-    }
-  }
-}
+const SUPPORTED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 
 export async function processImage(base64Image: string): Promise<ParsedItems> {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("Missing GEMINI_API_KEY env var");
-  }
-
   const { data: imageData, mimeType } = parseDataUrl(base64Image);
+  const media_type = SUPPORTED_MIME_TYPES.has(mimeType) ? mimeType : "image/jpeg";
 
-  const ai = new GoogleGenAI({ apiKey });
-
-  const systemInstruction =
-    "Analyze this retail note. For every item, extract the name, the weight/quantity (e.g., 1kg), and the price. Return a JSON array: { items: [{ item_name: string, stock_level: number, price_per_unit: number, unit_type: string }] }. Ensure you capture the quantity even if it is handwritten messy.";
-
-  const response = await ai.models.generateContent({
-    model: "gemini-1.5-flash",
-    contents: [
-      "Extract items from this image.",
-      {
-        inlineData: {
-          data: imageData,
-          mimeType,
-        },
-      },
+  const text = await askClaude({
+    kind: "vision",
+    system:
+      "Analyze this retail note. For every item, extract the name, the weight/quantity (e.g., 1kg), and the price. " +
+      "Return STRICT JSON ONLY, no markdown, no prose, in this exact shape: " +
+      '{ "items": [{ "item_name": string, "stock_level": number, "price_per_unit": number, "unit_type": string }] }. ' +
+      "Ensure you capture the quantity even if it is handwritten messy.",
+    content: [
+      { type: "text", text: "Extract items from this image." },
+      { type: "image", source: { type: "base64", media_type, data: imageData } },
     ],
-    config: {
-      systemInstruction,
-    },
+    maxTokens: 2048,
   });
 
-  const text = response.text ?? "";
   const parsed = extractJson(text);
   return coerceResult(parsed);
 }

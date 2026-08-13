@@ -1,3 +1,6 @@
+import Image from "next/image";
+import Link from "next/link";
+
 import { MobileSidebar } from "@/components/shell/MobileSidebar";
 import { VoiceCommandButton } from "@/components/shell/VoiceCommandButton";
 
@@ -8,13 +11,15 @@ export function TopBar({ title }: { title: string }) {
         <div className="md:hidden">
           <MobileSidebar />
         </div>
+        <Link href="/dashboard" className="hidden items-center md:flex" aria-label="KiranaGPT home">
+          <Image src="/logo.png" alt="KiranaGPT" width={120} height={32} priority className="h-6 w-auto" />
+        </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-semibold tracking-tight">{title}</h1>
+          <h1 className="truncate text-sm font-semibold tracking-tight md:hidden">{title}</h1>
         </div>
         <div className="flex items-center gap-2">
           <VoiceCommandButton />
           <div className="hidden text-xs text-muted-foreground sm:block">India-first retail ops</div>
-          <div className="h-8 w-8 rounded-xl bg-primary/15 ring-1 ring-primary/25" />
         </div>
       </div>
     </header>
