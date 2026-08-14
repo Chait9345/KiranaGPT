@@ -65,7 +65,11 @@ export function MagicScanner({ className, onCapture }: MagicScannerProps) {
     setIsScanning(true);
     try {
       const result = await processImage(imageSrc);
-      setItems(result.items);
+      if (result.ok) {
+        setItems(result.items);
+      } else {
+        setError(result.error);
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Failed to analyze image";
       setError(message);
@@ -79,8 +83,12 @@ export function MagicScanner({ className, onCapture }: MagicScannerProps) {
     setError(null);
     setIsConfirming(true);
     try {
-      await confirmInventoryItems(items);
-      setItems(null);
+      const result = await confirmInventoryItems(items);
+      if (result.ok) {
+        setItems(null);
+      } else {
+        setError(result.error);
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : "Failed to confirm items";
       setError(message);

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { askAI, extractJson } from "@/lib/ai";
+import { askAI, extractJson, describeError } from "@/lib/ai";
 
 type ParsedItems = {
   items: Array<{
@@ -54,57 +54,77 @@ function coerceResult(input: unknown): ParsedItems {
 
 const SUPPORTED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
 
-export async function processImage(base64Image: string): Promise<ParsedItems> {
-  const { data: imageData, mimeType } = parseDataUrl(base64Image);
-  const media_type = SUPPORTED_MIME_TYPES.has(mimeType) ? mimeType : "image/jpeg";
+export type ProcessImageResult =
+  | { ok: true; items: ParsedItems["items"] }
+  | { ok: false; error: string };
 
-  const text = await askAI({
-    kind: "vision",
-    system:
-      "Analyze this retail note. For every item, extract the name, the weight/quantity (e.g., 1kg), and the price. " +
-      "Return STRICT JSON ONLY, no markdown, no prose, in this exact shape: " +
-      '{ "items": [{ "item_name": string, "stock_level": number, "price_per_unit": number, "unit_type": string }] }. ' +
-      "Ensure you capture the quantity even if it is handwritten messy.",
-    content: [
-      { type: "text", text: "Extract items from this image." },
-      { type: "image", source: { type: "base64", media_type, data: imageData } },
-    ],
-    maxTokens: 2048,
-  });
+// Returns a result object instead of throwing. Next.js redacts thrown
+// Server Action errors down to a generic "digest" message in production
+// builds (to avoid leaking server internals), which makes real failures
+// (missing key, model hiccup, bad JSON) impossible to diagnose from the
+// client. Returning the error message explicitly avoids that.
+export async function processImage(base64Image: string): Promise<ProcessImageResult> {
+  try {
+    const { data: imageData, mimeType } = parseDataUrl(base64Image);
+    const media_type = SUPPORTED_MIME_TYPES.has(mimeType) ? mimeType : "image/jpeg";
 
-  const parsed = extractJson(text);
-  return coerceResult(parsed);
-}
-
-export async function confirmInventoryItems(items: ParsedItems["items"]) {
-  const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) {
-    throw new Error("Unauthenticated");
-  }
-
-  const userId = userData.user.id;
-  const rows = (items ?? [])
-    .filter((it) => it.item_name.trim().length > 0)
-    .map((it) => {
-      const stock_level = Number(it.stock_level ?? 0) || 0;
-      const price_per_unit = Number(it.price_per_unit ?? 0) || 0;
-
-      return {
-        owner_id: userId,
-        item_name: it.item_name,
-        stock_level,
-        price_per_unit,
-        unit_type: it.unit_type ?? "",
-      };
+    const text = await askAI({
+      kind: "vision",
+      system:
+        "Analyze this retail note. For every item, extract the name, the weight/quantity (e.g., 1kg), and the price. " +
+        "Return STRICT JSON ONLY, no markdown, no prose, in this exact shape: " +
+        '{ "items": [{ "item_name": string, "stock_level": number, "price_per_unit": number, "unit_type": string }] }. ' +
+        "Ensure you capture the quantity even if it is handwritten messy.",
+      content: [
+        { type: "text", text: "Extract items from this image." },
+        { type: "image", source: { type: "base64", media_type, data: imageData } },
+      ],
+      maxTokens: 2048,
     });
 
-  if (rows.length === 0) return;
-
-  const { error } = await supabase.from("inventory").insert(rows);
-  if (error) {
-    throw new Error(error.message);
+    const parsed = extractJson(text);
+    return { ok: true, items: coerceResult(parsed).items };
+  } catch (e) {
+    return { ok: false, error: describeError(e) };
   }
+}
 
-  revalidatePath("/inventory");
+export type ConfirmInventoryResult = { ok: true } | { ok: false; error: string };
+
+export async function confirmInventoryItems(items: ParsedItems["items"]): Promise<ConfirmInventoryResult> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) {
+      return { ok: false, error: "Unauthenticated" };
+    }
+
+    const userId = userData.user.id;
+    const rows = (items ?? [])
+      .filter((it) => it.item_name.trim().length > 0)
+      .map((it) => {
+        const stock_level = Number(it.stock_level ?? 0) || 0;
+        const price_per_unit = Number(it.price_per_unit ?? 0) || 0;
+
+        return {
+          owner_id: userId,
+          item_name: it.item_name,
+          stock_level,
+          price_per_unit,
+          unit_type: it.unit_type ?? "",
+        };
+      });
+
+    if (rows.length === 0) return { ok: true };
+
+    const { error } = await supabase.from("inventory").insert(rows);
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    revalidatePath("/inventory");
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: describeError(e) };
+  }
 }
