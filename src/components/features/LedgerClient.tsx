@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { updateKhatabookCustomer, type UpdateCustomerState } from "@/lib/actions/khatabook";
+import { PaginationBar } from "@/components/ui/pagination-bar";
 
 type LedgerRow = {
   id?: string | number;
@@ -181,6 +182,23 @@ export function LedgerClient({
     return result;
   }, [rows, query, highestDebtFirst]);
 
+  const [page, setPage] = React.useState(1);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [query, highestDebtFirst]);
+
+  const PAGE_SIZE = 50;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginated = React.useMemo(
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filtered, page],
+  );
+
+  function goToPage(next: number) {
+    setPage(Math.max(1, Math.min(totalPages, next)));
+  }
+
   return (
     <div className="grid gap-3">
       <div className="grid gap-2 sm:flex sm:items-center sm:justify-between">
@@ -204,7 +222,7 @@ export function LedgerClient({
 
       <div className="grid gap-2 sm:hidden">
         <AnimatePresence initial={false}>
-          {filtered.map((r, idx) => {
+          {paginated.map((r, idx) => {
             const name = String(r.customer_name ?? "");
             const phone = String(r.phone_number ?? "");
             const amount = Number(r.total_debt ?? 0) || 0;
@@ -316,6 +334,8 @@ export function LedgerClient({
             No matching customers.
           </div>
         ) : null}
+
+        <PaginationBar page={page} totalPages={totalPages} total={filtered.length} onChange={goToPage} />
       </div>
 
       <div className="hidden overflow-x-auto rounded-xl border border-border sm:block">
@@ -332,7 +352,7 @@ export function LedgerClient({
           </thead>
           <tbody>
             <AnimatePresence initial={false}>
-              {filtered.map((r, idx) => {
+              {paginated.map((r, idx) => {
                 const name = String(r.customer_name ?? "");
                 const phone = String(r.phone_number ?? "");
                 const amount = Number(r.total_debt ?? 0) || 0;
@@ -438,6 +458,10 @@ export function LedgerClient({
             ) : null}
           </tbody>
         </table>
+
+        <div className="border-t border-border p-3">
+          <PaginationBar page={page} totalPages={totalPages} total={filtered.length} onChange={goToPage} />
+        </div>
       </div>
 
       <EditCustomerDialog row={editing} onClose={() => setEditing(null)} />

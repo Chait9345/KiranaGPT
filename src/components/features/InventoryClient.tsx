@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { updateInventoryItem, type UpdateInventoryState } from "@/lib/actions/inventory";
+import { PAGE_SIZE, PaginationBar } from "@/components/ui/pagination-bar";
 
 type InventoryRow = {
   id?: string | number;
@@ -147,6 +148,7 @@ function isExpirySoon(value: unknown): boolean {
   return diff >= 0 && diff <= 30 * 24 * 60 * 60 * 1000;
 }
 
+
 export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
   const searchParams = useSearchParams();
   const [query, setQuery] = React.useState("");
@@ -202,6 +204,22 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
     return Math.max(m, 10);
   }, [filtered]);
 
+  const [page, setPage] = React.useState(1);
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [query, lowStockOnly, prioritySort]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginated = React.useMemo(
+    () => filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+    [filtered, page],
+  );
+
+  function goToPage(next: number) {
+    setPage(Math.max(1, Math.min(totalPages, next)));
+  }
+
   return (
     <div className="grid gap-3">
       <div className="grid gap-2 sm:flex sm:items-center sm:justify-between">
@@ -236,7 +254,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
 
       <div className="grid gap-2 sm:hidden">
         <AnimatePresence initial={false}>
-          {filtered.map((r, idx) => {
+          {paginated.map((r, idx) => {
             const name = String(r.item_name ?? "");
             const stock = Number(r.stock_level ?? 0) || 0;
             const unit = String(r.unit_type ?? "");
@@ -316,6 +334,8 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
             No matching inventory items.
           </div>
         ) : null}
+
+        <PaginationBar page={page} totalPages={totalPages} total={filtered.length} onChange={goToPage} />
       </div>
 
       <div className="hidden overflow-x-auto rounded-xl border border-border sm:block">
@@ -331,7 +351,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
           </thead>
           <tbody>
             <AnimatePresence initial={false}>
-              {filtered.map((r, idx) => {
+              {paginated.map((r, idx) => {
                 const name = String(r.item_name ?? "");
                 const stock = Number(r.stock_level ?? 0) || 0;
                 const unit = String(r.unit_type ?? "");
@@ -391,6 +411,10 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
             ) : null}
           </tbody>
         </table>
+
+        <div className="border-t border-border p-3">
+          <PaginationBar page={page} totalPages={totalPages} total={filtered.length} onChange={goToPage} />
+        </div>
       </div>
 
       <EditInventoryDialog row={editing} onClose={() => setEditing(null)} />

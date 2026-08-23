@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { BarcodeScannerModal } from "@/components/features/BarcodeScannerModal";
 import { quickAddInventoryItem } from "@/lib/actions/inventory";
+import { lookupBarcode } from "@/lib/actions/barcode-lookup";
 
 const initialState: { ok: boolean; error?: string } = { ok: false };
 
@@ -27,6 +28,9 @@ export function InventoryQuickAdd() {
   const [open, setOpen] = React.useState(false);
   const [scannerOpen, setScannerOpen] = React.useState(false);
   const [barcode, setBarcode] = React.useState("");
+  const [scannedName, setScannedName] = React.useState("");
+  const [lookupNotice, setLookupNotice] = React.useState<string | null>(null);
+  const [lookingUp, setLookingUp] = React.useState(false);
   const [state, formAction, pending] = useActionState(quickAddInventoryItem, initialState);
 
   const prefillItem = searchParams.get("prefillItem") ?? "";
@@ -44,6 +48,8 @@ export function InventoryQuickAdd() {
     if (state.ok) {
       setOpen(false);
       setBarcode("");
+      setScannedName("");
+      setLookupNotice(null);
       if (hasPrefill) {
         const params = new URLSearchParams(searchParams.toString());
         params.delete("prefillItem");
@@ -83,8 +89,8 @@ export function InventoryQuickAdd() {
               id="item_name"
               name="item_name"
               required
-              defaultValue={prefillItem}
-              key={`name-${prefillItem}`}
+              defaultValue={prefillItem || scannedName}
+              key={`name-${prefillItem}-${scannedName}`}
               className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2"
             />
           </div>
@@ -156,6 +162,11 @@ export function InventoryQuickAdd() {
                 Scan
               </button>
             </div>
+            {lookingUp ? (
+              <div className="text-xs text-muted-foreground">Looking up product...</div>
+            ) : lookupNotice ? (
+              <div className="text-xs text-muted-foreground">{lookupNotice}</div>
+            ) : null}
           </div>
 
           {state.error ? <div className="text-sm text-destructive">{state.error}</div> : null}
@@ -177,7 +188,27 @@ export function InventoryQuickAdd() {
       <BarcodeScannerModal
         open={scannerOpen}
         onOpenChange={setScannerOpen}
-        onDetected={(code) => setBarcode(code)}
+        onDetected={(code) => {
+          setBarcode(code);
+          setScannedName("");
+          setLookupNotice(null);
+          setLookingUp(true);
+
+          lookupBarcode(code)
+            .then((res) => {
+              if (res.ok && res.found) {
+                setScannedName(res.name);
+                setLookupNotice(
+                  `Found: ${res.name}${res.brand ? ` (${res.brand})` : ""} - check price & stock before saving.`,
+                );
+              } else if (res.ok) {
+                setLookupNotice("Barcode captured. Not in the public product database - enter details manually.");
+              } else {
+                setLookupNotice(res.error);
+              }
+            })
+            .finally(() => setLookingUp(false));
+        }}
       />
     </Dialog>
   );

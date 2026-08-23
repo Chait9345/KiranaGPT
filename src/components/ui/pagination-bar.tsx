@@ -1,0 +1,44 @@
+export const PAGE_SIZE = 50;
+
+export function PaginationBar({
+  page,
+  totalPages,
+  total,
+  onChange,
+}: {
+  page: number;
+  totalPages: number;
+  total: number;
+  onChange: (page: number) => void;
+}) {
+  if (total <= PAGE_SIZE) return null;
+
+  return (
+    <div className="flex items-center justify-between gap-3 px-1 text-sm">
+      <div className="text-xs text-muted-foreground">
+        Showing {(page - 1) * PAGE_SIZE + 1}-{Math.min(page * PAGE_SIZE, total)} of {total}
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onChange(page - 1)}
+          disabled={page <= 1}
+          className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground disabled:opacity-40"
+        >
+          Prev
+        </button>
+        <div className="text-xs text-muted-foreground">
+          Page {page} / {totalPages}
+        </div>
+        <button
+          type="button"
+          onClick={() => onChange(page + 1)}
+          disabled={page >= totalPages}
+          className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground disabled:opacity-40"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  );
+}
