@@ -1,3 +1,7 @@
+"use client";
+
+import { useLocale } from "@/components/providers/LocaleProvider";
+
 export const PAGE_SIZE = 50;
 
 export function PaginationBar({
@@ -11,6 +15,8 @@ export function PaginationBar({
   total: number;
   onChange: (page: number) => void;
 }) {
+  const { t } = useLocale();
+
   if (total <= PAGE_SIZE) return null;
 
   return (
@@ -25,7 +31,7 @@ export function PaginationBar({
           disabled={page <= 1}
           className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground disabled:opacity-40"
         >
-          Prev
+          {t("pagination.prev")}
         </button>
         <div className="text-xs text-muted-foreground">
           Page {page} / {totalPages}
@@ -36,7 +42,7 @@ export function PaginationBar({
           disabled={page >= totalPages}
           className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground disabled:opacity-40"
         >
-          Next
+          {t("pagination.next")}
         </button>
       </div>
     </div>

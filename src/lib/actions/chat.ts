@@ -2,6 +2,8 @@
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { askAI, describeError } from "@/lib/ai";
+import { getLocale } from "@/lib/i18n/server";
+import { aiLanguageInstruction } from "@/lib/i18n/dictionary";
 
 export type ChatMessage = {
   role: "user" | "assistant";
@@ -58,12 +60,15 @@ export async function askShopAssistant(history: ChatMessage[], message: string):
     .map((m) => `${m.role === "user" ? "Shopkeeper" : "Assistant"}: ${m.content}`)
     .join("\n");
 
+  const locale = await getLocale();
+
   const system =
     "You are the in-app assistant for KiranaGPT, used by the owner of a small Indian kirana (grocery) store. " +
     "Answer questions about their OWN shop using only the JSON data given to you - their inventory, their udhaar/khatabook customers, and their recent transactions. " +
     "Keep answers short: a couple of sentences, or a brief list. Use rupee formatting like ₹12,000. " +
     "If asked to change something (add stock, record a sale, edit a customer), tell them which screen does that (Inventory, POS, or Ledger) instead of pretending you did it. " +
-    "If the data doesn't answer the question, say so plainly instead of guessing.";
+    "If the data doesn't answer the question, say so plainly instead of guessing. " +
+    aiLanguageInstruction[locale];
 
   const prompt =
     `Shop data (JSON):\n${JSON.stringify(dataPayload)}\n\n` +

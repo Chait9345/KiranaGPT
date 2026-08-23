@@ -5,9 +5,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LedgerClient } from "@/components/features/LedgerClient";
 import { AddCustomerDialog } from "@/components/features/AddCustomerDialog";
+import { getLocale } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n/dictionary";
 
 export default async function LedgerPage() {
   const supabase = await createSupabaseServerClient();
+  const locale = await getLocale();
+  const t = (key: string) => translate(locale, key);
 
   const {
     data: { user },
@@ -56,8 +60,8 @@ export default async function LedgerPage() {
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-3 space-y-0">
         <div>
-          <CardTitle>Khatabook Ledger</CardTitle>
-          <CardDescription>Customer balances and WhatsApp reminders.</CardDescription>
+          <CardTitle>{t("ledger.title")}</CardTitle>
+          <CardDescription>{t("ledger.description")}</CardDescription>
         </div>
         <AddCustomerDialog />
       </CardHeader>

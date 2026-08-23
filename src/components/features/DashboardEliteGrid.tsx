@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, Minus, Package, Plus, UserPlus } from "lucide-react";
 
+import { useLocale } from "@/components/providers/LocaleProvider";
+
 type TopDebtor = {
   id: string;
   name: string;
@@ -30,6 +32,7 @@ export function DashboardEliteGrid(props: {
   topDebtors: TopDebtor[];
   activity: ActivityItem[];
 }) {
+  const { t } = useLocale();
   const maxDebt = React.useMemo(() => Math.max(1, ...props.topDebtors.map((d) => d.debt)), [props.topDebtors]);
 
   const container = {
@@ -68,31 +71,29 @@ export function DashboardEliteGrid(props: {
       <motion.div variants={container} initial="hidden" animate="show" className="grid gap-4">
         {props.isNewShop ? (
           <CardShell className="border-primary/30 bg-primary/5">
-            <div className="text-sm font-semibold tracking-tight">Welcome to KiranaGPT</div>
-            <div className="mt-1 text-sm text-muted-foreground">
-              Your shop is empty for now - add your first item or customer to get going.
-            </div>
+            <div className="text-sm font-semibold tracking-tight">{t("dashboard.welcomeToKiranaGpt")}</div>
+            <div className="mt-1 text-sm text-muted-foreground">{t("dashboard.emptyShopMessage")}</div>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
                 href="/inventory"
                 className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
               >
                 <Package className="h-4 w-4" />
-                Add first item
+                {t("dashboard.addFirstItem")}
               </Link>
               <Link
                 href="/inventory#smart-scan"
                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
               >
                 <Camera className="h-4 w-4" />
-                Scan a supplier note
+                {t("dashboard.scanSupplierNote")}
               </Link>
               <Link
                 href="/ledger?addCustomer=1"
                 className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
               >
                 <UserPlus className="h-4 w-4" />
-                Add first customer
+                {t("dashboard.addFirstCustomer")}
               </Link>
             </div>
           </CardShell>
@@ -102,23 +103,23 @@ export function DashboardEliteGrid(props: {
           <CardShell className="lg:col-span-7">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="text-xs text-muted-foreground">Welcome</div>
-                <div className="mt-1 text-lg font-semibold tracking-tight">KiranaGPT Dashboard</div>
-                <div className="mt-1 text-sm text-muted-foreground">Today&apos;s shop snapshot</div>
+                <div className="text-xs text-muted-foreground">{t("dashboard.welcome")}</div>
+                <div className="mt-1 text-lg font-semibold tracking-tight">{t("dashboard.title")}</div>
+                <div className="mt-1 text-sm text-muted-foreground">{t("dashboard.snapshot")}</div>
               </div>
               <div className="hidden h-10 w-10 rounded-xl bg-primary/10 ring-1 ring-primary/25 lg:block" />
             </div>
           </CardShell>
 
           <CardShell className="lg:col-span-5">
-            <div className="text-xs text-muted-foreground">Low Stock</div>
+            <div className="text-xs text-muted-foreground">{t("dashboard.lowStock")}</div>
             <div className="mt-2 text-3xl font-semibold tracking-tight">{props.lowStockCount}</div>
             <div className="mt-3">
               <Link
                 href="/inventory?lowStock=1"
                 className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
               >
-                Open Stock manager
+                {t("dashboard.openStockManager")}
               </Link>
             </div>
           </CardShell>
@@ -126,26 +127,26 @@ export function DashboardEliteGrid(props: {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
           <CardShell className="sm:col-span-1 lg:col-span-3">
-            <div className="text-xs text-muted-foreground">Total Stock Value</div>
+            <div className="text-xs text-muted-foreground">{t("dashboard.totalStockValue")}</div>
             <div className="mt-2 text-3xl font-semibold tracking-tight">₹ {props.totalStockValue.toLocaleString("en-IN")}</div>
-            <div className="mt-2 text-xs text-muted-foreground">Inventory valuation</div>
+            <div className="mt-2 text-xs text-muted-foreground">{t("dashboard.inventoryValuation")}</div>
           </CardShell>
 
           <CardShell className="sm:col-span-1 lg:col-span-3">
-            <div className="text-xs text-muted-foreground">Total Credit (Udhaar)</div>
+            <div className="text-xs text-muted-foreground">{t("dashboard.totalCredit")}</div>
             <div className="mt-2 text-3xl font-semibold tracking-tight text-foreground">₹ {props.totalCredit.toLocaleString("en-IN")}</div>
-            <div className="mt-2 text-xs text-muted-foreground">Outstanding across customers</div>
+            <div className="mt-2 text-xs text-muted-foreground">{t("dashboard.outstandingAcrossCustomers")}</div>
           </CardShell>
 
           <CardShell className="sm:col-span-2 lg:col-span-6">
-            <div className="text-xs text-muted-foreground">Active Debtors</div>
+            <div className="text-xs text-muted-foreground">{t("dashboard.activeDebtors")}</div>
             <div className="mt-2 text-3xl font-semibold tracking-tight">{props.activeDebtorsCount}</div>
             <div className="mt-3">
               <Link
                 href="/ledger"
                 className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-semibold text-foreground"
               >
-                Open Udhaar Book
+                {t("dashboard.openUdhaarBook")}
               </Link>
             </div>
           </CardShell>
@@ -155,11 +156,11 @@ export function DashboardEliteGrid(props: {
           <CardShell className="lg:col-span-5">
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-sm font-semibold tracking-tight">Top Debtors</div>
-                <div className="mt-1 text-xs text-muted-foreground">Highest outstanding udhaar</div>
+                <div className="text-sm font-semibold tracking-tight">{t("dashboard.topDebtors")}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{t("dashboard.highestOutstanding")}</div>
               </div>
               <Link href="/ledger" className="text-xs font-semibold text-primary">
-                View all
+                {t("dashboard.viewAll")}
               </Link>
             </div>
 
@@ -170,7 +171,7 @@ export function DashboardEliteGrid(props: {
                   return (
                     <div key={d.id || d.name} className="grid gap-1">
                       <div className="flex items-center justify-between text-sm">
-                        <div className="truncate font-medium">{d.name || "Customer"}</div>
+                        <div className="truncate font-medium">{d.name || t("dashboard.customerFallback")}</div>
                         <div className="font-semibold text-primary">₹ {d.debt.toLocaleString("en-IN")}</div>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-muted">
@@ -180,14 +181,14 @@ export function DashboardEliteGrid(props: {
                   );
                 })
               ) : (
-                <div className="text-sm text-muted-foreground">No debtors yet.</div>
+                <div className="text-sm text-muted-foreground">{t("dashboard.noDebtorsYet")}</div>
               )}
             </div>
           </CardShell>
 
           <CardShell className="lg:col-span-7">
-            <div className="text-sm font-semibold tracking-tight">Live Feed</div>
-            <div className="mt-1 text-xs text-muted-foreground">Recent activity with timestamps</div>
+            <div className="text-sm font-semibold tracking-tight">{t("dashboard.liveFeed")}</div>
+            <div className="mt-1 text-xs text-muted-foreground">{t("dashboard.recentActivity")}</div>
 
             <div className="mt-4">
               <AnimatePresence initial={false}>
@@ -227,7 +228,7 @@ export function DashboardEliteGrid(props: {
                     })}
                   </div>
                 ) : (
-                  <div className="text-sm text-muted-foreground">No recent activity yet.</div>
+                  <div className="text-sm text-muted-foreground">{t("dashboard.noActivityYet")}</div>
                 )}
               </AnimatePresence>
             </div>

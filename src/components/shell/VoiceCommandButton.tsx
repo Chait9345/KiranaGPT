@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { parseVoiceIntent } from "@/lib/actions/voice-intent";
 import { checkStockByName } from "@/lib/actions/inventory";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { speechLang } from "@/lib/i18n/dictionary";
 
 declare global {
   interface Window {
@@ -30,6 +32,7 @@ type VoiceIntent = {
 
 export function VoiceCommandButton() {
   const router = useRouter();
+  const { locale } = useLocale();
   const recRef = React.useRef<any>(null);
   const [listening, setListening] = React.useState(false);
   const [toast, setToast] = React.useState<ToastState>(null);
@@ -71,7 +74,7 @@ export function VoiceCommandButton() {
 
     rec.continuous = false;
     rec.interimResults = false;
-    rec.lang = "hi-IN";
+    rec.lang = speechLang[locale];
 
     rec.onstart = () => setListening(true);
     rec.onend = () => setListening(false);

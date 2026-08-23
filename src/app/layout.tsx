@@ -4,6 +4,8 @@ import { SerwistProvider } from "@serwist/turbopack/react";
 import "./globals.css";
 
 import { EliteWelcomeOverlay } from "@/components/shell/EliteWelcomeOverlay";
+import { LocaleProvider } from "@/components/providers/LocaleProvider";
+import { getLocale } from "@/lib/i18n/server";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,13 +41,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
+
   return (
-  <html lang="en" suppressHydrationWarning>
+  <html lang={locale} suppressHydrationWarning>
     <head>
       <meta
         name="viewport"
@@ -55,8 +59,10 @@ export default function RootLayout({
       <body className={`${geistSans.variable} ${geistMono.variable} min-h-dvh bg-background text-foreground antialiased`}
       >
         <SerwistProvider swUrl="/serwist/sw.js">
-          <EliteWelcomeOverlay />
-          {children}
+          <LocaleProvider initialLocale={locale}>
+            <EliteWelcomeOverlay />
+            {children}
+          </LocaleProvider>
         </SerwistProvider>
       </body>
     </html>

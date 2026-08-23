@@ -1,10 +1,16 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 
 import { MobileSidebar } from "@/components/shell/MobileSidebar";
 import { VoiceCommandButton } from "@/components/shell/VoiceCommandButton";
+import { LanguageToggle } from "@/components/shell/LanguageToggle";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export function TopBar({ title }: { title: string }) {
+  const { t } = useLocale();
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 pt-[env(safe-area-inset-top)]">
@@ -18,8 +24,9 @@ export function TopBar({ title }: { title: string }) {
           <h1 className="truncate text-sm font-semibold tracking-tight md:hidden">{title}</h1>
         </div>
         <div className="flex items-center gap-2">
+          <LanguageToggle />
           <VoiceCommandButton />
-          <div className="hidden text-xs text-muted-foreground sm:block">India-first retail ops</div>
+          <div className="hidden text-xs text-muted-foreground lg:block">{t("topbar.tagline")}</div>
         </div>
       </div>
     </header>

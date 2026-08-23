@@ -6,30 +6,32 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 type FabAction = {
-  label: string;
+  key: string;
   icon: typeof Plus;
   onClick: () => void;
 };
 
 export function FloatingActionButton() {
   const router = useRouter();
+  const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
 
   const actions: FabAction[] = [
     {
-      label: "Quick Sell",
+      key: "fab.quickSell",
       icon: Receipt,
       onClick: () => router.push("/pos"),
     },
     {
-      label: "Scan Bill",
+      key: "fab.scanBill",
       icon: Camera,
       onClick: () => router.push("/inventory#smart-scan"),
     },
     {
-      label: "Add Customer",
+      key: "fab.addCustomer",
       icon: UserPlus,
       onClick: () => router.push("/ledger?addCustomer=1"),
     },
@@ -52,7 +54,7 @@ export function FloatingActionButton() {
                 const Icon = a.icon;
                 return (
                   <motion.button
-                    key={a.label}
+                    key={a.key}
                     type="button"
                     onClick={() => {
                       setOpen(false);
@@ -68,9 +70,9 @@ export function FloatingActionButton() {
                       "group inline-flex items-center gap-3 rounded-2xl px-4 py-3",
                       "bg-slate-950/85 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur",
                     )}
-                    aria-label={a.label}
+                    aria-label={t(a.key)}
                   >
-                    <span className="text-sm font-medium">{a.label}</span>
+                    <span className="text-sm font-medium">{t(a.key)}</span>
                     <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500 text-emerald-950 ring-1 ring-emerald-400/40 shadow-lg shadow-emerald-500/25">
                       <Icon className="h-5 w-5" />
                     </span>
@@ -92,7 +94,7 @@ export function FloatingActionButton() {
             "bg-slate-950 text-white ring-1 ring-white/10 shadow-2xl",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           )}
-          aria-label="Open actions"
+          aria-label={t("fab.openActions")}
         >
           <motion.span
             animate={{ rotate: open ? 45 : 0 }}

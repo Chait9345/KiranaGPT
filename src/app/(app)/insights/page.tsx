@@ -4,6 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { askAI, extractJson } from "@/lib/ai";
+import { getLocale } from "@/lib/i18n/server";
+import { translate, aiLanguageInstruction } from "@/lib/i18n/dictionary";
 
 export const runtime = "nodejs";
 
@@ -99,6 +101,8 @@ function coerceInsights(value: unknown): Insight[] {
 
 export default async function InsightsPage() {
   const supabase = await createSupabaseServerClient();
+  const locale = await getLocale();
+  const t = (key: string) => translate(locale, key);
 
   const {
     data: { user },
@@ -185,7 +189,8 @@ export default async function InsightsPage() {
         "- Max 6 insights\n" +
         "- description must be <= 15 words\n" +
         "- action_text must be <= 6 words\n" +
-        "- Focus on revenue trends, weather signal (Bengaluru), low stock, dead stock, and high-risk debtors\n";
+        "- Focus on revenue trends, weather signal (Bengaluru), low stock, dead stock, and high-risk debtors\n" +
+        `- ${aiLanguageInstruction[locale]} Keep title/description/action_text in that language too, but keep JSON keys in English.\n`;
 
       const payload = {
         weather: {
@@ -230,12 +235,12 @@ export default async function InsightsPage() {
     <div className="grid gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>AI Insights</CardTitle>
-          <CardDescription>Recommendations generated from your inventory + credit ledger.</CardDescription>
+          <CardTitle>{t("insights.title")}</CardTitle>
+          <CardDescription>{t("insights.description")}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="rounded-2xl border border-primary/35 bg-primary/5 p-5">
-            <div className="text-sm font-semibold text-primary">Priority Alert</div>
+            <div className="text-sm font-semibold text-primary">{t("insights.priorityAlert")}</div>
             <div className="mt-2 grid gap-2">
               {priority.length ? (
                 priority.map((p, idx) => {
@@ -257,23 +262,23 @@ export default async function InsightsPage() {
                           rel="noreferrer"
                           className="inline-flex h-9 items-center justify-center rounded-xl bg-primary px-3 text-sm font-medium text-primary-foreground"
                         >
-                          Nudge
+                          {t("insights.nudge")}
                         </a>
                       ) : (
-                        <span className="text-sm text-muted-foreground">Missing phone</span>
+                        <span className="text-sm text-muted-foreground">{t("insights.missingPhone")}</span>
                       )}
                     </div>
                   );
                 })
               ) : (
-                <div className="text-sm text-muted-foreground">No high-priority debt alerts right now.</div>
+                <div className="text-sm text-muted-foreground">{t("insights.noAlerts")}</div>
               )}
             </div>
           </div>
 
           <div className="relative overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
             <div className="relative">
-              <div className="text-sm font-semibold text-emerald-700">Dimaag AI</div>
+              <div className="text-sm font-semibold text-emerald-700">{t("insights.dimaagAi")}</div>
 
               {error ? <div className="mt-3 whitespace-pre-wrap text-sm text-foreground">{error}</div> : null}
 

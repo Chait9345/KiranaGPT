@@ -19,12 +19,14 @@ import {
 import { BarcodeScannerModal } from "@/components/features/BarcodeScannerModal";
 import { quickAddInventoryItem } from "@/lib/actions/inventory";
 import { lookupBarcode } from "@/lib/actions/barcode-lookup";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 const initialState: { ok: boolean; error?: string } = { ok: false };
 
 export function InventoryQuickAdd() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
   const [scannerOpen, setScannerOpen] = React.useState(false);
   const [barcode, setBarcode] = React.useState("");
@@ -70,7 +72,7 @@ export function InventoryQuickAdd() {
           type="button"
           className="inline-flex h-9 items-center justify-center rounded-xl bg-primary px-3 text-sm font-medium text-primary-foreground shadow-lg shadow-primary/20"
         >
-          Quick Add
+          {t("inventory.quickAdd")}
         </motion.button>
       </DialogTrigger>
 

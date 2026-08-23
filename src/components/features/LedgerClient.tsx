@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { updateKhatabookCustomer, type UpdateCustomerState } from "@/lib/actions/khatabook";
 import { PaginationBar } from "@/components/ui/pagination-bar";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 type LedgerRow = {
   id?: string | number;
@@ -162,6 +163,7 @@ export function LedgerClient({
   rows: LedgerRow[];
   transactionsByCustomer?: Record<string, TransactionRow[]>;
 }) {
+  const { t } = useLocale();
   const [query, setQuery] = React.useState("");
   const [highestDebtFirst, setHighestDebtFirst] = React.useState(true);
   const [editing, setEditing] = React.useState<LedgerRow | null>(null);
@@ -205,7 +207,7 @@ export function LedgerClient({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search customers or phone..."
+          placeholder={t("ledger.search")}
           className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 sm:max-w-sm"
         />
 
@@ -216,7 +218,7 @@ export function LedgerClient({
             onChange={(e) => setHighestDebtFirst(e.target.checked)}
             className="h-4 w-4 rounded border-border accent-primary"
           />
-          Highest Debt
+          {t("ledger.highestDebt")}
         </label>
       </div>
 
@@ -262,9 +264,9 @@ export function LedgerClient({
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">{phone || "-"}</div>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                      <span>Limit: ₹ {Number.isFinite(limit) ? Math.round(limit).toLocaleString("en-IN") : "2,000"}</span>
+                      <span>{t("ledger.colLimit")}: ₹ {Number.isFinite(limit) ? Math.round(limit).toLocaleString("en-IN") : "2,000"}</span>
                       {limitReached ? (
-                        <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-red-700">Limit Reached</span>
+                        <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-red-700">{t("ledger.limitReached")}</span>
                       ) : null}
                     </div>
                   </div>
@@ -282,7 +284,7 @@ export function LedgerClient({
                 </div>
 
                 <div className="mt-3 flex items-center justify-between">
-                  <div className="text-xs text-muted-foreground">Total Debt</div>
+                  <div className="text-xs text-muted-foreground">{t("ledger.colTotalDebt")}</div>
                   <div className="text-sm font-semibold text-foreground">₹ {amount.toLocaleString("en-IN")}</div>
                 </div>
 
@@ -297,7 +299,7 @@ export function LedgerClient({
                           (limitReached ? " pointer-events-none opacity-60" : "")
                         }
                       >
-                        Add Credit
+                        {t("ledger.addCredit")}
                       </Link>
                       <motion.a
                         whileHover={{ scale: 1.02 }}
@@ -307,7 +309,7 @@ export function LedgerClient({
                         rel="noreferrer"
                         className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
                       >
-                        Send Reminder
+                        {t("ledger.sendReminder")}
                       </motion.a>
                       <motion.a
                         whileHover={{ scale: 1.02 }}
@@ -317,11 +319,11 @@ export function LedgerClient({
                         rel="noreferrer"
                         className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-medium text-foreground"
                       >
-                        Settle &amp; Remind
+                        {t("ledger.settleRemind")}
                       </motion.a>
                     </div>
                   ) : (
-                    <div className="text-sm text-muted-foreground">Missing phone</div>
+                    <div className="text-sm text-muted-foreground">{t("ledger.missingPhone")}</div>
                   )}
                 </div>
               </motion.div>
@@ -331,7 +333,7 @@ export function LedgerClient({
 
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
-            No matching customers.
+            {t("ledger.noMatching")}
           </div>
         ) : null}
 
@@ -342,12 +344,12 @@ export function LedgerClient({
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/30">
             <tr className="border-b border-border">
-              <th className="px-4 py-3 font-medium">Customer</th>
-              <th className="px-4 py-3 font-medium">Phone</th>
-              <th className="px-4 py-3 font-medium">Total Debt</th>
-              <th className="px-4 py-3 font-medium">Trust</th>
-              <th className="px-4 py-3 font-medium">Limit</th>
-              <th className="px-4 py-3 font-medium">Action</th>
+              <th className="px-4 py-3 font-medium">{t("ledger.colCustomer")}</th>
+              <th className="px-4 py-3 font-medium">{t("ledger.colPhone")}</th>
+              <th className="px-4 py-3 font-medium">{t("ledger.colTotalDebt")}</th>
+              <th className="px-4 py-3 font-medium">{t("ledger.colTrust")}</th>
+              <th className="px-4 py-3 font-medium">{t("ledger.colLimit")}</th>
+              <th className="px-4 py-3 font-medium">{t("ledger.colAction")}</th>
             </tr>
           </thead>
           <tbody>
@@ -392,7 +394,7 @@ export function LedgerClient({
                       <div className="flex items-center gap-2">
                         <span className="text-muted-foreground">₹ {Number.isFinite(limit) ? Math.round(limit).toLocaleString("en-IN") : "2,000"}</span>
                         {limitReached ? (
-                          <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] text-red-700">Limit Reached</span>
+                          <span className="rounded-full border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] text-red-700">{t("ledger.limitReached")}</span>
                         ) : null}
                       </div>
                     </td>
@@ -408,7 +410,7 @@ export function LedgerClient({
                                 (limitReached ? " pointer-events-none opacity-60" : "")
                               }
                             >
-                              Add Credit
+                              {t("ledger.addCredit")}
                             </Link>
                             <motion.a
                               whileHover={{ scale: 1.02 }}
@@ -418,7 +420,7 @@ export function LedgerClient({
                               rel="noreferrer"
                               className="inline-flex items-center rounded-xl bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground"
                             >
-                              Send Reminder
+                              {t("ledger.sendReminder")}
                             </motion.a>
                             <motion.a
                               whileHover={{ scale: 1.02 }}
@@ -428,11 +430,11 @@ export function LedgerClient({
                               rel="noreferrer"
                               className="inline-flex items-center rounded-xl border border-border bg-muted px-3 py-1.5 text-sm font-medium text-foreground"
                             >
-                              Settle &amp; Remind
+                              {t("ledger.settleRemind")}
                             </motion.a>
                           </>
                         ) : (
-                          <span className="text-sm text-muted-foreground">Missing phone</span>
+                          <span className="text-sm text-muted-foreground">{t("ledger.missingPhone")}</span>
                         )}
                         <button
                           type="button"
@@ -452,7 +454,7 @@ export function LedgerClient({
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-6 text-center text-sm text-muted-foreground">
-                  No matching customers.
+                  {t("ledger.noMatching")}
                 </td>
               </tr>
             ) : null}

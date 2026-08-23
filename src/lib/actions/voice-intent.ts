@@ -1,6 +1,7 @@
 "use server";
 
 import { askAI, extractJson, describeError } from "@/lib/ai";
+import { getLocale } from "@/lib/i18n/server";
 
 type VoiceIntentResult =
   | { ok: true; intent: unknown }
@@ -14,10 +15,15 @@ export async function parseVoiceIntent(transcript: string): Promise<VoiceIntentR
   if (!text) return { ok: false, error: "Missing transcript" };
 
   try {
+    const locale = await getLocale();
+
     const raw = await askAI({
       system:
         "Return STRICT JSON ONLY. No markdown, no prose.\n" +
-        "Parse the user's retail voice command into intent.\n" +
+        "Parse the user's retail voice command into intent. " +
+        (locale === "hi"
+          ? "The transcript will likely be in Hindi (Devanagari script) or Hinglish.\n"
+          : "The transcript will likely be in English.\n") +
         "Output format:\n" +
         "{\n" +
         '  "action": "add_stock"|"sell"|"check_stock"|"open_inventory"|"open_ledger"|"unknown",\n' +

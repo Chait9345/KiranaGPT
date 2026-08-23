@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { updateInventoryItem, type UpdateInventoryState } from "@/lib/actions/inventory";
 import { PAGE_SIZE, PaginationBar } from "@/components/ui/pagination-bar";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 type InventoryRow = {
   id?: string | number;
@@ -151,6 +152,7 @@ function isExpirySoon(value: unknown): boolean {
 
 export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
   const searchParams = useSearchParams();
+  const { t } = useLocale();
   const [query, setQuery] = React.useState("");
   const [lowStockOnly, setLowStockOnly] = React.useState(false);
   const [prioritySort, setPrioritySort] = React.useState(false);
@@ -226,7 +228,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search inventory..."
+          placeholder={t("inventory.search")}
           className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 sm:max-w-sm"
         />
 
@@ -238,7 +240,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
               onChange={(e) => setLowStockOnly(e.target.checked)}
               className="h-4 w-4 rounded border-border accent-primary"
             />
-            Low Stock (&lt; 5)
+            {t("inventory.lowStockFilter")}
           </label>
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input
@@ -247,7 +249,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
               onChange={(e) => setPrioritySort(e.target.checked)}
               className="h-4 w-4 rounded border-border accent-primary"
             />
-            Priority
+            {t("inventory.priority")}
           </label>
         </div>
       </div>
@@ -331,7 +333,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
 
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
-            No matching inventory items.
+            {t("inventory.noMatching")}
           </div>
         ) : null}
 
@@ -342,11 +344,11 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
         <table className="w-full text-left text-sm">
           <thead className="bg-muted/30">
             <tr className="border-b border-border">
-              <th className="px-4 py-3 font-medium">Item</th>
-              <th className="px-4 py-3 font-medium">Stock</th>
-              <th className="px-4 py-3 font-medium">Unit</th>
-              <th className="px-4 py-3 font-medium">Price</th>
-              <th className="px-4 py-3 font-medium">Action</th>
+              <th className="px-4 py-3 font-medium">{t("inventory.colItem")}</th>
+              <th className="px-4 py-3 font-medium">{t("inventory.colStock")}</th>
+              <th className="px-4 py-3 font-medium">{t("inventory.colUnit")}</th>
+              <th className="px-4 py-3 font-medium">{t("inventory.colPrice")}</th>
+              <th className="px-4 py-3 font-medium">{t("inventory.colAction")}</th>
             </tr>
           </thead>
           <tbody>
@@ -405,7 +407,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">
-                  No matching inventory items.
+                  {t("inventory.noMatching")}
                 </td>
               </tr>
             ) : null}

@@ -8,14 +8,15 @@ import { BarChart3, BookOpen, Boxes, LayoutDashboard, LogOut, Menu, MessageCircl
 
 import { cn } from "@/lib/utils";
 import { signOut } from "@/lib/actions/auth";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 const nav = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/pos", label: "Quick Sell", icon: Receipt },
-  { href: "/inventory", label: "Stock manager", icon: Boxes },
-  { href: "/ledger", label: "Udhaar Book", icon: BookOpen },
-  { href: "/insights", label: "Dimaag AI", icon: BarChart3 },
-  { href: "/assistant", label: "Ask KiranaGPT", icon: MessageCircle },
+  { href: "/dashboard", key: "nav.dashboard", icon: LayoutDashboard },
+  { href: "/pos", key: "nav.quickSell", icon: Receipt },
+  { href: "/inventory", key: "nav.stockManager", icon: Boxes },
+  { href: "/ledger", key: "nav.udhaarBook", icon: BookOpen },
+  { href: "/insights", key: "nav.dimaagAi", icon: BarChart3 },
+  { href: "/assistant", key: "nav.askKiranaGpt", icon: MessageCircle },
 ];
 
 export function AppSidebar({
@@ -32,6 +33,7 @@ export function AppSidebar({
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
+  const { t } = useLocale();
   const [open, setOpen] = React.useState(defaultOpen);
   const isOpen = forceOpen ?? open;
 
@@ -108,7 +110,7 @@ export function AppSidebar({
               )}
             >
               <Icon className="h-4 w-4" />
-              {isOpen ? <span>{item.label}</span> : null}
+              {isOpen ? <span>{t(item.key)}</span> : null}
             </Link>
           );
         })}
@@ -123,7 +125,7 @@ export function AppSidebar({
             )}
           >
             <LogOut className="h-4 w-4" />
-            {isOpen ? <span>Sign Out</span> : null}
+            {isOpen ? <span>{t("nav.signOut")}</span> : null}
           </button>
         </form>
       </nav>

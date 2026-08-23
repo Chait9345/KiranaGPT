@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { BarChart3, BookOpenText, Camera, MessageCircle, Mic, Receipt, ScanBarcode } from "lucide-react";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getLocale } from "@/lib/i18n/server";
+import { translate } from "@/lib/i18n/dictionary";
+import { LanguageToggle } from "@/components/shell/LanguageToggle";
 
 const features = [
   {
@@ -14,7 +17,7 @@ const features = [
   {
     icon: Camera,
     title: "Smart Scan",
-    description: "Photograph a handwritten supplier note - Gemini reads item names, quantities, and prices for you.",
+    description: "Photograph a handwritten supplier note - AI reads item names, quantities, and prices for you.",
   },
   {
     icon: BookOpenText,
@@ -53,23 +56,27 @@ export default async function Home() {
     redirect("/dashboard");
   }
 
+  const locale = await getLocale();
+  const t = (key: string) => translate(locale, key);
+
   return (
     <div className="min-h-dvh bg-background">
       <header className="border-b border-border">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
           <Image src="/logo.png" alt="KiranaGPT" width={150} height={40} priority className="h-8 w-auto" />
           <div className="flex items-center gap-2">
+            <LanguageToggle />
             <Link
               href="/sign-in"
               className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
             >
-              Sign in
+              {t("landing.signIn")}
             </Link>
             <Link
               href="/sign-up"
               className="inline-flex h-9 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
             >
-              Create account
+              {t("landing.createAccount")}
             </Link>
           </div>
         </div>
@@ -78,28 +85,22 @@ export default async function Home() {
       <main className="mx-auto max-w-5xl px-4 py-16">
         <div className="max-w-2xl">
           <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            The operations app for your kirana store
+            {t("landing.heroTitle")}
           </h1>
-          <p className="mt-4 text-lg text-muted-foreground">
-            Inventory, point of sale, and customer credit (udhaar) tracking, in one place - with a few AI shortcuts
-            for the parts that usually mean typing things twice.
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            It&apos;s not just a chatbot - it&apos;s a full shop management app, and the &quot;GPT&quot; part is one
-            feature among several: a chat assistant you can ask about your own stock and customers.
-          </p>
+          <p className="mt-4 text-lg text-muted-foreground">{t("landing.heroSubtitle")}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("landing.heroNote")}</p>
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <Link
               href="/sign-up"
               className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground"
             >
-              Get started free
+              {t("landing.getStarted")}
             </Link>
             <Link
               href="/sign-in"
               className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-semibold text-foreground"
             >
-              I already have an account
+              {t("landing.haveAccount")}
             </Link>
           </div>
         </div>
@@ -121,7 +122,7 @@ export default async function Home() {
       </main>
 
       <footer className="border-t border-border px-4 py-8 text-center text-xs text-muted-foreground">
-        Built for Indian kirana stores.
+        {t("landing.builtFor")}
       </footer>
     </div>
   );
