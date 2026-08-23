@@ -183,8 +183,8 @@ export default async function InsightsPage() {
     try {
       const system =
         "You are a retail operator copilot. Return STRICT JSON ONLY. No markdown, no prose.\n" +
-        "Return a JSON array of insights with this exact shape:\n" +
-        "[{\"title\": string, \"description\": string, \"urgency\": \"high\"|\"medium\"|\"low\", \"action_text\": string}]\n" +
+        "Return a JSON object with this exact shape:\n" +
+        "{\"insights\": [{\"title\": string, \"description\": string, \"urgency\": \"high\"|\"medium\"|\"low\", \"action_text\": string}]}\n" +
         "Rules:\n" +
         "- Max 6 insights\n" +
         "- description must be <= 15 words\n" +
@@ -207,9 +207,10 @@ export default async function InsightsPage() {
       };
 
       rawOutput = await askAI({
+        json: true,
         system,
         content: `Data:\n${JSON.stringify(payload)}`,
-        maxTokens: 1024,
+        maxTokens: 1536,
         timeoutMs: 25000,
       });
 

@@ -67,6 +67,8 @@ export async function askAI(input: {
   system?: string;
   content: string | ContentBlock[];
   kind?: "text" | "vision";
+  /** Forces response_format: json_object. Only use with prompts that ask for a JSON *object* (not a bare array). */
+  json?: boolean;
   maxTokens?: number;
   timeoutMs?: number;
 }): Promise<string> {
@@ -82,11 +84,31 @@ export async function askAI(input: {
   let lastErr: unknown = null;
   for (const model of models) {
     try {
-      const createPromise = client.chat.completions.create({
+      const params: Record<string, unknown> = {
         model,
         max_completion_tokens: input.maxTokens ?? 1024,
-        messages: messages as never,
-      }) as unknown as Promise<ChatResponse>;
+        messages,
+      };
+
+      if (input.json) {
+        params.response_format = { type: "json_object" };
+      }
+
+      // qwen3.6-27b and the gpt-oss models are "reasoning" models that
+      // burn tokens/time on hidden thinking before the real answer -
+      // Qwen inlines that thinking straight into `content` by default,
+      // which both slows requests down enough to time out and can push
+      // the actual answer past the token budget entirely. Dial reasoning
+      // down/off for the models that support it. Llama (the text
+      // fallback) isn't a reasoning model and doesn't accept these
+      // params, so it's left alone.
+      if (model === "qwen/qwen3.6-27b") {
+        params.reasoning_effort = "none";
+      } else if (model.startsWith("openai/gpt-oss")) {
+        params.reasoning_effort = "low";
+      }
+
+      const createPromise = client.chat.completions.create(params as never) as unknown as Promise<ChatResponse>;
 
       const response = await withTimeout(createPromise, input.timeoutMs ?? 20000, "Groq request");
       const text = (response.choices?.[0]?.message?.content ?? "").trim();

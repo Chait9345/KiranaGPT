@@ -70,6 +70,7 @@ export async function processImage(base64Image: string): Promise<ProcessImageRes
 
     const text = await askAI({
       kind: "vision",
+      json: true,
       system:
         "Analyze this retail note. For every item, extract the name, the weight/quantity (e.g., 1kg), and the price. " +
         "Return STRICT JSON ONLY, no markdown, no prose, in this exact shape: " +
@@ -80,6 +81,7 @@ export async function processImage(base64Image: string): Promise<ProcessImageRes
         { type: "image", source: { type: "base64", media_type, data: imageData } },
       ],
       maxTokens: 2048,
+      timeoutMs: 25000,
     });
 
     const parsed = extractJson(text);

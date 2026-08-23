@@ -18,6 +18,7 @@ export async function parseVoiceIntent(transcript: string): Promise<VoiceIntentR
     const locale = await getLocale();
 
     const raw = await askAI({
+      json: true,
       system:
         "Return STRICT JSON ONLY. No markdown, no prose.\n" +
         "Parse the user's retail voice command into intent. " +
@@ -33,7 +34,7 @@ export async function parseVoiceIntent(transcript: string): Promise<VoiceIntentR
         "}\n" +
         "If unsure, set action=unknown.",
       content: `User said: ${JSON.stringify(text)}`,
-      maxTokens: 256,
+      maxTokens: 512,
     });
 
     const parsed = extractJson(raw);
