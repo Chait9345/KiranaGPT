@@ -52,7 +52,11 @@ export function VoiceCommandButton() {
   function showToast(message: string) {
     setToast({ message });
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    hideTimer.current = window.setTimeout(() => setToast(null), 2200);
+    // Scale reading time with message length instead of a fixed 2.2s,
+    // so longer results (e.g. stock-check replies) don't vanish before
+    // they can be read. ~55ms/char, clamped to a sane range.
+    const duration = Math.min(6000, Math.max(1800, message.length * 55));
+    hideTimer.current = window.setTimeout(() => setToast(null), duration);
   }
 
   async function start() {

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Plus, Minus } from "lucide-react";
+import { Camera, Minus, Package, Plus, UserPlus } from "lucide-react";
 
 type TopDebtor = {
   id: string;
@@ -22,6 +22,7 @@ type ActivityItem = {
 };
 
 export function DashboardEliteGrid(props: {
+  isNewShop?: boolean;
   totalStockValue: number;
   totalCredit: number;
   lowStockCount: number;
@@ -65,6 +66,38 @@ export function DashboardEliteGrid(props: {
   return (
     <div className="grid gap-4">
       <motion.div variants={container} initial="hidden" animate="show" className="grid gap-4">
+        {props.isNewShop ? (
+          <CardShell className="border-primary/30 bg-primary/5">
+            <div className="text-sm font-semibold tracking-tight">Welcome to KiranaGPT</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              Your shop is empty for now - add your first item or customer to get going.
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                href="/inventory"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
+              >
+                <Package className="h-4 w-4" />
+                Add first item
+              </Link>
+              <Link
+                href="/inventory#smart-scan"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
+              >
+                <Camera className="h-4 w-4" />
+                Scan a supplier note
+              </Link>
+              <Link
+                href="/ledger?addCustomer=1"
+                className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
+              >
+                <UserPlus className="h-4 w-4" />
+                Add first customer
+              </Link>
+            </div>
+          </CardShell>
+        ) : null}
+
         <div className="grid gap-4 lg:grid-cols-12">
           <CardShell className="lg:col-span-7">
             <div className="flex items-start justify-between gap-4">

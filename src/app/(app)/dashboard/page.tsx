@@ -112,8 +112,11 @@ export default async function DashboardPage() {
     })
     .slice(0, 8);
 
+  const isNewShop = items.length === 0 && (khatabookRowsData ?? []).length === 0;
+
   return (
     <DashboardEliteGrid
+      isNewShop={isNewShop}
       totalStockValue={totalStockValue}
       totalCredit={totalCredit}
       lowStockCount={lowStockCount}

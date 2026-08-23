@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
-import { BookOpenText, LayoutDashboard, Package, ScanLine, TrendingUp } from "lucide-react";
+import { BookOpenText, LayoutDashboard, MessageCircle, Package, TrendingUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ type MobileNavItem = {
 const items: MobileNavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/inventory", label: "Inventory", icon: Package },
-  { href: "/inventory", label: "Magic Scan", icon: ScanLine, primary: true },
+  { href: "/assistant", label: "KiranaGPT", icon: MessageCircle, primary: true },
   { href: "/ledger", label: "Ledger", icon: BookOpenText },
   { href: "/insights", label: "Insights", icon: TrendingUp },
 ];
