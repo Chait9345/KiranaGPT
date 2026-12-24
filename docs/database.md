@@ -32,7 +32,7 @@ The live project has no Supabase CLI migration history, because every change so 
 | 0005 | 24 Dec 2026, 17:19 | SQL Editor, added to the repo afterwards |
 | 0006 | 24 Dec 2026, 22:27 | Supabase connector, with the owner's OK. Rows compared before and after: no change |
 
-0007 (receiving goods) is written and tested, and waits for the owner's OK.
+Written and tested, waiting for the owner's OK, to be applied in this order: 0007 (receiving goods), 0008 (costs, stock moves, batches), 0009 (buying plans), 0010 (drafts for voice and text, AI usage record).
 
 ## Demo shops
 
