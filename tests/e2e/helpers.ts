@@ -18,6 +18,17 @@ export async function signIn(page: Page, who: keyof typeof users, next = "/dashb
   if (next !== "/dashboard") await page.goto(next);
 }
 
+const cart = (page: Page) => page.getByRole("region", { name: "Cart" });
+
+/** One tap on Cash, UPI or (after choosing the customer) "Add to Udhaar". */
+export const pay = (page: Page, how: "Cash" | "UPI" | "Add to Udhaar") => cart(page).getByRole("button", { name: how, exact: true }).click();
+
+export async function chooseCustomer(page: Page, name: string) {
+  await cart(page).getByRole("button", { name: "Udhaar", exact: true }).click();
+  await page.getByPlaceholder("Search customer for Udhaar…").fill(name.slice(0, 5));
+  await cart(page).getByRole("button", { name: new RegExp(name) }).click();
+}
+
 /** Fails the test when the page logs an uncaught error. */
 export function watchErrors(page: Page) {
   const errors: string[] = [];

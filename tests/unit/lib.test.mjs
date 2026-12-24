@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { lineAmount, rupees, sumRupees } from "../../src/lib/money.ts";
 import { formatIst, istDayStart } from "../../src/lib/time.ts";
-import { whatsappLink, whatsappNumber } from "../../src/lib/phone.ts";
+import { maskedPhone, whatsappLink, whatsappNumber } from "../../src/lib/phone.ts";
+import { quantityText, readQuantity } from "../../src/lib/quantity.ts";
+import { toSavedBill } from "../../src/lib/bills.ts";
 import { creditFacts, overdue, salesBetween, stockFacts, toBill, toCustomer, toStockItem } from "../../src/lib/shop-facts.ts";
 import { barcodeSpellings, readScannedCode, readTypedCode } from "../../src/lib/barcode.ts";
-import { parseCustomerEdit, parseItemForm, parseNewCustomer } from "../../src/lib/forms.ts";
+import { parseCustomerEdit, parseItemForm, parseNewCustomer, parseShop } from "../../src/lib/forms.ts";
 
 const form = (fields) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.set(k, v); return f; };
 
@@ -55,15 +57,62 @@ test("stock and udhaar facts match the audited shop", () => {
   assert.equal(creditFacts(people).debtors.length, 3);
 });
 
-test("sales split into cash and udhaar for the right day", () => {
+test("sales split into cash, UPI and udhaar for the right day, without cancelled bills", () => {
   const now = new Date("2026-12-24T19:00:00Z"); // 00:30 on the 25th in India
-  const bill = (created_at, total_amount, payment_status) => toBill({ id: created_at, created_at, total_amount, payment_status, items: null });
+  const bill = (created_at, total_amount, payment_status, more = {}) => toBill({ id: created_at, created_at, total_amount, payment_status, items: null, ...more });
   const bills = [
     bill("2026-12-24T18:45:00Z", "50", "paid"), bill("2026-12-24T18:50:00Z", "90.5", "pending"),
-    bill("2026-12-24T18:29:00Z", "10", "paid"), bill("2026-12-22T10:00:00Z", "999", "paid"),
+    bill("2026-12-24T18:46:00Z", "20.25", "paid", { payment_method: "upi" }),
+    bill("2026-12-24T18:47:00Z", "700", "paid", { bill_cancellations: { bill_id: "x" } }),
+    bill("2026-12-24T18:29:00Z", "10", "paid", { payment_method: "cash", bill_cancellations: null }), bill("2026-12-22T10:00:00Z", "999", "paid"),
   ];
-  assert.deepEqual(salesBetween(bills, istDayStart(now)), { bills: 2, total: 140.5, cash: 50, udhaar: 90.5 });
-  assert.deepEqual(salesBetween(bills, istDayStart(now, 1), istDayStart(now)), { bills: 1, total: 10, cash: 10, udhaar: 0 });
+  assert.deepEqual(salesBetween(bills, istDayStart(now)), { bills: 3, total: 160.75, cash: 50, upi: 20.25, udhaar: 90.5 });
+  assert.deepEqual(salesBetween(bills, istDayStart(now, 1), istDayStart(now)), { bills: 1, total: 10, cash: 10, upi: 0, udhaar: 0 });
+});
+
+test("amounts of goods read the way a shopkeeper says them", () => {
+  assert.equal(quantityText(0.25, "kg"), "250 g");
+  assert.equal(quantityText(1.5, "Kg"), "1.5 Kg");
+  assert.equal(quantityText(0.75, "litre"), "750 ml");
+  assert.equal(quantityText(9.75, "kg"), "9.75 kg");
+  assert.equal(quantityText(3, "pcs"), "3 pcs");
+  assert.equal(quantityText(0, "kg"), "0 kg");
+  assert.equal(quantityText(0.1 + 0.2, "kg"), "300 g");
+  assert.equal(quantityText(1200, ""), "1,200");
+});
+
+test("typed amounts: grams for loose goods, whole numbers for packs", () => {
+  assert.equal(readQuantity("0.25", "kg"), 0.25);
+  assert.equal(readQuantity(" 12 ", "pcs"), 12);
+  for (const [raw, unit] of [["0.0005", "kg"], ["1.5", "pcs"], ["0", "kg"], ["-1", "kg"], ["", "kg"], ["1e3", "pcs"], ["2 kg", "kg"]]) {
+    assert.equal(readQuantity(raw, unit), null, `${raw} ${unit}`);
+  }
+});
+
+test("line amounts work in paise and grams, so the last paisa is right", () => {
+  assert.equal(lineAmount(33.35, 0.3), 10.01); // 10.005 rounds up; floating point says 10.00
+  assert.equal(lineAmount(50, 0.25), 12.5);
+  assert.equal(sumRupees([lineAmount(25, 2), lineAmount(50, 0.25)]), 62.5);
+});
+
+test("a saved bill is read back as it was saved", () => {
+  const row = {
+    id: "b1", bill_no: "12", created_at: "2026-12-24T10:45:00Z", payment_status: "pending", payment_method: null, total_amount: "12.50",
+    items: [{ inventory_id: "i1", item_name: "Sugar", unit_type: "kg", quantity: 0.25, price_per_unit: 50, amount: 12.5 }],
+    customer_id: "c1", customer_name: "Asha", balance_after: "37.50", bill_cancellations: null,
+  };
+  const bill = toSavedBill(row, "9876543210");
+  assert.deepEqual([bill.no, bill.payment, bill.total, bill.cancelled], [12, "udhaar", 12.5, false]);
+  assert.deepEqual(bill.customer, { id: "c1", name: "Asha", phone: "9876543210", balance: 37.5 });
+  assert.equal(toSavedBill({ ...row, bill_cancellations: { bill_id: "b1" } }).cancelled, true);
+  assert.equal(toSavedBill({ ...row, bill_cancellations: [] }).cancelled, false);
+  const paid = toSavedBill({ ...row, payment_status: "paid", payment_method: "upi" });
+  assert.deepEqual([paid.payment, paid.customer], ["upi", null]);
+});
+
+test("phone numbers in lists show only the last four digits", () => {
+  assert.equal(maskedPhone("+91 98765 43210"), "•••• 3210");
+  assert.equal(maskedPhone(null), "");
 });
 
 test("reminders are suggested only for large, quiet balances", () => {
@@ -82,6 +131,21 @@ test("item form refuses blanks, negatives and fractions instead of saving zero",
     ["stock_level", "1e9", "stockWhole"], ["stock_level", "9999999", "stockTooBig"], ["price_per_unit", "", "priceMissing"],
     ["price_per_unit", "-1", "priceInvalid"], ["price_per_unit", "1.234", "priceInvalid"], ["price_per_unit", "Infinity", "priceInvalid"],
   ]) assert.deepEqual(parseItemForm(form({ ...good, [field]: value })), { ok: false, error }, `${field}=${value}`);
+});
+
+test("loose goods may have grams in stock, and part of a barcode is refused", () => {
+  const sugar = { item_name: "Sugar", stock_level: "12.5", price_per_unit: "50", unit_type: "Kg", barcode: "" };
+  assert.equal(parseItemForm(form(sugar)).value.stock_level, 12.5);
+  assert.equal(parseItemForm(form({ ...sugar, stock_level: "0" })).value.stock_level, 0);
+  assert.equal(parseItemForm(form({ ...sugar, stock_level: "0.0001" })).error, "stockLoose");
+  assert.equal(parseItemForm(form({ ...sugar, barcode: "12" })).error, "barcodeInvalid");
+});
+
+test("shop details: a name is needed, the UPI ID must look like one", () => {
+  const shop = { name: " Om Stores ", address: "", phone: "98765 43210", upi_id: "om.stores@okaxis" };
+  assert.deepEqual(parseShop(form(shop)), { ok: true, value: { name: "Om Stores", address: null, phone: "98765 43210", upi_id: "om.stores@okaxis" } });
+  assert.equal(parseShop(form({ ...shop, name: "" })).error, "nameMissing");
+  for (const upi_id of ["9876543210", "om@", "a b@upi", "javascript:x@y z"]) assert.equal(parseShop(form({ ...shop, upi_id })).error, "upiInvalid", upi_id);
 });
 
 test("customer forms check phone, debt and limit", () => {

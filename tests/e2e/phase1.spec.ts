@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bench, signIn, sql } from "./helpers";
+import { bench, chooseCustomer, pay, signIn, sql } from "./helpers";
 import { users } from "../bench/seed.mjs";
 
 test.beforeEach(() => bench("reset"));
@@ -14,26 +14,25 @@ test.describe("Quick Sell", () => {
     await expect(page.getByRole("button", { name: /Sugar/ })).toHaveCount(3);
   });
 
-  test("cash sale says it is saved, even though the receipt upload fails", async ({ page }) => {
+  test("cash sale says it is saved, with its bill number", async ({ page }) => {
     await signIn(page, "audit", "/pos");
     await page.getByRole("button", { name: /Soap/ }).click();
-    await page.getByRole("button", { name: "Increase" }).click();
-    await page.getByRole("button", { name: "Cash Paid" }).click();
-    await expect(page.getByRole("status").filter({ hasText: /Sale saved/ })).toContainText("₹50");
+    await page.getByRole("button", { name: "Increase Soap" }).click();
+    await pay(page, "Cash");
+    await expect(page.getByRole("status").filter({ hasText: /Sale saved/ })).toContainText("Bill 1 · ₹50");
     await expect(page.getByText("Tap items to add to cart.")).toBeVisible();
     const bills = await sql("select total_amount::float as total, payment_status, items from public.transactions");
     expect(bills).toHaveLength(1);
     expect(bills[0]).toMatchObject({ total: 50, payment_status: "paid" });
     // The picker shows the new stock without a manual reload.
-    await expect(page.getByRole("region", { name: "Products" }).getByRole("button", { name: /Soap/ })).toContainText("Stock: 4");
+    await expect(page.getByRole("region", { name: "Products" }).getByRole("button", { name: /Soap/ })).toContainText("Stock: 4 pcs");
   });
 
   test("udhaar sale adds to the chosen customer and shows on the dashboard", async ({ page }) => {
     await signIn(page, "audit", "/pos");
     await page.getByRole("button", { name: /Soap/ }).click();
-    await page.getByPlaceholder("Search customer for Udhaar…").fill("Dev");
-    await page.getByRole("button", { name: /Dev Sample/ }).click();
-    await page.getByRole("button", { name: "Add to Udhaar" }).click();
+    await chooseCustomer(page, "Dev Sample");
+    await pay(page, "Add to Udhaar");
     await expect(page.getByRole("status").filter({ hasText: /Sale saved/ })).toContainText("Dev Sample");
     const [dev] = await sql("select total_debt::float as debt from public.khatabook where customer_name = 'Dev Sample'");
     expect(dev.debt).toBe(25);
@@ -41,14 +40,16 @@ test.describe("Quick Sell", () => {
     await expect(page.getByText("₹3,025")).toBeVisible();
   });
 
-  test("a price changed on another phone stops the sale and explains why", async ({ page }) => {
+  test("a price changed on another phone: nothing is billed until the owner has seen it", async ({ page }) => {
     await signIn(page, "audit", "/pos");
     await page.getByRole("button", { name: /Soap/ }).click();
     await sql("update public.inventory set price_per_unit = 30 where item_name = 'Soap'");
-    await page.getByRole("button", { name: "Cash Paid" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: /price/i })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Decrease" })).toBeVisible(); // cart is still there
+    await pay(page, "Cash");
+    await expect(page.getByRole("alert").filter({ hasText: "A price changed" })).toBeVisible();
+    await expect(page.getByText("The price is now ₹30.")).toBeVisible();
     expect(await sql("select 1 from public.transactions")).toHaveLength(0);
+    await pay(page, "Cash"); // the owner agrees with the new price
+    await expect(page.getByRole("status").filter({ hasText: /Sale saved/ })).toContainText("₹30");
   });
 
   test("a failed stock read offers Retry, an empty shop offers Add first item", async ({ page }) => {
@@ -70,6 +71,7 @@ test.describe("Quick Sell", () => {
     await expect(page.getByRole("button", { name: /Item 201/ })).toBeVisible();
     await page.getByPlaceholder("Search product or exact barcode…").fill("00000201");
     await expect(page.getByRole("button", { name: /Item 201/ })).toBeVisible();
+    await page.getByRole("region", { name: "Cart" }).getByRole("button", { name: "Udhaar", exact: true }).click();
     await page.getByPlaceholder("Search customer for Udhaar…").fill("Buyer 051");
     await expect(page.getByRole("button", { name: /Buyer 051/ })).toBeVisible();
   });
@@ -146,8 +148,8 @@ test.describe("stock and customer forms", () => {
       await page.getByRole("button", { name: "Save Changes" }).click();
       await expect(page.getByRole("dialog").getByRole("alert")).toContainText(/stock/i);
     }
-    const [soap] = await sql("select stock_level from public.inventory where item_name = 'Soap'");
-    expect(soap.stock_level).toBe(6);
+    const [soap] = await sql("select stock_level::float as n from public.inventory where item_name = 'Soap'");
+    expect(soap.n).toBe(6);
   });
 
   test("Quick Add keeps what was typed when saving fails", async ({ page }) => {
@@ -180,7 +182,7 @@ test.describe("stock and customer forms", () => {
     await dialog.getByLabel("Initial Debt").fill("50");
     await dialog.getByRole("button", { name: "Save Customer" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByRole("cell", { name: "Esha Sample", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Esha Sample.*₹50/ })).toBeVisible();
   });
 
   test("a second shop sees only its own records", async ({ page }) => {

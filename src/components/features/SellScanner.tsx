@@ -13,6 +13,7 @@ import { lookup } from "@/lib/actions/catalog";
 import { linkBarcode, quickAddInventoryItem, type ItemState } from "@/lib/actions/inventory";
 import { toProduct, type Page, type Product } from "@/lib/catalog";
 import { rupees } from "@/lib/money";
+import { quantityText, smallUnit } from "@/lib/quantity";
 
 /** What a scan led to. `null` means the camera is looking for a barcode. */
 type Step =
@@ -35,11 +36,13 @@ type Rest = {
   stock: Page;
   inCart: (id: string) => number;
   onAdd: (item: Product) => void;
+  /** Loose goods: closes the scanner and asks how much. */
+  onWeigh: (item: Product) => void;
   /** A product was linked or created, so the screen behind should reload its stock. */
   onStockChange: () => void;
 };
 
-function Session({ onOpenChange, stock, inCart, onAdd, onStockChange }: Rest & { onOpenChange: (open: boolean) => void }) {
+function Session({ onOpenChange, stock, inCart, onAdd, onWeigh, onStockChange }: Rest & { onOpenChange: (open: boolean) => void }) {
   const { t } = useLocale();
   const [step, setStep] = React.useState<Step>(null);
   // An answer that arrives after the window is closed, or after the next scan, is ignored.
@@ -49,6 +52,7 @@ function Session({ onOpenChange, stock, inCart, onAdd, onStockChange }: Rest & {
   function add(item: Product) {
     if (item.price <= 0) return setStep({ at: "noPrice", item });
     if (item.stock <= inCart(item.id)) return setStep({ at: "noMore", item });
+    if (smallUnit(item.unit)) return onWeigh(item);
     onAdd(item);
     setStep({ at: "added", item });
   }
@@ -144,7 +148,7 @@ function ProductList({ items, onPick, busy = false }: { items: Product[]; onPick
       {items.map((item) => (
         <li key={item.id}>
           <button type="button" disabled={busy} onClick={() => onPick(item)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2 text-left text-sm disabled:opacity-60">
-            <span className="min-w-0"><span className="font-semibold">{item.name}</span><br /><span className="text-xs text-muted-foreground">{t("pos.stockLeft", { n: item.stock })}</span></span>
+            <span className="min-w-0"><span className="font-semibold">{item.name}</span><br /><span className="text-xs text-muted-foreground">{t("pos.stockLeft", { n: quantityText(item.stock, item.unit) })}</span></span>
             <span className="shrink-0 tabular-nums">{perUnit(item)}</span>
           </button>
         </li>
@@ -213,7 +217,7 @@ function NewForm({ code, name, onSaved, children }: { code: string; name: string
       <Field id="scan_name" name="item_name" label={t("item.name")} defaultValue={name} autoComplete="off" autoFocus />
       <div className="grid grid-cols-3 gap-3">
         <Field id="scan_price" name="price_per_unit" type="number" inputMode="decimal" step="0.01" min="0" label={t("sellScan.price")} />
-        <Field id="scan_stock" name="stock_level" type="number" inputMode="numeric" step="1" min="0" label={t("item.stock")} />
+        <Field id="scan_stock" name="stock_level" inputMode="decimal" autoComplete="off" label={t("item.stock")} />
         <Field id="scan_unit" name="unit_type" label={t("item.unit")} defaultValue="pcs" />
       </div>
       <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>

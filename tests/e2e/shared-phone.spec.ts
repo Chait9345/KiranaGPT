@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bench, signIn, sql, watchErrors } from "./helpers";
+import { bench, pay, signIn, sql, watchErrors } from "./helpers";
 
 test.beforeEach(() => bench("reset"));
 
@@ -32,7 +32,7 @@ test("offline: a clear message, and no shop data stored on the phone", async ({ 
   await expect(page.getByRole("heading", { name: "You're offline" })).toBeVisible();
   await expect(page.getByText("Asha Sample")).toHaveCount(0);
   await context.setOffline(false); // comes back by itself
-  await expect(page.getByRole("cell", { name: "Asha Sample", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Asha Sample/ })).toBeVisible();
   errors.expectNone();
 });
 
@@ -42,21 +42,21 @@ test("losing the connection during a sale keeps the cart and never bills twice",
   const cart = page.getByRole("region", { name: "Cart" });
 
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Cash Paid" }).click();
-  await expect(cart.getByRole("alert")).toContainText("We couldn't confirm this sale");
+  await pay(page, "Cash");
+  await expect(cart.getByRole("alert")).toContainText("No answer came back");
   await context.setOffline(false);
   await page.waitForTimeout(1000);
   await expect(cart.getByText("Soap")).toBeVisible(); // still there after the connection returns
   expect(await sql("select 1 from public.transactions")).toHaveLength(0);
 
-  await page.getByRole("button", { name: "Cash Paid" }).click();
+  await pay(page, "Cash");
   await expect(cart.getByText(/Sale saved/)).toBeVisible();
   expect(await sql("select 1 from public.transactions")).toHaveLength(1);
 });
 
 test("after signing out, the back button and old links show nothing from the shop", async ({ page }) => {
   await signIn(page, "audit", "/ledger");
-  await expect(page.getByRole("cell", { name: "Asha Sample", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Asha Sample/ })).toBeVisible();
   await page.getByRole("link", { name: "Stock manager" }).click();
   await expect(page.getByRole("cell", { name: "Rice", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Sign Out" }).click();
@@ -76,6 +76,6 @@ test("the next shop on the same phone sees only its own data", async ({ page }) 
   await page.getByRole("button", { name: "Sign Out" }).click();
   await page.waitForURL("**/sign-in");
   await signIn(page, "second", "/ledger");
-  await expect(page.getByRole("cell", { name: "Second shop buyer", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Second shop buyer/ })).toBeVisible();
   await expect(page.getByText("Asha Sample")).toHaveCount(0);
 });

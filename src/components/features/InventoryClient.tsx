@@ -18,6 +18,7 @@ import {
 import { BarcodeField } from "@/components/features/BarcodeField";
 import { updateInventoryItem, type ItemState } from "@/lib/actions/inventory";
 import { rupees } from "@/lib/money";
+import { quantityText } from "@/lib/quantity";
 import { isLowStock } from "@/lib/shop-facts";
 import { Field, FormError } from "@/components/ui/field";
 import { PAGE_SIZE, PaginationBar } from "@/components/ui/pagination-bar";
@@ -54,7 +55,7 @@ function EditInventoryDialog({ row, onClose }: { row: InventoryRow; onClose: () 
           <input type="hidden" name="id" value={String(row.id ?? "")} />
           <Field id="edit_item_name" name="item_name" label={t("item.name")} defaultValue={String(row.item_name ?? "")} />
           <div className="grid grid-cols-2 gap-3">
-            <Field id="edit_stock_level" name="stock_level" type="number" inputMode="numeric" step="1" min="0" label={t("item.stock")} defaultValue={String(row.stock_level ?? 0)} />
+            <Field id="edit_stock_level" name="stock_level" inputMode="decimal" autoComplete="off" label={t("item.stock")} defaultValue={String(row.stock_level ?? 0)} />
             <Field id="edit_unit_type" name="unit_type" label={t("item.unit")} defaultValue={String(row.unit_type ?? "")} />
           </div>
           <Field id="edit_price_per_unit" name="price_per_unit" type="number" inputMode="decimal" step="0.01" min="0" label={t("item.price")} defaultValue={String(row.price_per_unit ?? 0)} />
@@ -245,7 +246,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                         stock > 0 && isLowStock(stock) && "text-amber-600",
                       )}
                     >
-                      {stock}
+                      {quantityText(stock, unit)}
                     </span>
                   </div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-gradient-to-r from-red-400 via-amber-400 to-emerald-500">
@@ -314,7 +315,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                         stock > 0 && isLowStock(stock) && "text-amber-600",
                       )}
                     >
-                      {stock}
+                      {quantityText(stock, "")}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{unit || "-"}</td>
                     <td className="px-4 py-3">{rupees(price)}</td>

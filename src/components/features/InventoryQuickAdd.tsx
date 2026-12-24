@@ -71,7 +71,7 @@ function QuickAddForm({ initial, onSaved }: { initial: { name: string; stock: st
     <form noValidate onReset={(event) => event.preventDefault()} action={formAction} className="grid gap-3">
       <Field id="item_name" name="item_name" label={t("item.name")} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
       <div className="grid grid-cols-2 gap-3">
-        <Field id="stock_level" name="stock_level" type="number" inputMode="numeric" step="1" min="0" label={t("item.stock")} defaultValue={initial.stock} />
+        <Field id="stock_level" name="stock_level" inputMode="decimal" autoComplete="off" label={t("item.stock")} defaultValue={initial.stock} />
         <Field id="unit_type" name="unit_type" label={t("item.unit")} placeholder={t("item.unitHint")} defaultValue={initial.unit} />
       </div>
       <Field id="price_per_unit" name="price_per_unit" type="number" inputMode="decimal" step="0.01" min="0" label={t("item.price")} />

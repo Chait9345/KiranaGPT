@@ -29,7 +29,7 @@ test("reads the sample bill, leaves unclear numbers empty and saves only after t
   await page.getByRole("textbox", { name: "Price per Unit" }).nth(1).fill("28");
   await page.getByRole("button", { name: "Add to stock" }).click();
   await expect(page.getByText("Added to your stock: 2")).toBeVisible();
-  const saved = await sql("select item_name, stock_level, price_per_unit::float as price from public.inventory where item_name in ('GLUCO BISCUIT 100G','NEEM SOAP 125G') order by 1");
+  const saved = await sql("select item_name, stock_level::float as stock_level, price_per_unit::float as price from public.inventory where item_name in ('GLUCO BISCUIT 100G','NEEM SOAP 125G') order by 1");
   expect(saved).toEqual([{ item_name: "GLUCO BISCUIT 100G", stock_level: 10, price: 9 }, { item_name: "NEEM SOAP 125G", stock_level: 12, price: 28 }]);
 });
 

@@ -6,6 +6,7 @@ import { aiErrorCode, askAI, extractJson, type AiErrorCode } from "@/lib/ai";
 import { aiLanguageInstruction, type Translate } from "@/lib/i18n/dictionary";
 import { getLocale, getTranslate } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
+import { quantityText } from "@/lib/quantity";
 import { whatsappLink, whatsappNumber } from "@/lib/phone";
 import { readBillsSince, readCustomers, readStock } from "@/lib/shop-data";
 import { creditFacts, LOW_STOCK_BELOW, overdue, salesBetween, salesInWords, stockFacts, type SalesTotals } from "@/lib/shop-facts";
@@ -42,7 +43,7 @@ function DayCard({ label, sales, t }: { label: string; sales: SalesTotals; t: Tr
     <div className="rounded-2xl border border-border bg-card p-4">
       <div className="text-xs text-muted-foreground">{label} · {t("insights.bills", { n: sales.bills })}</div>
       <div className="mt-1 text-2xl font-semibold tabular-nums">{rupees(sales.total)}</div>
-      <div className="mt-1 text-xs text-muted-foreground">{t("insights.cashAndUdhaar", { cash: rupees(sales.cash), udhaar: rupees(sales.udhaar) })}</div>
+      <div className="mt-1 text-xs text-muted-foreground">{t("insights.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</div>
     </div>
   );
 }
@@ -75,19 +76,13 @@ export default async function InsightsPage() {
   const credit = creditFacts(customers);
   const quiet = overdue(customers, now).slice(0, 5);
 
-  const phones = new Map<string, string>();
-  if (quiet.length) {
-    const { data } = await supabase.from("khatabook").select("id,phone_number").eq("owner_id", user.id).in("id", quiet.map((c) => c.id));
-    for (const row of data ?? []) phones.set(String(row.id), String(row.phone_number ?? ""));
-  }
-
   let suggestions: Suggestion[] = [];
   let aiError: AiErrorCode | null = null;
   try {
     // Only totals and names leave the app. No phone numbers, no account ids.
     suggestions = await suggest({
       sales: { today: salesInWords(today), yesterday: salesInWords(yesterday) },
-      low_stock: stock.low.slice(0, 30).map((i) => ({ name: i.item_name, left: i.stock_level, unit: i.unit_type })),
+      low_stock: stock.low.slice(0, 30).map((i) => ({ name: i.item_name, left: quantityText(i.stock_level, i.unit_type) })),
       products: stock.products,
       udhaar: {
         total: rupees(credit.outstanding),
@@ -127,7 +122,7 @@ export default async function InsightsPage() {
             <h2 className="text-sm font-semibold text-primary">{t("insights.priorityAlert")}</h2>
             <div className="mt-2 grid gap-2">
               {quiet.length ? quiet.map((c) => {
-                const phone = phones.get(c.id);
+                const phone = c.phone;
                 const message = t("ledger.reminderMessage", { name: c.customer_name, amount: rupees(c.total_debt) });
                 return (
                   <div key={c.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-background/50 px-3 py-2">

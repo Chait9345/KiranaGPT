@@ -38,11 +38,11 @@ export function readStock(db: SupabaseClient, owner: string): Read<StockItem> {
 
 export function readCustomers(db: SupabaseClient, owner: string): Read<Customer> {
   return readAll("khatabook", (from, to) => db.from("khatabook")
-    .select("id,customer_name,total_debt,credit_limit,last_transaction_at").eq("owner_id", owner).order("id").range(from, to), toCustomer);
+    .select("id,customer_name,phone_number,total_debt,credit_limit,last_transaction_at").eq("owner_id", owner).order("id").range(from, to), toCustomer);
 }
 
 export function readBillsSince(db: SupabaseClient, owner: string, since: Date): Read<Bill> {
   return readAll("transactions", (from, to) => db.from("transactions")
-    .select("id,created_at,payment_status,total_amount,customer_id,items").eq("owner_id", owner)
+    .select("id,bill_no,created_at,payment_status,payment_method,total_amount,customer_id,items,bill_cancellations(bill_id)").eq("owner_id", owner)
     .gte("created_at", since.toISOString()).order("created_at", { ascending: false }).order("id").range(from, to), toBill);
 }

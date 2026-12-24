@@ -1,6 +1,6 @@
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { bench, signIn, sql, watchErrors } from "./helpers";
+import { bench, pay, signIn, sql, watchErrors } from "./helpers";
 
 // Chrome plays this video as its camera: a pack of Soap held still.
 const video = path.resolve("tests/fixtures/barcode-soap.mjpeg");
@@ -59,7 +59,7 @@ test("a pack held still is added once, and again only when asked", async ({ page
   await expect(scanner(page).getByText("3 in the cart")).toBeVisible({ timeout: 10_000 });
 
   await scanner(page).getByRole("button", { name: "Done" }).click();
-  await expect(cart(page).getByText("₹25 / pcs · ₹75")).toBeVisible();
+  await expect(cart(page).getByText("₹75").first()).toBeVisible();
   await expect.poll(() => liveCameras(page)).toBe(0);
   errors.expectNone();
 });
@@ -110,14 +110,14 @@ test("closing while the camera is still opening leaves nothing running", async (
 
 test("the phone's back button closes the scanner and keeps the cart", async ({ page }) => {
   await signIn(page, "audit", "/pos");
-  await page.getByRole("button", { name: /Rice/ }).click();
+  await page.getByRole("button", { name: /Soap/ }).click();
   await page.evaluate(() => { (window as unknown as { cameraFault: string }).cameraFault = "NotFoundError"; });
   await openScanner(page);
   await expect(scanner(page)).toBeVisible();
   await page.goBack();
   await expect(scanner(page)).toHaveCount(0);
   await expect(page).toHaveURL(/\/pos$/);
-  await expect(cart(page).getByText("Rice")).toBeVisible();
+  await expect(cart(page).getByText("Soap")).toBeVisible();
 });
 
 test("leading zeros are kept, and the 12-digit spelling finds the same pack", async ({ page }) => {
@@ -130,7 +130,7 @@ test("leading zeros are kept, and the 12-digit spelling finds the same pack", as
   await typeCode(page, "012345678905");
   await expect(scanner(page).getByText("2 in the cart")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(cart(page).getByText("₹24 / pcs · ₹48")).toBeVisible();
+  await expect(cart(page).getByText("₹48").first()).toBeVisible();
 });
 
 test("a slip in a typed code is pointed out first", async ({ page }) => {
@@ -160,8 +160,8 @@ test("a new barcode can be linked to a product I have, and stays linked", async 
 
   await scanner(page).getByRole("searchbox").fill("rice");
   await scanner(page).getByRole("button", { name: /Rice/ }).click();
-  await expect(scanner(page).getByText("Added Rice")).toBeVisible();
-  await scanner(page).getByRole("button", { name: "Done" }).click();
+  // Rice is sold by weight, so the shop is asked how much instead of adding a kilo.
+  await page.getByRole("dialog", { name: "Rice" }).getByRole("button", { name: /500 g/ }).click();
   await expect(cart(page).getByText("Soap")).toBeVisible(); // the cart was kept
   await expect(cart(page).getByText("Rice")).toBeVisible();
   expect(await sql("select item_name, barcode from public.inventory where barcode in ($1, '0012345678905') order by 1", [NEW_CODE]))
@@ -171,7 +171,7 @@ test("a new barcode can be linked to a product I have, and stays linked", async 
   await noCamera(page);
   await openScanner(page);
   await typeCode(page, NEW_CODE);
-  await expect(scanner(page).getByText("Added Rice")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Rice" })).toBeVisible();
 });
 
 test("a new pack can be added while selling, with every number typed by the owner", async ({ page }) => {
@@ -189,10 +189,10 @@ test("a new pack can be added while selling, with every number typed by the owne
   await scanner(page).getByRole("button", { name: "Save and add to cart" }).click();
   await expect(scanner(page).getByText("Added Pencil box")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(cart(page).getByText("₹45.50 / pcs · ₹45.50")).toBeVisible();
-  await page.getByRole("button", { name: "Cash Paid" }).click();
+  await expect(cart(page).getByText("₹45.50").first()).toBeVisible();
+  await pay(page, "Cash");
   await expect(cart(page).getByText(/Sale saved/)).toBeVisible();
-  expect(await sql("select barcode, stock_level from public.inventory where item_name = 'Pencil box'")).toEqual([{ barcode: NEW_CODE, stock_level: 3 }]);
+  expect(await sql("select barcode, stock_level::float as stock_level from public.inventory where item_name = 'Pencil box'")).toEqual([{ barcode: NEW_CODE, stock_level: 3 }]);
 });
 
 test("two products with one barcode: the owner picks, nothing is guessed", async ({ page }) => {
@@ -258,7 +258,7 @@ test("scanning inside Quick Add fills the barcode and keeps the typed form", asy
   await expect(page.getByLabel("Stock Level")).toHaveValue("7");
   await page.getByRole("button", { name: "Save Item" }).click();
   await expect(page.getByRole("cell", { name: "Neem soap", exact: true })).toBeVisible();
-  expect((await sql("select barcode, stock_level from public.inventory where item_name = 'Neem soap'"))[0]).toEqual({ barcode: "8901030865275", stock_level: 7 });
+  expect((await sql("select barcode, stock_level::float as stock_level from public.inventory where item_name = 'Neem soap'"))[0]).toEqual({ barcode: "8901030865275", stock_level: 7 });
   errors.expectNone();
 });
 

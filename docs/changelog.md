@@ -4,6 +4,23 @@ What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 20
 
 ## 24 December 2026
 
+**Selling, second part** (needs database update 0006)
+- Every bill has a number and can be found again by number or day, shared, downloaded or cancelled. Cancelling puts the stock back and takes the amount off the customer's udhaar. The bill stays on record.
+- One sale is one bill, always. If the internet drops after the tap, the app finds the saved bill by itself. Tested with double taps, lost answers, refreshes and carts changed in between.
+- Loose goods: tap sugar and choose 250 g, or type any weight. Two ₹25 packs and 250 g at ₹50 a kilo make ₹62.50.
+- UPI is counted apart from cash.
+- The cart survives a refresh, a language change and a look at another screen. If a price or the stock changed meanwhile, the cart shows what changed before anything is billed.
+- The bill is a PDF made on the phone, with correct Hindi, and is never uploaded. A failed PDF or a closed share menu never touches the sale.
+
+**Udhaar, second part** (needs database update 0006)
+- Money received can be recorded and lowers the balance. A payment typed by mistake can be taken back, and both entries stay on record.
+- Each customer has a page with every bill and payment, and the balance always adds up.
+- Reminders are shown first and can be changed before WhatsApp opens. The list shows only the last four digits of a phone number.
+- Trust scores were removed: nothing in the app ever worked them out.
+
+**Faster start**
+- Removed the logo screen that covered every page for about a second.
+
 **Phase 1, first part**
 - Quick Sell loads stock and customers again, with search across the whole shop.
 - Customer editing works. Trust scores no longer change when the ledger is opened.
