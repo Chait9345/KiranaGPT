@@ -4,6 +4,7 @@ import { withSerwist } from "@serwist/turbopack";
 const nextConfig = {
   reactCompiler: true,
   turbopack: {},
+  outputFileTracingIncludes: { "/api/eval": ["./public/samples/*.jpg", "./tests/fixtures/bills/*.jpg"] },
   allowedDevOrigins: ["localhost", "127.0.0.1", "127.0.0.1:49406"],
   experimental: {
     serverActions: {
