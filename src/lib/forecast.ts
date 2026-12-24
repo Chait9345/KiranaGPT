@@ -72,11 +72,12 @@ export function daysOf({ sales, openDays, empty, from, today }: {
   return days.map((d) => (d.why === "ranOut" && d.sold! < usual ? { ...d, sold: null } : d));
 }
 
-type Known = Array<{ day: string; sold: number }>;
+type Known = Array<{ day: string; sold: number; weekday: number }>;
+const withWeekdays = (days: Array<{ day: string; sold: number }>): Known => days.map((d) => ({ day: d.day, sold: d.sold, weekday: weekday(d.day) }));
 const last = (known: Known, n: number) => known.slice(-n);
 
-/** Each method answers one question: how much sells on that day, judged only by the days before. */
-const METHODS: Record<Method, (known: Known, target: string) => number> = {
+/** Each method answers one question: how much sells on that weekday, judged only by the days before. */
+const METHODS: Record<Method, (known: Known, target: number) => number> = {
   average28: (known) => mean(last(known, 28).map((d) => d.sold)),
   average7: (known) => mean(last(known, 7).map((d) => d.sold)),
   weighted: (known) => {
@@ -88,7 +89,7 @@ const METHODS: Record<Method, (known: Known, target: string) => number> = {
   weekday: (known, target) => {
     const recent = last(known, 56);
     const overall = mean(recent.map((d) => d.sold));
-    const same = recent.filter((d) => weekday(d.day) === weekday(target)).map((d) => d.sold);
+    const same = recent.filter((d) => d.weekday === target).map((d) => d.sold);
     return (overall * 2 + same.reduce((a, b) => a + b, 0)) / (2 + same.length); // pulled towards the average, because few days are seen
   },
   // For things that sell on few days: how much at a time, over how many days between (Croston, with the Syntetos-Boylan correction).
@@ -110,22 +111,46 @@ const spread = (known: Known) => {
   const middle = mean(recent);
   return Math.sqrt(recent.reduce((sum, n) => sum + (n - middle) ** 2, 0) / Math.max(1, recent.length - 1));
 };
-const total = (method: Method, known: Known, targets: string[]) => targets.reduce((sum, day) => sum + Math.max(0, METHODS[method](known, day)), 0);
+/** How far off it can be: the days differ from each other, and the average itself is only known from so many days. */
+const widthOf = (known: Known, ahead: number) => Z80 * spread(known) * Math.sqrt(ahead * (1 + ahead / Math.max(1, Math.min(28, known.length))));
+
+/**
+ * When an item suddenly sells far more or less than before, the days before say
+ * little about tomorrow. The last week or two are compared with the four weeks
+ * before them, and only a difference that chance hardly ever makes counts.
+ */
+function sinceItChanged(known: Known): Known {
+  for (const n of [7, 14]) {
+    const now = known.slice(-n), before = known.slice(-n - 28, -n);
+    if (before.length < 14) continue;
+    const noise = spread(before) * Math.sqrt(1 / n + 1 / before.length);
+    if (Math.abs(mean(now.map((d) => d.sold)) - mean(before.map((d) => d.sold))) > 3.5 * Math.max(noise, 0.1)) return now;
+  }
+  return known;
+}
+/** One number for each day asked about. Only one method looks at the day itself, so the others are worked out once. */
+function perDay(method: Method, known: Known, weekdays: number[]): number[] {
+  if (method === "weekday") return weekdays.map((day) => Math.max(0, METHODS.weekday(known, day)));
+  const each = Math.max(0, METHODS[method](known, 0));
+  return weekdays.map(() => each);
+}
 
 /**
  * Tries each method on the past, the way it would have been used: standing on a
  * day, knowing only the days before it, and comparing with what really sold next.
  */
-export function tryOut(known: Known, ahead: number, methods: Method[], most = 28): Score[] {
+export function tryOut(days: Array<{ day: string; sold: number }>, ahead: number, methods: Method[], most = 28): Score[] {
+  const known = withWeekdays(days);
   const starts: number[] = [];
   for (let i = Math.max(LIMITED_FROM, known.length - ahead - most + 1); i + ahead <= known.length; i++) starts.push(i);
+  const tries = starts.map((i) => {
+    const before = known.slice(0, i), next = known.slice(i, i + ahead);
+    return { before, weekdays: next.map((d) => d.weekday), sold: next.reduce((sum, d) => sum + d.sold, 0), width: widthOf(before, ahead) };
+  });
   return methods.map((method) => {
     let off = 0, signed = 0, real = 0, inside = 0;
-    for (const i of starts) {
-      const before = known.slice(0, i), next = known.slice(i, i + ahead);
-      const guess = total(method, before, next.map((d) => d.day));
-      const sold = next.reduce((sum, d) => sum + d.sold, 0);
-      const width = Z80 * spread(before) * Math.sqrt(ahead);
+    for (const { before, weekdays, sold, width } of tries) {
+      const guess = perDay(method, before, weekdays).reduce((a, b) => a + b, 0);
       off += Math.abs(guess - sold);
       signed += guess - sold;
       real += sold;
@@ -146,7 +171,7 @@ export function forecast({ days, today, ahead, typicalDaily = null, events = [] 
   typicalDaily?: number | null;
   events?: Event[];
 }): Forecast {
-  const known = days.flatMap((d) => (d.sold === null ? [] : [{ day: d.day, sold: d.sold }]));
+  const known = withWeekdays(days.flatMap((d) => (d.sold === null ? [] : [{ day: d.day, sold: d.sold }])));
   const soldDays = known.filter((d) => d.sold > 0).length;
   const targets = Array.from({ length: ahead }, (_, i) => addDays(today, i));
   const mode: Mode = known.length < LIMITED_FROM || soldDays < 2 ? "none" : known.length < ENOUGH_FROM || soldDays < ENOUGH_SALES ? "limited" : "enough";
@@ -156,9 +181,9 @@ export function forecast({ days, today, ahead, typicalDaily = null, events = [] 
   if (days.some((d) => d.why === "ranOut" || d.why === "empty")) warnings.push("ranOut");
   const base = { mode, days: ahead, usableDays: known.length, soldDays, warnings, version: FORECAST_VERSION };
 
-  const withEvents = (perDay: number[]) => {
-    const plain = perDay.reduce((a, b) => a + b, 0);
-    const extra = perDay.reduce((sum, n, i) => sum + n * upliftOn(targets[i], events), 0);
+  const withEvents = (each: number[]) => {
+    const plain = each.reduce((a, b) => a + b, 0);
+    const extra = each.reduce((sum, n, i) => sum + n * upliftOn(targets[i], events), 0);
     if (extra) warnings.push("event");
     return { plain, extra: round(extra) };
   };
@@ -175,9 +200,10 @@ export function forecast({ days, today, ahead, typicalDaily = null, events = [] 
   const methods: Method[] = mode === "limited" ? ["average28"] : ["average28", "average7", "weighted", "smooth", "weekday", ...(isRare ? ["rare" as const] : [])];
   const scores = tryOut(known, Math.min(ahead, Math.max(1, Math.floor(known.length / 4))), methods);
   const plainScore = scores[0];
-  const best = scores.slice(1).filter((s) => s.tries > 0 && s.mae < plainScore.mae * MUST_BEAT).sort((a, b) => a.mae - b.mae)[0] ?? plainScore;
-  const { plain, extra } = withEvents(targets.map((day) => Math.max(0, METHODS[best.method](known, day))));
-  const width = Z80 * spread(known) * Math.sqrt(ahead) * (mode === "limited" ? 1.5 : 1);
+  const recent = mode === "enough" && !isRare ? sinceItChanged(known) : known;
+  const best = recent !== known ? scores.find((s) => s.method === "average7")! : scores.slice(1).filter((s) => s.tries > 0 && s.mae < plainScore.mae * MUST_BEAT).sort((a, b) => a.mae - b.mae)[0] ?? plainScore;
+  const { plain, extra } = withEvents(perDay(recent !== known ? "average28" : best.method, recent, targets.map(weekday)));
+  const width = widthOf(recent, ahead) * (mode === "limited" ? 1.5 : 1);
   const expected = plain + extra;
   return {
     ...base, expected: round(expected), low: round(Math.max(0, expected - width)), high: round(expected + width),

@@ -157,3 +157,9 @@ test("2,000 items with a big budget are planned quickly", () => {
   assert.ok(plan.spent <= rupees(48_000));
   assert.ok(performance.now() - started < 5000, `${performance.now() - started} ms`);
 });
+
+test("when an item suddenly sells twice as much, the weeks before stop counting", () => {
+  const f = forecast({ days: series(60, (i) => (i < 50 ? 10 : 20) + (i % 3)), today, ahead: 3 });
+  assert.ok(f.expected > 60 && f.expected < 66, String(f.expected));
+  assert.ok(forecast({ days: series(60, (i) => 10 + (i % 3) + (i === 58 ? 8 : 0)), today, ahead: 3 }).expected < 37); // one good day is not a change
+});
