@@ -22,6 +22,9 @@ function inIndia(value: string | number | Date): Date | null {
   return Number.isNaN(time) ? null : new Date(time + IST_OFFSET_MS); // read with getUTC…
 }
 
+/** The day in India as 2026-12-24. */
+export const istDay = (date: Date): string => new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+
 /** 24 Dec, 4:15 pm. `lang` is t("lang"). */
 export function formatIst(value: string | number | Date, lang = "en"): string {
   const date = inIndia(value);

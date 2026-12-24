@@ -47,6 +47,15 @@ body {
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
 
+/* iPhones zoom in on their own when the text in a box is smaller than this, and the page jumps. */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* The welcome logo: shown for a moment when a page opens, then it fades out. */
 .welcome {
   animation: welcome-out 0.25s ease-out 0.9s forwards;
@@ -54,6 +63,14 @@ body {
 
 .welcome-logo {
   animation: welcome-in 0.3s ease-out;
+}
+
+/* For people who asked their phone or computer for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .welcome-logo,
+  .animate-pulse {
+    animation: none;
+  }
 }
 
 @keyframes welcome-out {

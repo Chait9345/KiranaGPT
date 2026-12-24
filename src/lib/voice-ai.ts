@@ -1,4 +1,4 @@
-import { askAI, extractJson } from "@/lib/ai";
+import { askAI, extractJson } from "./ai.ts";
 
 const ACTIONS = [
   "add_stock", "sell", "check_stock", "receive", "ask", "open_dashboard", "open_inventory", "open_ledger", "open_bills", "open_insights", "unknown",

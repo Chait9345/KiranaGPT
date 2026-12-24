@@ -80,7 +80,7 @@ test("a bill the customer already paid back cannot be cancelled until the paymen
   await page.getByRole("region", { name: "Products" }).getByRole("button", { name: /Soap/ }).click();
   await chooseCustomer(page, "Dev Sample");
   await pay(page, "Add to Udhaar");
-  await expect(page.getByText("New balance ₹25")).toBeVisible();
+  await expect(page.getByText(/Sale saved/)).toBeVisible(); // "New balance" already shows before paying
   await page.goto(`/ledger/${id("2", 4)}`);
   await page.getByRole("button", { name: "Record payment" }).click();
   await dialog(page).getByRole("button", { name: "Full" }).click();

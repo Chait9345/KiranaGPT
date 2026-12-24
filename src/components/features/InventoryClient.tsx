@@ -111,13 +111,13 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    const names = otherNames(q); // चावल finds Rice
+    const others = otherNames(q); // चावल finds Rice
     const base = rows.filter((r) => {
       const name = String(r.item_name ?? "").toLowerCase();
       const stock = Number(r.stock_level ?? 0) || 0;
 
       if (lowStockOnly && !isLowStock(stock)) return false;
-      if (q && !names.some((word) => name.includes(word)) && !String(r.barcode ?? "").startsWith(q)) return false;
+      if (q && !name.includes(q) && !others.some((word) => ` ${name}`.includes(` ${word}`)) && !String(r.barcode ?? "").startsWith(q)) return false;
       return true;
     });
 

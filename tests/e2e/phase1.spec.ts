@@ -99,12 +99,14 @@ test.describe("screens that read sales", () => {
 
   test("the assistant gets the sales and never gets phone numbers", async ({ page }) => {
     await bench("ai", { replies: [{ content: "You sold ₹140 today." }] });
+    await sql("insert into public.khata_payments (owner_id, customer_id, customer_name, amount, method, balance_after, request_id) values ($1, '20000000-0000-4000-8000-000000000001', 'Asha Sample', 45, 'upi', 1455, gen_random_uuid())", [users.audit.id]);
     await signIn(page, "audit", "/assistant");
     await page.getByRole("button", { name: "How much did I sell today?" }).click();
     await expect(page.getByText("You sold ₹140 today.")).toBeVisible();
     const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
     const prompt = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).join("\n");
     expect(prompt).toContain('"total":"₹140"');
+    expect(prompt).toContain('"from":"Asha Sample","paid":"₹45","by":"upi"');
     expect(prompt).toContain("Soap");
     expect(prompt).not.toContain("0000000001");
     expect(prompt).not.toContain(users.audit.id);

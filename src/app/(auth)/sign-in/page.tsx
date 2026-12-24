@@ -28,7 +28,7 @@ export default async function SignInPage({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("auth.signIn")}</CardTitle>
+        <CardTitle as="h1">{t("auth.signIn")}</CardTitle>
         <CardDescription>{t("auth.signInHint")}</CardDescription>
       </CardHeader>
       <CardContent>

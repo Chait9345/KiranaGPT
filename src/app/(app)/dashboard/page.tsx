@@ -46,6 +46,7 @@ export default async function DashboardPage() {
 
   return (
     <DashboardEliteGrid
+      isDemo={user.is_anonymous === true}
       isNewShop={items?.length === 0 && customers?.length === 0}
       stock={stock && { value: stock.value, low: stock.low.length }}
       credit={credit && {

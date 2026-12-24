@@ -12,7 +12,7 @@ dal daal lentil lentils दाल
 toor tur arhar tuvar तूर अरहर
 moong mung मूंग मूँग
 chana chickpea chickpeas चना चने
-urad उड़द
+urad उड़द उडद
 masoor मसूर
 rajma राजमा
 salt namak नमक
@@ -59,9 +59,9 @@ shampoo शैंपू शैम्पू
 broom jhadu झाडू
 `.trim().split("\n").map((line) => line.split(" "));
 
-const groupOf = new Map(GROUPS.flatMap((words) => words.map((word) => [word, words] as const)));
 /** ज़ and ज, ड़ and ड: typed and spoken text often leaves the dot out. */
 const plain = (word: string) => word.normalize("NFKC").toLowerCase().replace(/\u093C/g, "");
+const groupOf = new Map(GROUPS.flatMap((words) => words.map((word) => [plain(word), words] as const)));
 
 /** One name for all of them: "chawal" and "चावल" are both "rice". Other words stay as they are. */
 export function commonName(word: string): string {
@@ -69,8 +69,8 @@ export function commonName(word: string): string {
   return groupOf.get(bare)?.[0] ?? bare;
 }
 
-/** What to look for when someone types a word: itself, and its other names. */
+/** The other names of a word someone typed: "rice" gives chawal, चावल and so on. */
 export function otherNames(search: string): string[] {
-  const typed = search.trim();
-  return [typed, ...(groupOf.get(plain(typed)) ?? []).filter((word) => word !== plain(typed))];
+  const typed = plain(search.trim());
+  return (groupOf.get(typed) ?? []).filter((word) => word !== search.trim().toLowerCase());
 }

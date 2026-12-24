@@ -42,10 +42,12 @@ export async function readPage(
     } else if (mode === "search" && q) {
       // Quote values for PostgREST's logical filter grammar. Never interpolate field names.
       const literal = (value: string) => JSON.stringify(value);
-      const pattern = (value: string) => literal("%" + value.replace(/[\\%_]/g, "\\$&") + "%");
+      const pattern = literal("%" + q.replace(/[\\%_]/g, "\\$&") + "%");
+      // Another name must start a word: "jaggery" finds Gur, not Yogurt.
+      const others = otherNames(q).flatMap((name) => [name + "%", "% " + name + "%"]);
       request.or(stock
-        ? otherNames(q).map((name) => "item_name.ilike." + pattern(name)).join(",") + barcodeSpellings(q).map((code) => ",barcode.eq." + literal(code)).join("")
-        : "customer_name.ilike." + pattern(q) + ",phone_number.ilike." + pattern(q));
+        ? ["item_name.ilike." + pattern, ...others.map((name) => "item_name.ilike." + literal(name)), ...barcodeSpellings(q).map((code) => "barcode.eq." + literal(code))].join(",")
+        : "customer_name.ilike." + pattern + ",phone_number.ilike." + pattern);
     } else if (mode !== "search") return { ok: false };
     if (cursor) request.gt("id", cursor);
     const { data, error } = await request.order("id").limit(size + 1).overrideTypes<Row[], { merge: false }>();
