@@ -145,6 +145,7 @@ export type DeliveryInput = {
     paid: number; free: number; counted: number; damaged: number;
     amount: number | null;
     read: ReadLine | null;
+    expiry?: string | null;
   }>;
 };
 export type DeliveryError = "signin" | "incomplete" | "quantity" | "product" | "setup" | "notSaved";
@@ -195,7 +196,7 @@ export async function saveDelivery(input: DeliveryInput): Promise<SaveResult> {
       inventory_id: line.itemId,
       new_item: line.itemId ? null : { item_name: clean(line.fresh!.name, 160), unit_type: clean(line.fresh!.unit, 20), price_per_unit: Math.round(line.fresh!.price * 100) / 100 },
       bill_text: clean(line.text, 160), bill_key: textKey(clean(line.text, 160)), per_case: line.perCase && amount(line.perCase) ? line.perCase : null,
-      paid: line.paid, free: line.free, counted: line.counted, damaged: line.damaged, amount: line.amount, cost: costs[i], read: line.read,
+      paid: line.paid, free: line.free, counted: line.counted, damaged: line.damaged, amount: line.amount, cost: costs[i], read: line.read, expiry: isDay(line.expiry) ? line.expiry : null,
     })),
   });
 

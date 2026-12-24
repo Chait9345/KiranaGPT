@@ -29,6 +29,8 @@ export type DraftLine = Record<Box, string> & {
   decided: boolean;
   /** Printed on the bill but not readable, so it has to be typed in. */
   unclear: Box[];
+  /** The date on the packs, as 2026-12-24. Only what the owner reads from them. */
+  expiry?: string;
 };
 
 const blank: Omit<DraftLine, "key"> = {

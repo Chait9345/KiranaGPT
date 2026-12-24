@@ -172,7 +172,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
         itemId: line.product?.id ?? null,
         fresh: line.product || !line.fresh ? null : { ...line.fresh, price: Number(line.fresh.price) },
         text: line.text, read: line.read, perCase: numbers[i].perCase, amount: numbers[i].amount,
-        paid: numbers[i].paid, free: numbers[i].free, counted: numbers[i].counted, damaged: numbers[i].damaged,
+        paid: numbers[i].paid, free: numbers[i].free, counted: numbers[i].counted, damaged: numbers[i].damaged, expiry: line.expiry || null,
       })),
     }).catch(() => null);
     if (result?.ok || result?.error === "used") {

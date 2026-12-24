@@ -1,0 +1,59 @@
+// Numbers and amounts the way they are said in a shop: "dhai kilo", "पौने दो",
+// "sawa sau", "teen packet". The AI only copies the words. The value is worked
+// out here, so it is the same every time and can be tested.
+
+const ONES: Array<[number, string]> = [
+  [0, "zero shunya शून्य"], [1, "one ek एक"], [2, "two do दो"], [3, "three teen tin तीन"], [4, "four char chaar चार"], [5, "five paanch panch पांच"], [6, "six chhe chah che chhah छह छः छै छे"],
+  [7, "seven saat sat सात"], [8, "eight aath ath आठ"], [9, "nine nau नौ"], [10, "ten das दस"], [11, "eleven gyarah gyara ग्यारह"], [12, "twelve barah bara बारह"], [13, "thirteen terah tera तेरह"],
+  [14, "fourteen chaudah चौदह"], [15, "fifteen pandrah pandra पंद्रह पन्द्रह"], [16, "sixteen solah सोलह"], [17, "seventeen satrah सत्रह"], [18, "eighteen atharah athara अठारह"], [19, "nineteen unnis उन्नीस"],
+  [20, "twenty bees bis बीस"], [21, "ikkis इक्कीस"], [22, "bais baees बाईस"], [23, "teis tees-3 तेईस"], [24, "chaubis चौबीस"], [25, "pachees pachis पच्चीस"], [30, "thirty tees तीस"], [35, "paintees पैंतीस"],
+  [40, "forty chalis chaalis चालीस"], [45, "paintalis पैंतालीस"], [50, "fifty pachas pachaas पचास"], [55, "pachpan पचपन"], [60, "sixty saath साठ"], [65, "painsath पैंसठ"], [70, "seventy sattar सत्तर"],
+  [75, "pachhattar pachattar पचहत्तर"], [80, "eighty assi अस्सी"], [85, "pachasi पचासी"], [90, "ninety nabbe नब्बे"], [95, "pachanve पचानवे पंचानवे"], [99, "ninyanve निन्यानवे"],
+];
+const plain = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[\u0966-\u096F]/g, (d) => String(d.charCodeAt(0) - 0x966)).replace(/\u093C/g, "").replace(/ँ/g, "ं");
+const words = (list: string) => list.split(" ").map(plain);
+const SMALL = new Map(ONES.flatMap(([n, names]) => words(names).map((name) => [name, n] as const)));
+const BIG = new Map([[100, "hundred sau सौ"], [1000, "thousand hazaar hazar hajar हजार"], [100_000, "lakh lac लाख"]].flatMap(([n, names]) => words(String(names)).map((name) => [name, Number(n)] as const)));
+const SCORE = new Map([[12, "dozen darjan दर्जन"]].flatMap(([n, names]) => words(String(names)).map((name) => [name, Number(n)] as const)));
+/** Whole amounts by themselves. */
+const PARTS = new Map([[0.5, "half aadha adha aadhi adhi aadhe आधा आधी आधे"], [0.25, "quarter paav pav pao पाव"], [0.75, "pauna paun pauna पौना पौन"], [1.5, "dedh ded derh डेढ"], [2.5, "dhai dhaai adhai ढाई अढाई"]]
+  .flatMap(([n, names]) => words(String(names)).map((name) => [name, Number(n)] as const)));
+/** Words before a number: paune do is a quarter less than two, sawa do a quarter more, saadhe teen a half more. */
+const BEFORE = new Map([[-0.25, "paune पौने"], [0.25, "sawa savva sava सवा"], [0.5, "saadhe sadhe sarhe साढे"]].flatMap(([n, names]) => words(String(names)).map((name) => [name, Number(n)] as const)));
+const SKIP = new Set(words("a and of aur ka ki ke और का की के rupaye rupay rupees rupee rs ₹ रुपये रुपए रुपया रुपे only sirf सिर्फ"));
+
+/** 2.5 for "dhai", 125 for "sawa sau", 1500 for "dedh hazaar". Null when any word is not a number. */
+export function spokenNumber(said: string): number | null {
+  const tokens = plain(said).replace(/(\d),(?=\d)/g, "$1").replace(/₹|\brs\.?(?=\s|\d|$)/g, " ").replace(/\/-/g, " ").split(/[\s-]+/).filter((word) => word && !SKIP.has(word));
+  if (!tokens.length) return null;
+  let total = 0;
+  let now: number | null = null;
+  let lead: number | null = null;
+  for (const word of tokens) {
+    const digit = /^\d+(\.\d+)?$/.test(word) ? Number(word) : /^\d+\/\d+$/.test(word) && Number(word.split("/")[1]) ? Number(word.split("/")[0]) / Number(word.split("/")[1]) : null;
+    const small = digit ?? SMALL.get(word) ?? PARTS.get(word);
+    const big = BIG.get(word) ?? SCORE.get(word);
+    if (BEFORE.has(word)) {
+      if (lead !== null || now !== null) return null;
+      lead = BEFORE.get(word)!;
+    } else if (small !== undefined && small !== null) {
+      // "do sau pachaas" adds up. "do teen" is not one number.
+      if (now !== null) return null;
+      now = small + (lead ?? 0);
+      lead = null;
+    } else if (big) {
+      const times = lead !== null ? 1 + lead : now ?? 1; // sawa sau is 125, paune sau 75
+      total += times * big;
+      [now, lead] = [null, null];
+    } else return null;
+  }
+  if (lead !== null) return lead === 0.25 && !total ? 1.25 : null; // "sawa kilo"
+  const value = Math.round((total + (now ?? 0)) * 1000) / 1000;
+  return value >= 0 && value <= 10_000_000 ? value : null;
+}
+
+/** True when every word is really in what was said, so the AI cannot add a number of its own. */
+export function wasSaid(part: string, whole: string): boolean {
+  const said = plain(whole).replace(/(\d),(?=\d)/g, "$1");
+  return plain(part).replace(/(\d),(?=\d)/g, "$1").split(/[\s-]+/).filter(Boolean).every((word) => said.includes(word));
+}

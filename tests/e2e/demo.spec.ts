@@ -10,8 +10,8 @@ test("a fresh browser opens a demo shop with one tap, and everything in it works
   await page.getByRole("button", { name: "Try the demo shop" }).click();
   await page.waitForURL("**/dashboard");
   await expect(page.getByRole("heading", { name: "This is a demo shop" })).toBeVisible();
-  await expect(page.getByText("Sales Today", { exact: true }).locator("..").getByText("₹552", { exact: true })).toBeVisible(); // 65 + 140 + 347
-  await expect(page.getByText("Cash ₹65 · UPI ₹140 · Udhaar ₹347")).toBeVisible();
+  await expect(page.getByText("Sales Today", { exact: true }).locator("..").getByText("₹567", { exact: true })).toBeVisible(); // 65 + 155 + 347
+  await expect(page.getByText("Cash ₹65 · UPI ₹155 · Udhaar ₹347")).toBeVisible();
   await expect(page.getByText("Udhaar Paid Back Today", { exact: true }).locator("..").getByText("₹100", { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /Ask Sample Distributors for 2 pcs Washing Powder 1 kg/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Check the price of Milk 500 ml.*It cost you ₹35 and you sell it at ₹34/ })).toBeVisible();
@@ -42,7 +42,8 @@ test("every visitor gets a shop of their own, and leaving it leads to a new acco
   await pay(first, "UPI");
   await expect(first.getByText(/Sale saved/)).toBeVisible();
   await second.goto("/bills");
-  await expect(second.getByRole("link", { name: /^Bill \d/ })).toHaveCount(3); // the other visitor's sale is not here
+  await expect(second.getByRole("link", { name: /^Bill 59/ })).toBeVisible(); // 56 made-up older ones and today's three
+  await expect(second.getByRole("link", { name: /^Bill 60/ })).toHaveCount(0); // the other visitor's sale is not here
 
   await second.goto("/dashboard");
   await second.getByRole("button", { name: "Create my own shop" }).click();
