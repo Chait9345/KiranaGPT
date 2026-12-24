@@ -249,8 +249,8 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
                   {smallUnit(l.unit) ? null : (
                     <button type="button" disabled={busy} onClick={() => setQuantity(l, l.quantity - 1)} aria-label={t("pos.decrease", { name: l.name })} className={step}><Minus className="h-4 w-4" /></button>
                   )}
-                  <button type="button" disabled={busy || l.changed === "gone"} onClick={() => setSizing(l)} aria-label={t("pos.changeQuantity", { name: l.name })} className="h-11 min-w-14 rounded-xl border border-border bg-background px-3 text-sm font-semibold tabular-nums">
-                    {smallUnit(l.unit) ? quantityText(l.quantity, l.unit) : l.quantity}
+                  <button type="button" disabled={busy || l.changed === "gone"} onClick={() => setSizing(l)} aria-label={`${quantityText(l.quantity, smallUnit(l.unit) ? l.unit : "")}, ${t("pos.changeQuantity", { name: l.name })}`} className="h-11 min-w-14 rounded-xl border border-border bg-background px-3 text-sm font-semibold tabular-nums">
+                    {quantityText(l.quantity, smallUnit(l.unit) ? l.unit : "")}
                   </button>
                   {smallUnit(l.unit) ? null : (
                     <button type="button" disabled={busy || l.quantity >= l.stock} onClick={() => setQuantity(l, l.quantity + 1)} aria-label={t("pos.increase", { name: l.name })} className={step}><Plus className="h-4 w-4" /></button>

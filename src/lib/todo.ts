@@ -76,7 +76,8 @@ export function firstOnes(list: ToDo[], most = 3): ToDo[] {
 
 /** True when a sentence uses only numbers that are in the facts it was written from. */
 export function onlyKnownNumbers(sentence: string, facts: string): boolean {
-  const numbers = (text: string) => (text.normalize("NFKC").match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,/g, "")));
+  const digits = (text: string) => text.normalize("NFKC").replace(/[\u0966-\u096F]/g, (digit) => String(digit.charCodeAt(0) - 0x966)); // ५ is 5
+  const numbers = (text: string) => (digits(text).match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => Number(n.replace(/,/g, "")));
   const known = new Set(numbers(facts));
   return numbers(sentence).every((n) => known.has(n));
 }

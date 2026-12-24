@@ -45,8 +45,23 @@ What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 20
 - Creating an account now says to open the link in the email. Before, it went back to the sign-in page without a word.
 - Problems with signing in are explained in the owner's language, and a link can no longer put its own message on that page.
 
+**Demo shop**
+- "Try the demo shop" on the front page, or the link `/demo`, opens a shop filled with made-up items, customers and sales. No sign-up. Every visitor gets their own, and the names say "(demo)".
+- It works only while anonymous sign-ins are switched on in Supabase. Otherwise the page says the demo cannot be opened. See [database.md](database.md).
+
+**Names of groceries**
+- चावल, chawal and rice find the same item: in the search boxes, by voice and when matching a supplier's bill. The list is in `src/lib/kirana-words.ts`.
+
+**Easier to use for everyone**
+- Pages can be zoomed. Long windows scroll on a phone held sideways, so "Save" can always be reached.
+- Every page has a title for screen readers, and the cart's amount button says its amount.
+- For people who asked their phone for less motion, nothing slides in. For everyone else nothing changes.
+
 **Small fixes**
 - The front page no longer scrolls sideways on narrow phones, and pages that do not exist say so in the app's own style.
+- "Take photo" in Smart Scan works as soon as the camera shows a picture. Before, a quick tap did nothing.
+- On tablets the side menu no longer slides up at the end of a page.
+- The assistant knows who took udhaar and who paid.
 
 ## 24 December 2026
 

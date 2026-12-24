@@ -226,8 +226,8 @@ test("what needs the owner: real things, most urgent kind first, each with its o
 
 test("an AI sentence with a number that is not in the facts is caught", () => {
   const facts = '{"why":"Due since 24 Dec 2026. Worth about ₹1,250.50.","left":"1.5 kg"}';
-  for (const fine of ["Ask for the ₹1,250.50 today.", "1.5 kg is due.", "No numbers here.", "₹1250.50 बाकी है"]) assert.ok(onlyKnownNumbers(fine, facts), fine);
-  for (const wrong of ["Worth ₹1,250.", "Worth ₹999.", "15 kg is due."]) assert.ok(!onlyKnownNumbers(wrong, facts), wrong);
+  for (const fine of ["Ask for the ₹1,250.50 today.", "1.5 kg is due.", "No numbers here.", "₹1250.50 बाकी है", "₹१,२५०.५० बाकी है"]) assert.ok(onlyKnownNumbers(fine, facts), fine);
+  for (const wrong of ["Worth ₹1,250.", "Worth ₹999.", "15 kg is due.", "₹९९९ बाकी है"]) assert.ok(!onlyKnownNumbers(wrong, facts), wrong);
 });
 
 test("too many AI calls in a short time are refused, for that shop only", () => {

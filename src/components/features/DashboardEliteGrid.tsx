@@ -3,11 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Camera, Minus, Package, Plus, UserPlus } from "lucide-react";
+import { Camera, Minus, Package, Plus, Receipt, UserPlus } from "lucide-react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { ToDoList } from "@/components/features/ToDoList";
 import { FormError } from "@/components/ui/field";
+import { leaveDemoShop } from "@/lib/actions/demo";
+import { forgetDrafts } from "@/lib/draft-store";
 import { rupees } from "@/lib/money";
 import type { SalesTotals } from "@/lib/shop-facts";
 import type { ToDoRow } from "@/lib/todo";
@@ -51,6 +53,8 @@ function CardShell({ children, className = "" }: { children: React.ReactNode; cl
 }
 
 export function DashboardEliteGrid(props: {
+  /** Made-up goods and people, opened without signing up. */
+  isDemo: boolean;
   isNewShop: boolean;
   /** null when the read failed. */
   stock: { value: number; low: number } | null;
@@ -71,6 +75,25 @@ export function DashboardEliteGrid(props: {
         <FormError>{stock ? null : t("dashboard.stockFailed")}</FormError>
         <FormError>{credit ? null : t("dashboard.customersFailed")}</FormError>
         <FormError>{sales && collected ? null : t("dashboard.salesFailed")}</FormError>
+        {props.isDemo ? (
+          <CardShell className="border-primary/30 bg-primary/5">
+            <h2 className="text-sm font-semibold tracking-tight">{t("demo.notice")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t("demo.noticeText")}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link href="/receive/new" className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
+                <Camera className="h-4 w-4" aria-hidden="true" />
+                {t("demo.bill")}
+              </Link>
+              <Link href="/pos" className="inline-flex h-10 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground">
+                <Receipt className="h-4 w-4" aria-hidden="true" />
+                {t("demo.sell")}
+              </Link>
+              <form action={leaveDemoShop} onSubmit={forgetDrafts}>
+                <button type="submit" className="inline-flex h-10 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground">{t("demo.leave")}</button>
+              </form>
+            </div>
+          </CardShell>
+        ) : null}
         {props.isNewShop ? (
           <CardShell className="border-primary/30 bg-primary/5">
             <div className="text-sm font-semibold tracking-tight">{t("dashboard.welcomeToKiranaGpt")}</div>
@@ -106,7 +129,7 @@ export function DashboardEliteGrid(props: {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="text-xs text-muted-foreground">{t("dashboard.welcome")}</div>
-                <div className="mt-1 text-lg font-semibold tracking-tight">{t("dashboard.title")}</div>
+                <h1 className="mt-1 text-lg font-semibold tracking-tight">{t("dashboard.title")}</h1>
                 <div className="mt-1 text-sm text-muted-foreground">{t("dashboard.snapshot")}</div>
               </div>
               <div className="hidden h-10 w-10 rounded-xl bg-primary/10 ring-1 ring-primary/25 lg:block" />
@@ -130,13 +153,13 @@ export function DashboardEliteGrid(props: {
         {props.isNewShop ? null : (
           <div className="grid gap-4 lg:grid-cols-12">
             <CardShell className="lg:col-span-7">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold tracking-tight">{t("dashboard.needsYou")}</h2>
                   <div className="mt-1 text-xs text-muted-foreground">{t("dashboard.needsYouHint")}</div>
                 </div>
                 {todos.all > todos.first.length ? (
-                  <Link href="/insights" className="text-xs font-semibold text-primary">
+                  <Link href="/insights" className="shrink-0 whitespace-nowrap text-xs font-semibold text-primary">
                     {t("dashboard.viewAll")} ({todos.all})
                   </Link>
                 ) : null}

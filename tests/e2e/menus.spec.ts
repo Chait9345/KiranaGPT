@@ -11,6 +11,32 @@ test("the welcome logo greets, then fades out by itself, even when the page's sc
   await expect(page.getByLabel("Email")).toBeVisible();
 });
 
+test("nothing slides in for people who asked their phone for less motion", async ({ page }) => {
+  // Watches every frame for something that can be seen while it is still on its way.
+  await page.addInitScript(() => {
+    const seen = window as unknown as { sliding: number };
+    seen.sliding = 0;
+    const look = () => {
+      for (const el of document.querySelectorAll("main *")) {
+        const { transform, opacity } = getComputedStyle(el);
+        const { m41, m42 } = new DOMMatrixReadOnly(transform);
+        if (Number(opacity) > 0 && Math.abs(m41) + Math.abs(m42) > 0.1) seen.sliding += 1;
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await signIn(page, "audit");
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/dashboard");
+    await expect(page.locator("main").getByText("Live Feed")).toBeVisible();
+    await page.waitForTimeout(1200);
+    const slid = await page.evaluate(() => (window as unknown as { sliding: number }).sliding > 0);
+    expect(slid, reducedMotion).toBe(reducedMotion === "no-preference");
+  }
+});
+
 test("@phone the menu holds the keyboard, closes with Escape and reaches every screen", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await signIn(page, "audit");

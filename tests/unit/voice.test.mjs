@@ -3,6 +3,8 @@ import { test } from "node:test";
 
 import { authMessage } from "../../src/lib/auth-message.ts";
 import { formatDay, formatIst } from "../../src/lib/time.ts";
+import { commonName, otherNames } from "../../src/lib/kirana-words.ts";
+import { closest } from "../../src/lib/match.ts";
 import { screenFor, spokenItems, spokenQuantity } from "../../src/lib/voice.ts";
 
 test("opening a screen by voice works in English, Hindi and Hinglish without the AI", () => {
@@ -50,4 +52,22 @@ test("the sign-in page shows only its own words, whatever is in the link", () =>
   assert.equal(authMessage("invalid_credentials"), "auth.error.wrong");
   assert.equal(authMessage("user_already_exists"), "auth.error.exists");
   assert.equal(authMessage("Your account is blocked, call 98765"), "auth.error.failed");
+});
+
+test("everyday names mean the same thing in Hindi, Hinglish and English", () => {
+  for (const [a, b] of [["चावल", "rice"], ["Chawal", "rice"], ["प्याज़", "onion"], ["प्याज", "onion"], ["Maachis", "matchbox"], ["आटे", "atta"], ["उड़द", "urad"], ["उडद", "urad"], ["Colgate", "colgate"]]) assert.equal(commonName(a), b);
+  assert.deepEqual(otherNames(" Rice").slice(0, 2), ["chawal", "chaval"]);
+  assert.deepEqual(otherNames("Basmati Rice"), []); // only a whole, single word has other names
+  assert.equal(new Set(otherNames("चीनी")).size, otherNames("चीनी").length);
+  // No word may belong to two things.
+  const all = ["sugar", "rice", "atta", "tea", "oil", "salt", "soap", "milk", "egg", "potato", "chilli", "turmeric"].flatMap((word) => otherNames(word));
+  assert.equal(new Set(all).size, all.length);
+});
+
+test("other names help match a supplier's bill, and the best match is not mixed up with a weaker one", () => {
+  const items = ["Turmeric Powder 100 g", "Chilli Powder 100 g", "Basmati Rice", "Rice Flour 1 kg", "Green Chilli"].map((name) => ({ name }));
+  assert.deepEqual(closest("HALDI PWDR 100G", items, 1).map((i) => i.name), ["Turmeric Powder 100 g"]);
+  assert.deepEqual(closest("CHAWAL BASMATI", items, 1).map((i) => i.name), ["Basmati Rice"]);
+  assert.deepEqual(spokenItems(["हल्दी", "turmeric powder", "haldi"], items).map((i) => i.name), ["Turmeric Powder 100 g"]);
+  assert.deepEqual(spokenItems(["मिर्ची"], items).map((i) => i.name), ["Chilli Powder 100 g", "Green Chilli"]); // both fit equally: the owner chooses
 });

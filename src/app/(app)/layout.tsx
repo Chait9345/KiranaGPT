@@ -33,10 +33,10 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <main className="px-4 pt-5 pb-[calc(var(--menu-height)+1.25rem)]">
             <div className="mx-auto max-w-6xl">{children}</div>
           </main>
+          <FloatingActionButton />
         </div>
       </div>
 
-      <FloatingActionButton />
       <MobileNav />
     </div>
   );

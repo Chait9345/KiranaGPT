@@ -6,7 +6,7 @@ import { maskedPhone, whatsappLink, whatsappNumber } from "../../src/lib/phone.t
 import { quantityText, readQuantity } from "../../src/lib/quantity.ts";
 import { toSavedBill } from "../../src/lib/bills.ts";
 import { questionLanguage } from "../../src/lib/question-language.ts";
-import { bestSellers, creditFacts, overdue, salesBetween, stockFacts, toBill, toCustomer, toStockItem } from "../../src/lib/shop-facts.ts";
+import { bestSellers, collectedSince, creditFacts, overdue, salesBetween, standingPayments, stockFacts, toBill, toCustomer, toPayment, toStockItem } from "../../src/lib/shop-facts.ts";
 import { barcodeSpellings, readScannedCode, readTypedCode } from "../../src/lib/barcode.ts";
 import { parseCustomerEdit, parseItemForm, parseNewCustomer, parseShop } from "../../src/lib/forms.ts";
 
@@ -69,6 +69,13 @@ test("sales split into cash, UPI and udhaar for the right day, without cancelled
   ];
   assert.deepEqual(salesBetween(bills, istDayStart(now)), { bills: 3, total: 160.75, cash: 50, upi: 20.25, udhaar: 90.5 });
   assert.deepEqual(salesBetween(bills, istDayStart(now, 1), istDayStart(now)), { bills: 1, total: 10, cash: 10, upi: 0, udhaar: 0 });
+});
+
+test("a payment that was taken back no longer counts and is no longer listed", () => {
+  const payment = (id, amount, more = {}) => toPayment({ id, customer_name: "Asha", created_at: "2026-12-24T18:45:00Z", amount, method: "upi", ...more });
+  const payments = [payment("c", "5", { undoes: "a" }), payment("b", "20.5", { method: "cash" }), payment("a", "5")];
+  assert.deepEqual(collectedSince(payments, new Date("2026-12-24T00:00:00Z")), { total: 20.5, cash: 20.5, upi: 0 });
+  assert.deepEqual(standingPayments(payments).map((p) => [p.id, p.customer]), [["b", "Asha"]]);
 });
 
 test("amounts of goods read the way a shopkeeper says them", () => {

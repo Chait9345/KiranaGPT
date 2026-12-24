@@ -28,7 +28,7 @@ export default async function SignUpPage({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("auth.create")}</CardTitle>
+        <CardTitle as="h1">{t("auth.create")}</CardTitle>
         <CardDescription>{t("auth.createHint")}</CardDescription>
       </CardHeader>
       <CardContent>

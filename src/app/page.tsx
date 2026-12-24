@@ -5,6 +5,7 @@ import { BarChart3, BookOpenText, Camera, MessageCircle, Mic, Receipt, ScanBarco
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getTranslate } from "@/lib/i18n/server";
+import { DemoButton } from "@/components/features/DemoButton";
 import { LanguageToggle } from "@/components/shell/LanguageToggle";
 
 const features = [
@@ -39,13 +40,13 @@ export default async function Home() {
             <LanguageToggle />
             <Link
               href="/sign-in"
-              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground max-sm:flex-1"
+              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground max-sm:grow max-sm:basis-[45%]"
             >
               {t("landing.signIn")}
             </Link>
             <Link
               href="/sign-up"
-              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground max-sm:flex-1"
+              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground max-sm:grow max-sm:basis-[45%]"
             >
               {t("landing.createAccount")}
             </Link>
@@ -73,6 +74,7 @@ export default async function Home() {
             >
               {t("landing.haveAccount")}
             </Link>
+            <DemoButton className="inline-flex h-11 items-center justify-center rounded-xl border border-border bg-card px-5 text-sm font-semibold text-foreground disabled:opacity-60" />
           </div>
         </div>
 
