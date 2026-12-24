@@ -119,7 +119,7 @@ test.describe("screens that read sales", () => {
       const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
       return calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).at(-2) ?? "";
     };
-    expect(await asked("aaj kitni bikri hui?", "Aaj ki bikri ₹140 hai.")).toContain("Never use Devanagari");
+    expect(await asked("aaj kitni bikri hui?", "Aaj ki bikri ₹140 hai.")).toContain("never use Devanagari");
     expect(await asked("आज कितनी बिक्री हुई?", "आज की बिक्री ₹140 है।")).toContain("Respond in Hindi (Devanagari script)");
   });
 

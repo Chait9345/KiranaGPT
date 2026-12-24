@@ -5,6 +5,7 @@ import { formatIst, istDayStart } from "../../src/lib/time.ts";
 import { maskedPhone, whatsappLink, whatsappNumber } from "../../src/lib/phone.ts";
 import { quantityText, readQuantity } from "../../src/lib/quantity.ts";
 import { toSavedBill } from "../../src/lib/bills.ts";
+import { questionLanguage } from "../../src/lib/question-language.ts";
 import { creditFacts, overdue, salesBetween, stockFacts, toBill, toCustomer, toStockItem } from "../../src/lib/shop-facts.ts";
 import { barcodeSpellings, readScannedCode, readTypedCode } from "../../src/lib/barcode.ts";
 import { parseCustomerEdit, parseItemForm, parseNewCustomer, parseShop } from "../../src/lib/forms.ts";
@@ -168,4 +169,14 @@ test("typed codes keep leading zeros, allow shop codes and flag a slip", () => {
   assert.deepEqual(readTypedCode("8901030865276"), { code: "8901030865276", looksWrong: true });
   assert.equal(readTypedCode("1"), null);
   assert.deepEqual(barcodeSpellings("8901030865275"), ["8901030865275"]);
+});
+
+test("the app knows whether a question is English, Hindi or Hinglish", () => {
+  for (const question of ["aaj kitni bikri hui?", "aaj ki bikri batao: cash, UPI aur udhaar alag alag", "Sabse zyada udhaar kiska hai", "kya khatam hua", "udhaar batao", "bikri?"]) {
+    assert.equal(questionLanguage(question), "hinglish", question);
+  }
+  for (const question of ["आज कितनी बिक्री हुई?", "Parle-G कितना बचा है"]) assert.equal(questionLanguage(question), "hindi", question);
+  for (const question of ["How much did I sell today?", "Who owes me the most udhaar?", "Which bills were cancelled today?", "What is low in stock?", "Show me sales by day", "Is Kam a customer?", ""]) {
+    assert.equal(questionLanguage(question), "english", question);
+  }
 });

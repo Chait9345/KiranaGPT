@@ -34,6 +34,7 @@ test("a payment lowers the balance, shows in the history and can be taken back",
   await history(page).getByRole("button", { name: "Take back", exact: true }).click();
   await history(page).getByRole("button", { name: "Yes, take back" }).click();
   await expect(history(page).getByText("Payment taken back · UPI")).toBeVisible();
+  await expect(page.getByText(/received\. New balance/)).toHaveCount(0);
   expect(await debt()).toBe(1500);
   await expect(history(page).getByRole("button", { name: "Take back", exact: true })).toHaveCount(0);
 });

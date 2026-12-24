@@ -28,7 +28,8 @@ export function CustomerActions({ customer, shop }: { customer: Customer; shop: 
 
   return (
     <>
-      {thanks ? (
+      {/* Gone as soon as the balance moves on, for example when the payment is taken back. */}
+      {thanks && thanks.balance === customer.balance ? (
         <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
           <p role="status" className="font-semibold">{t("pay.saved", { amount: rupees(thanks.amount), balance: rupees(thanks.balance) })}</p>
           {reachable ? (

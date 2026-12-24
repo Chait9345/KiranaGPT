@@ -5,6 +5,7 @@ import { requireAiAccess } from "@/lib/ai-access";
 import { aiLanguageInstruction } from "@/lib/i18n/dictionary";
 import { readBillsSince, readCustomers, readStock } from "@/lib/shop-data";
 import { rupees } from "@/lib/money";
+import { questionLanguage } from "@/lib/question-language";
 import { quantityText } from "@/lib/quantity";
 import { creditFacts, LOW_STOCK_BELOW, salesBetween, salesInWords, stockFacts } from "@/lib/shop-facts";
 import { formatIst, istDayStart } from "@/lib/time";
@@ -63,10 +64,12 @@ export async function askShopAssistant(history: ChatMessage[], message: string):
   };
 
   // The answer follows the way the question was typed, not the menu language.
-  const replyIn = /[\u0900-\u097F]/.test(question)
-    ? aiLanguageInstruction.hi
-    : "Respond in English to an English question. If the question is Hindi typed in English letters, " +
-      "respond the same way (like: aaj ki bikri ₹500 hai). Never use Devanagari letters for this answer.";
+  const replyIn = {
+    hindi: aiLanguageInstruction.hi,
+    hinglish: "The question is Hindi typed in English letters. Respond the same way, in Hindi typed in English letters " +
+      "(like: aaj ki bikri ₹500 hai). Do not respond in English, and never use Devanagari letters.",
+    english: "Respond in English.",
+  }[questionLanguage(question)];
   const system =
     "You are the assistant inside KiranaGPT, helping the owner of a small Indian grocery shop with questions about their own shop. " +
     "Use only the shop facts in the message. Every total there is already correct, so quote it instead of adding things up yourself. " +
