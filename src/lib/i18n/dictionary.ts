@@ -286,7 +286,7 @@ const en = {
 
   "assistant.heading": "Ask about your shop",
   "assistant.intro": "Answers use your own stock, udhaar and the last 30 days of sales.",
-  "assistant.placeholder": "Ask about stock, customers or sales…",
+  "assistant.placeholder": "Ask about your shop…",
   "assistant.send": "Send",
   "assistant.thinking": "Thinking…",
   "assistant.askLowStock": "What's low in stock?",
@@ -571,7 +571,7 @@ const hi: Record<TranslationKey, string> = {
 
   "assistant.heading": "अपनी दुकान के बारे में पूछें",
   "assistant.intro": "जवाब आपके स्टॉक, उधार और पिछले 30 दिन की बिक्री से आते हैं।",
-  "assistant.placeholder": "स्टॉक, ग्राहक या बिक्री के बारे में पूछें…",
+  "assistant.placeholder": "अपनी दुकान के बारे में पूछें…",
   "assistant.send": "भेजें",
   "assistant.thinking": "सोच रहा है…",
   "assistant.askLowStock": "कौन सा सामान कम है?",

@@ -28,7 +28,7 @@ What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 20
 - Moved off two models that Groq shut down in August and September 2026.
 - Bill reading accepts uploaded photos, every field can be edited, and unclear numbers stay empty.
 - AI calls need a login and are limited per shop. Phone numbers and account ids are no longer sent.
-- Answers come back in the language of the question, including Hindi typed in English letters, and amounts are copied exactly.
+- Answers follow how the question was typed (English, हिंदी or Hinglish), and amounts are copied exactly.
 
 **Scanner**
 - Closing it no longer crashes the app. Camera problems are explained and a code can always be typed.
@@ -36,6 +36,9 @@ What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 20
 
 **Phone screens**
 - The bottom menu no longer covers the end of the page or the assistant's question box.
+
+**Staying online**
+- The free database is paused after a week of little use, and then nothing in the app works. It had happened: the app could not find its database until 3:46 pm today. A small check now runs four times a day to keep it awake.
 
 **Speed**
 - The app's server now runs in Mumbai, next to the database. It was in Washington, so every tap crossed the world several times.

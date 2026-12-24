@@ -106,6 +106,21 @@ test.describe("screens that read sales", () => {
     expect(prompt).not.toContain(users.audit.id);
   });
 
+  test("the assistant answers the way the question was typed, whatever the menu language", async ({ page, context }) => {
+    await context.addCookies([{ name: "locale", value: "hi", url: "http://127.0.0.1:3100" }]);
+    await bench("ai", { replies: [{ content: "Aaj ki bikri ₹140 hai." }, { content: "आज की बिक्री ₹140 है।" }] });
+    await signIn(page, "audit", "/assistant");
+    const asked = async (question: string, answer: string) => {
+      await page.getByRole("textbox").fill(question);
+      await page.getByRole("textbox").press("Enter");
+      await expect(page.getByText(answer)).toBeVisible();
+      const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
+      return calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).at(-2) ?? "";
+    };
+    expect(await asked("aaj kitni bikri hui?", "Aaj ki bikri ₹140 hai.")).toContain("Never use Devanagari");
+    expect(await asked("आज कितनी बिक्री हुई?", "आज की बिक्री ₹140 है।")).toContain("Respond in Hindi (Devanagari script)");
+  });
+
   test("when sales cannot be read, the assistant says so instead of 'no sales'", async ({ page }) => {
     await signIn(page, "audit", "/assistant");
     await bench("fail", { match: "GET /rest/v1/transactions", times: 5 });
@@ -177,4 +192,12 @@ test.describe("stock and customer forms", () => {
     await page.goto("/pos");
     await expect(page.getByRole("button", { name: /Stock:/ })).toHaveCount(1);
   });
+});
+
+test("the daily database check answers, and reports trouble instead of hiding it", async ({ request }) => {
+  const good = await request.get("/api/keep-awake");
+  expect([good.status(), await good.json()]).toEqual([200, { ok: true }]);
+  await bench("fail", { match: "GET /rest/v1/khatabook", times: 1 });
+  const bad = await request.get("/api/keep-awake");
+  expect([bad.status(), await bad.json()]).toEqual([503, { ok: false }]);
 });
