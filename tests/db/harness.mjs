@@ -16,15 +16,16 @@ if (!["127.0.0.1", "localhost", "postgres", "::1", "[::1]"].includes(host)) {
 export const shopA = "aaaaaaaa-0000-4000-8000-000000000001";
 export const shopB = "bbbbbbbb-0000-4000-8000-000000000002";
 
-export async function applyMigrations(client) {
-  await client.query(await readFile(path.join(root, "supabase/tests/local-supabase.sql"), "utf8"));
-  const dir = path.join(root, "supabase/migrations");
-  for (const file of (await readdir(dir)).filter((f) => f.endsWith(".sql")).sort()) {
-    await client.query(await readFile(path.join(dir, file), "utf8"));
-  }
+export const sqlFile = (name) => readFile(path.join(root, "supabase", name), "utf8");
+
+/** `until` stops after that migration number, to test what a later one does to real data. */
+export async function applyMigrations(client, until = "9999") {
+  await client.query(await sqlFile("tests/local-supabase.sql"));
+  const files = (await readdir(path.join(root, "supabase/migrations"))).filter((f) => f.endsWith(".sql")).sort();
+  for (const file of files.filter((f) => f.slice(0, 4) <= until)) await client.query(await sqlFile(`migrations/${file}`));
 }
 
-export async function freshDatabase() {
+export async function freshDatabase({ until } = {}) {
   const name = `kirana_test_${process.pid}_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
   const admin = new pg.Client({ connectionString: adminUrl });
   await admin.connect();
@@ -38,7 +39,7 @@ export async function freshDatabase() {
     await admin.query("select pg_advisory_lock(20261224)");
     await admin.query(`create database ${name}`);
     await db.connect();
-    await applyMigrations(db);
+    await applyMigrations(db, until);
     await db.query("insert into auth.users (id, email) values ($1, 'a@example.test'), ($2, 'b@example.test')", [shopA, shopB]);
     await admin.query("select pg_advisory_unlock(20261224)");
   } catch (error) {

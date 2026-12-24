@@ -4,6 +4,7 @@
 select jsonb_pretty(jsonb_build_object(
   'columns', (select jsonb_object_agg(t, cols) from (
       select table_name t, jsonb_agg(column_name || ' ' || udt_name
+        || case when udt_name = 'numeric' and numeric_precision is not null then format('(%s,%s)', numeric_precision, numeric_scale) else '' end
         || case when is_nullable = 'NO' then ' not null' else '' end
         || coalesce(' default ' || column_default, '') order by column_name) cols
       from information_schema.columns where table_schema = 'public' group by table_name) c),
@@ -18,6 +19,10 @@ select jsonb_pretty(jsonb_build_object(
   'policies', (select jsonb_agg(tablename || ' | ' || policyname || ' | ' || cmd || ' | ' || array_to_string(roles, ',')
       || ' | using ' || coalesce(qual, '-') || ' | check ' || coalesce(with_check, '-') order by tablename, policyname)
       from pg_policies where schemaname = 'public'),
+  'grants', (select jsonb_agg(line order by line) from (
+      select table_name || ' ' || grantee || ' ' || string_agg(privilege_type, ',' order by privilege_type) as line
+      from information_schema.role_table_grants
+      where table_schema = 'public' and grantee in ('anon', 'authenticated') group by table_name, grantee) g),
   'functions', (select jsonb_object_agg(proname || '(' || pg_get_function_identity_arguments(oid) || ')',
       jsonb_build_object('returns', pg_get_function_result(oid), 'security_definer', prosecdef,
         'config', array_to_string(proconfig, ';'),
