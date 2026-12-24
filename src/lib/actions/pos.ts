@@ -60,6 +60,9 @@ export async function checkoutPos(input: {
   });
 
   if (rpcError) {
+    if (rpcError.code === "PGRST202" || rpcError.code === "42883") {
+      return { ok: false, error: "Checkout is not configured. Sale not saved. Your cart is still here." };
+    }
     return { ok: false, error: rpcError.message };
   }
 

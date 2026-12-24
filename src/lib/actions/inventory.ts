@@ -37,6 +37,8 @@ export async function quickAddInventoryItem(
     return { ok: false, error: insertError.message };
   }
 
+  revalidatePath("/dashboard");
+  revalidatePath("/pos");
   revalidatePath("/inventory");
   return { ok: true };
 }
@@ -63,16 +65,18 @@ export async function updateInventoryItem(
     return { ok: false, error: "Unauthenticated" };
   }
 
-  const { error: updateError } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("inventory")
     .update({ item_name, stock_level, unit_type, price_per_unit, barcode })
     .eq("id", id)
-    .eq("owner_id", data.user.id);
+    .eq("owner_id", data.user.id)
+    .select("id").maybeSingle();
 
-  if (updateError) {
-    return { ok: false, error: updateError.message };
+  if (updateError || !updated) {
+    return { ok: false, error: "Could not save this item. Check availability and retry." };
   }
 
+  revalidatePath("/pos");
   revalidatePath("/inventory");
   revalidatePath("/dashboard");
   return { ok: true };
