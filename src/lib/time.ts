@@ -22,6 +22,10 @@ function inIndia(value: string | number | Date): Date | null {
   return Number.isNaN(time) ? null : new Date(time + IST_OFFSET_MS); // read with getUTC…
 }
 
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** The day of the week in India. */
+export const istWeekday = (date: Date): string => WEEKDAYS[new Date(date.getTime() + IST_OFFSET_MS).getUTCDay()];
+
 /** The day in India as 2026-12-24. */
 export const istDay = (date: Date): string => new Date(date.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
 

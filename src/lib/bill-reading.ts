@@ -31,7 +31,11 @@ export type ReadLine = {
   odd: boolean;
 };
 
-export type ReadBill = { supplier: string; billNo: string; billDate: string | null; total: number | null; lines: ReadLine[] };
+export type ReadBill = {
+  supplier: string; billNo: string; billDate: string | null; total: number | null; lines: ReadLine[];
+  /** Rows with a minus: goods the supplier took back. They are not new stock. */
+  returned: Array<{ text: string; amount: number | null }>;
+};
 
 export const MAX_LINES = 100;
 
@@ -51,10 +55,11 @@ export const billPrompt = [
   "You copy a supplier's bill for a small Indian shop from a photo into JSON.",
   "Copy every cell exactly as it is printed or written, character by character. Never calculate, correct, translate or guess.",
   "Use null when the bill has nothing there. Write ? for something you can see but cannot read.",
-  "a_supplier: the seller's name at the top, not the shop the bill is made out to. b_bill_no. c_date.",
+  "a_supplier: only the name of the seller, from the top of the bill. Not the address, and not the shop the bill is made out to. b_bill_no. c_date.",
   "d_items: one entry for every item row, from top to bottom. Leave out headings, tax, discount and total rows.",
   "a_item: the item's full name with its size and pack, like GREEN TEA 250G 1X40.",
-  "b_quantity: the billed quantity with its unit, like 12 PCS or 50 KG. If cases and pieces have their own columns, write both with the column names, like 2 Cs 0 Pcs. 10+2 stays 10+2.",
+  "b_quantity: the billed quantity with its unit, like 12 PCS or 50 KG. If cases and pieces have their own columns, write both with the column names, like 2 Cs 0 Pcs. If other quantities stand side by side, like issued, returned and sold, copy all of them in order, like 9 2 0 7. 10+2 stays 10+2.",
+  "Keep every minus sign, like -2 and -5.56.",
   "c_free: the free quantity, from a column called Free, Fr or Scheme Qty. Not a discount in rupees.",
   "d_in_one_case: how many pieces are in one case or box, only if the bill says so, like 1X40 or 1 BOX = 12 PCS.",
   "e_rate: the price of one. f_amount: the last amount in the row. g_mrp: the printed MRP.",
@@ -69,9 +74,9 @@ const text = (value: unknown, most: number) => {
 };
 const unread = (value: string) => value.includes("?");
 
-/** "₹ 2,327.00" is 2327. Null for anything that is not one plain, sensible amount. */
+/** "₹ 2,327.00" is 2327, and so is "2327.00 T" with a tax letter. Null for anything that is not one plain, sensible amount. */
 function amountOf(value: string): number | null {
-  const found = /^(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\/-?.*)?$/i.exec(value);
+  const found = /^(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\/-?.*|[a-z]{1,2}|\*)?$/i.exec(value);
   const n = found ? Number(found[1].replace(/,/g, "")) : NaN;
   return Number.isFinite(n) && n <= 10_000_000 ? n : null;
 }
@@ -156,8 +161,27 @@ function isOdd({ packs, cases, per_case, rate, amount }: Pick<ReadLine, "packs" 
   return counts.length > 0 && !counts.some((n) => amount / (n * rate) >= 0.5 && amount / (n * rate) <= 1.6);
 }
 
+/** -5.56, ₹ -5.56, 5.56- and (5.56). A dash alone only means that nothing is there. */
+const isMinus = (value: string) => /^(?:₹|rs\.?|inr)?\s*[-−–]\s*\d/i.test(value) || /\d\s*[-−]$/.test(value) || /^\(\s*\d[\d,.]*\s*\)$/.test(value);
+const isReturn = (row: Record<string, unknown> | null) => {
+  const [quantity, amount] = [text(row?.b_quantity, 40), text(row?.f_amount, 20)];
+  return isMinus(amount) || (isMinus(quantity) && !amountOf(amount));
+};
+const NOT_GOODS = /\b(disc(ount)?|less|round(ed|ing)?|scheme)\b|छूट/i;
+
+/**
+ * "9 2 0 7" is what stands in several columns, like issued, returned and sold.
+ * The one that was charged for gives the amount when it is multiplied by the rate.
+ */
+function chargedQuantity(quantity: string, rate: number | null, amount: number | null): string {
+  if (!/^-?\d[\d,.]*(\s+-?\d[\d,.]*)+$/.test(quantity)) return quantity;
+  const fits = quantity.split(" ").filter((n) => rate !== null && amount !== null && Math.abs(Number(n.replace(/,/g, "")) * rate - amount) <= Math.max(0.02, amount * 0.01));
+  return fits.at(-1) ?? "?";
+}
+
 function toReadLine(row: Record<string, unknown> | null): ReadLine {
-  const [name, quantity, freeText, oneCase, amountText] = [text(row?.a_item, 160), text(row?.b_quantity, 40), text(row?.c_free, 40), text(row?.d_in_one_case, 40), text(row?.f_amount, 20)];
+  const [name, printed, freeText, oneCase, amountText] = [text(row?.a_item, 160), text(row?.b_quantity, 40), text(row?.c_free, 40), text(row?.d_in_one_case, 40), text(row?.f_amount, 20)];
+  const quantity = chargedQuantity(printed, amountOf(text(row?.e_rate, 20)), amountOf(amountText));
   const { free, ...read } = readAmounts(quantity);
   let billed = read;
   const freely = readAmounts(freeText);
@@ -170,7 +194,7 @@ function toReadLine(row: Record<string, unknown> | null): ReadLine {
     billed = { ...billed, packs: null, cases: null };
   }
   const line = {
-    text: name, printed: { quantity, free: freeText, one_case: oneCase, amount: amountText }, ...billed,
+    text: name, printed: { quantity: printed, free: freeText, one_case: oneCase, amount: amountText }, ...billed,
     per_case: billed.cases || free_cases ? readCaseSize(oneCase) ?? caseSizeInName(name) : null,
     free_packs, free_cases, rate: amountOf(text(row?.e_rate, 20)), amount, mrp: amountOf(text(row?.g_mrp, 20)),
   };
@@ -183,13 +207,17 @@ function toReadLine(row: Record<string, unknown> | null): ReadLine {
 
 export function toReadBill(answer: unknown, today: Date = new Date()): ReadBill {
   const bill = (answer ?? {}) as Record<string, unknown>;
-  const rows = Array.isArray(bill.d_items) ? (bill.d_items as Array<Record<string, unknown> | null>) : [];
+  const rows = (Array.isArray(bill.d_items) ? (bill.d_items as Array<Record<string, unknown> | null>) : []).slice(0, MAX_LINES);
   return {
-    supplier: text(bill.a_supplier, 120),
+    supplier: text(String(bill.a_supplier ?? "").trim().split("\n")[0], 120).replace(/^\?+$/, ""),
     // "BILL 908" and "Invoice No: SD-1042", but INV/77 is part of the number.
     billNo: text(bill.b_bill_no, 40).replace(/^\?+$/, "").replace(/^(?:tax\s+)?(?:invoice|bill)\s*(?:no|number)?[\s.:#-]+(?=\S*\d)/i, ""),
     billDate: readBillDate(text(bill.c_date, 40), today), total: amountOf(text(bill.e_total, 20)),
-    lines: rows.slice(0, MAX_LINES).map(toReadLine).filter((line) => line.text || line.packs || line.cases || line.amount),
+    lines: rows.filter((row) => !isReturn(row)).map(toReadLine).filter((line) =>
+      // A row that charges nothing for nothing brings no goods.
+      (line.text || line.packs || line.cases || line.amount) && !(line.packs === 0 && line.amount === 0 && !line.free_packs && !line.free_cases)),
+    returned: rows.filter((row) => isReturn(row) && !NOT_GOODS.test(text(row?.a_item, 160)))
+      .map((row) => ({ text: text(row?.a_item, 160), amount: amountOf(text(row?.f_amount, 20).replace(/[-−–()]/g, "").trim()) })),
   };
 }
 

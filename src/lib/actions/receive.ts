@@ -134,6 +134,8 @@ export type DeliveryInput = {
   billDate: string;
   total: number | null;
   share: boolean;
+  /** Money for goods the supplier took back. The bill total is already lower by it. */
+  returned: number;
   again: boolean;
   lines: Array<{
     itemId: string | null;
@@ -181,7 +183,7 @@ export async function saveDelivery(input: DeliveryInput): Promise<SaveResult> {
   const supplier = clean(input.supplier, 120);
   const billNo = clean(input.billNo, 40);
   const total = amount(input.total) ? input.total : null;
-  const { costs } = totals(lines.map((line) => line.amount), total, input.share === true);
+  const { costs } = totals(lines.map((line) => line.amount), total, input.share === true, amount(input.returned) ? input.returned : 0);
   const { data, error } = await db.rpc("save_delivery", {
     p_request_id: input.requestId,
     p_delivery: {

@@ -47,7 +47,7 @@ export async function fillDemoShop(db: SupabaseClient, owner: string): Promise<b
   const customer = (name?: string) => people.data.find((row) => row.customer_name === name)?.id ?? null;
 
   const delivery = await saveDelivery({
-    requestId: crypto.randomUUID(), fromPhoto: false, supplier: SUPPLIER, billNo: "SD-1031", billDate: istDay(daysAgo(1)), total: DELIVERY.reduce((sum, line) => sum + line[5], 0), share: false, again: false,
+    requestId: crypto.randomUUID(), fromPhoto: false, supplier: SUPPLIER, billNo: "SD-1031", billDate: istDay(daysAgo(1)), total: DELIVERY.reduce((sum, line) => sum + line[5], 0), share: false, returned: 0, again: false,
     lines: DELIVERY.map(([text, name, paid, free, counted, amount]) => ({ itemId: item(name).id, fresh: null, text, perCase: null, paid, free, counted, damaged: 0, amount, read: null })),
   });
   const payment = await recordPayment({ customerId: customer(PAID.by) ?? "", amount: PAID.amount, method: "upi", requestId: crypto.randomUUID() });

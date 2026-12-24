@@ -112,7 +112,7 @@ test("@phone every screen and window: all in Hindi, nothing too wide, and usable
   await check("payment");
   await close();
 
-  await bench("ai", { replies: [{ content: { jobs: [{ id: 1, reason: "नमक जल्दी ख़त्म होगा।" }] } }] });
+  await bench("ai", { replies: [{ content: { a_first: { a_id: 1, b_reason: "नमक जल्दी ख़त्म होगा।" } } }] });
   for (const path of ["/insights", "/assistant", "/settings", "/receive"]) await open(path);
 
   await bench("ai", { replies: [{ content: bill }, { content: { matches: [] } }] });

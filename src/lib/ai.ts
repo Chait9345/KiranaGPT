@@ -26,9 +26,9 @@ function models(kind: "text" | "vision"): string[] {
 
 // Reasoning models spend tokens on hidden thinking before they answer. Reading
 // a bill or a short question does not need it, and it causes timeouts.
-function reasoning(model: string): Record<string, string> {
+function reasoning(model: string, think: boolean): Record<string, string> {
   if (model.startsWith("qwen/")) return { reasoning_effort: "none" };
-  if (model.startsWith("openai/gpt-oss")) return { reasoning_effort: "low" };
+  if (model.startsWith("openai/gpt-oss")) return { reasoning_effort: think ? "medium" : "low" };
   return {};
 }
 
@@ -39,6 +39,8 @@ type AskInput = {
   image?: string;
   /** Ask for a JSON object, or for one that follows this schema exactly. */
   json?: true | { name: string; schema: Record<string, unknown> };
+  /** For choosing and explaining, where a second more is worth a better answer. */
+  think?: boolean;
   maxTokens?: number;
   /** Total time for all attempts together. */
   timeoutMs?: number;
@@ -73,9 +75,9 @@ export async function askAI(input: AskInput): Promise<string> {
         model,
         max_completion_tokens: input.maxTokens ?? 1024,
         messages: [{ role: "system", content: input.system }, { role: "user", content: user }],
-        // Copying and choosing from a list should give the same answer every time.
-        ...(input.json ? { temperature: 0 } : {}),
-        ...reasoning(model),
+        // The same bill or question should give the same answer every time.
+        temperature: 0,
+        ...reasoning(model, input.think === true),
         ...(input.json === true ? { response_format: { type: "json_object" } } : {}),
         ...(typeof input.json === "object"
           ? { response_format: { type: "json_schema", json_schema: { ...input.json, strict: true } } }

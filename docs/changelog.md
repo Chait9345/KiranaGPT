@@ -30,6 +30,9 @@ What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 20
 - See [bill-reading.md](bill-reading.md). Trying the real AI on six made-up bills showed that the first version mixed up cases and packs. The AI now only copies each cell, and code does the splitting.
 - When the AI is busy, the app waits and tries again by itself.
 
+- On real supplier invoices the first version mixed up quantity columns and took returned goods for new ones. Both are fixed: 104 of 104 numbers right on eight invoices, and all right on three it had not seen.
+- The assistant and Dimaag were measured too, and five kinds of mistakes were fixed. See [assistant.md](assistant.md).
+
 **Hindi and voice**
 - Every screen, window, message, date and screen-reader label is in Hindi when Hindi is chosen, including sign-in, the front page and the error pages.
 - Voice opens screens at once, without the AI: "स्टॉक दिखाओ", "udhaar kholo", "माल आया है".

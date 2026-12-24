@@ -85,16 +85,15 @@ test.describe("screens that read sales", () => {
       ($1, (select id from public.khatabook where customer_name = 'Asha Sample'), '[{"item_name":"Rice","quantity":1,"amount":90}]', 90, 'pending', now())`, [a]);
   });
 
-  test("Dimaag sends today's real sales to the AI, split into cash and udhaar", async ({ page }) => {
+  test("Dimaag shows today's real sales, and the AI gets only the jobs it may choose from", async ({ page }) => {
     await sql("update public.inventory set stock_level = 2 where item_name = 'Soap'");
-    await signIn(page, "audit");
-    await page.goto("/insights");
+    await signIn(page, "audit", "/insights");
     await expect(page.getByRole("heading", { name: "Order Soap" })).toBeVisible();
+    await expect(page.getByText("Cash ₹50 · UPI ₹0 · Udhaar ₹90").first()).toBeVisible();
     const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
-    const prompt = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).join("\n");
-    expect(prompt).toContain('"total":"₹140"');
-    expect(prompt).toContain('"cash":"₹50"');
-    expect(prompt).toContain('"udhaar":"₹90"');
+    const facts = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).at(-1);
+    expect(facts).toContain('"job":"Order Soap"');
+    expect(facts).not.toMatch(/Asha|0000000001/);
   });
 
   test("the assistant gets the sales and never gets phone numbers", async ({ page }) => {
