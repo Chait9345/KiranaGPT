@@ -28,14 +28,25 @@ export async function freshDatabase() {
   const name = `kirana_test_${process.pid}_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
   const admin = new pg.Client({ connectionString: adminUrl });
   await admin.connect();
-  await admin.query(`create database ${name}`);
 
   const url = new URL(adminUrl);
   url.pathname = `/${name}`;
   const db = new pg.Client({ connectionString: url.href });
-  await db.connect();
-  await applyMigrations(db);
-  await db.query("insert into auth.users (id, email) values ($1, 'a@example.test'), ($2, 'b@example.test')", [shopA, shopB]);
+  try {
+    // Roles belong to the whole server, so on a new one two test files would try
+    // to create them at the same moment. One at a time.
+    await admin.query("select pg_advisory_lock(20261224)");
+    await admin.query(`create database ${name}`);
+    await db.connect();
+    await applyMigrations(db);
+    await db.query("insert into auth.users (id, email) values ($1, 'a@example.test'), ($2, 'b@example.test')", [shopA, shopB]);
+    await admin.query("select pg_advisory_unlock(20261224)");
+  } catch (error) {
+    // Open connections would keep the test run waiting forever.
+    await db.end().catch(() => {});
+    await admin.end().catch(() => {});
+    throw error;
+  }
 
   const extra = new Set();
 

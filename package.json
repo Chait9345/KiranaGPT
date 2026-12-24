@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test \"tests/unit/*.test.mjs\"",
-    "test:db": "node --test \"tests/db/*.test.mjs\"",
+    "test:db": "node --test --test-timeout=60000 \"tests/db/*.test.mjs\"",
     "build:bench": "node tests/bench/build.mjs",
     "test:e2e": "playwright test",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:db"
