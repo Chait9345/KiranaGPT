@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
-import { readPage } from '../src/lib/catalog.ts';
+import { readPage } from '../../src/lib/catalog.ts';
 
 const id = n => '00000000-0000-0000-0000-' + String(n).padStart(12,'0');
 const owner = id(1000);
@@ -44,9 +44,14 @@ test('customer preselection is scoped to the signed-in owner',async()=>{
   assert.deepEqual(await readPage(scoped,owner,'khatabook','bad',null,'customer'),{ok:false});
 });
 test('barcode lookup preserves leading zeroes and duplicate candidates',async()=>{
-  const scoped=fixture(q=>assert.equal(q.get('barcode'),'eq.00123'),[{id:id(1)},{id:id(2)}]);
+  const scoped=fixture(q=>assert.equal(q.get('barcode'),'in.(00123)'),[{id:id(1)},{id:id(2)}]);
   const page=await readPage(scoped,owner,'inventory','00123',null,'barcode');
   assert.equal(page.rows.length,2);
+});
+test('a UPC-A scan also finds the pack saved as EAN-13, and the other way round',async()=>{
+  const both=want=>fixture(q=>assert.equal(q.get('barcode'),want));
+  await readPage(both('in.(012345678905,0012345678905)'),owner,'inventory','012345678905',null,'barcode');
+  await readPage(both('in.(0012345678905,012345678905)'),owner,'inventory','0012345678905',null,'barcode');
 });
 test('name and code query stays quoted even with commas and quotes',async()=>{
   const term='A,"B';
