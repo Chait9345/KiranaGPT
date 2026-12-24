@@ -34,8 +34,10 @@ export function quickTask(sentence: string): Task | null {
   const period: Period = has(text, "kal|yesterday|कल") ? "yesterday" : has(text, "hafte|hafta|week|7 din|हफ्ते|हफ्ता|सप्ताह") ? "week" : has(text, "mahine|mahina|month|30 din|महीने|महीना") ? "month" : "today";
   if (has(text, "agar|if|अगर")) return null;
   const amounts = [...text.replace(/(\d),(?=\d)/g, "$1").matchAll(/(?:₹|rs\.?|rupees?|rupaye)?\s*(\d+(?:\.\d+)?)\s*(din|days?|दिन)?/gu)].filter((m) => !m[2]).map((m) => ({ n: Number(m[1]), at: m.index }));
-  const buying = has(text, "mangwana|mangwau|mangwaun|mangau|mangaun|manga|mangana|kharidu|kharidun|kharid|kharidna|khareedu|purchase|restock|stock kharidu|buy|order|plan|मंगवाना|मंगाना|मंगाऊं|खरीदूं|खरीदना|खरीद");
-  if (buying && amounts.length === 1 && amounts[0].n >= 50 && !has(text, "bachakar|bacha kar|bachake|reserve|keep|बचाकर|बचा कर")) return { ...noTask, kind: "plan", amount: amounts[0].n };
+  const buying = has(text, "mangwana|mangwau|mangwaun|mangau|mangaun|manga|mangana|kharidu|kharidun|kharid|kharidna|khareedu|purchase|restock|stock kharidu|buy|plan|मंगवाना|मंगाना|मंगाऊं|खरीदूं|खरीदना|खरीद");
+  // "50 kilo" and "for three days" need a closer look.
+  const more = has(text, "supplier|din|days?|दिन|kilo|kg|gram|litre|liter|packet|pcs|piece|darjan|dozen|किलो|ग्राम|लीटर|पैकेट|दर्जन");
+  if (buying && !more && amounts.length === 1 && amounts[0].n >= 50 && !has(text, "bachakar|bacha kar|bachake|reserve|keep|बचाकर|बचा कर")) return { ...noTask, kind: "plan", amount: amounts[0].n };
   if (has(text, "munafa|munafe|profit|kamaya|kamai|मुनाफा|कमाई|कमाया") && !amounts.length && !has(text, "kis|kaunsa|kaunse|which|product|किस|कौनसा|कौन सा")) return { ...noTask, kind: "profit", period };
   if (has(text, "phansa|phasa|phansi|atka|blocked|फंसा|अटका")) return { ...noTask, kind: "money" };
   if (has(text, "expire|expiry|expired|expiring|एक्सपायर|एक्सपायरी")) return { ...noTask, kind: "expiry" };
@@ -47,15 +49,15 @@ export function quickTask(sentence: string): Task | null {
 export function looksLikeTask(sentence: string): boolean {
   const text = low(sentence);
   if (has(text, [
-    "mangwana|manga|mangau|kharid|kharidu|plan|budget|buy|order|restock", "kitne din|chalega|chalegi|chalenge|khatam|run out|chahiye|need|forecast",
-    "agar|if|margin|bhav|daam|price|rate", "मंगवाना|मंगाना|खरीद|प्लान|बजट|कितने दिन|चलेगा|चलेगी|खत्म|चाहिए|अगर|मार्जिन|भाव|दाम",
+    "mangwana|manga|mangau|mangana|kharid|kharidu|kharidna|kharidun|plan|budget|buy|order|restock", "kitne din|chalega|chalegi|chalenge|khatam|kab tak|run out|how many days|how long|chahiye|need|forecast",
+    "agar|if|margin|bhav|daam|price|rate", "मंगवाना|मंगाना|मंगवाऊं|मंगाऊं|खरीद|खरीदूं|खरीदना|प्लान|बजट|कितने दिन|कब तक|चलेगा|चलेगी|खत्म|चाहिए|अगर|मार्जिन|भाव|दाम",
   ].join("|"))) return true;
   // "How much did I sell?" asks about the past. "Sell two soaps" is something to do.
   if (has(text, "what|how|who|which|when|why|kya|kitna|kitne|kitni|kaun|kaunsa|kaunse|kis|kiska|kisne|kisko|kab|kyun|क्या|कितना|कितने|कितनी|कौन|किस|किसका|किसने|किसको|कब|क्यों")) return false;
   return has(text, [
-    "becho|bech|bechu|bechun|bill|de do|dedo|de diya|dena|likh|likho|likhna|udhaar mein|udhar mein|udhaar me|udhar me|jama|wapas|chuka|chukaya|diye|diya|sell|sold|add|jodo|jod|daalo|dalo|put|give|paid|received|got",
+    "becho|bech|bechu|bechun|bill|de do|dedo|de diya|dena|likh|likho|likhna|udhaar|udhar|credit|khate|khaate|jama|wapas|chuka|chukaya|diye|diya|sell|sold|add|jodo|jod|daalo|dalo|put|give|paid|received|got",
     "hata do|hatao|nahi|nahin|kar do|remove|instead|change|not|delete|cancel|send|bhejo|bhej",
-    "बेचो|बेच|बिल|दे दो|देदो|दिया|देना|लिखो|लिख|उधार में|जमा|वापस|दिए|हटा|नहीं|कर दो|भेजो|भेज|जोडो|जोड|डालो|डाल",
+    "बेचो|बेच|बिल|दे दो|देदो|दिया|देना|लिखो|लिख|उधार|खाते|जमा|वापस|दिए|हटा|नहीं|कर दो|भेजो|भेज|जोडो|जोड|डालो|डाल",
   ].join("|"));
 }
 

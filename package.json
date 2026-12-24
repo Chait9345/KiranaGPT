@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "eval:bills": "node tests/eval/bills.mjs",
     "eval:voice": "node tests/eval/voice.mjs",
+    "eval:tasks": "node tests/eval/tasks.mjs",
     "eval:assistant": "node tests/eval/assistant.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:db"
   },
