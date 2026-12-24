@@ -3,14 +3,14 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { translate, type Locale } from "@/lib/i18n/dictionary";
+import { translate, type Locale, type Translate } from "@/lib/i18n/dictionary";
 
 const LOCALE_COOKIE = "locale";
 
 type LocaleContextValue = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  t: (key: string) => string;
+  t: Translate;
 };
 
 const LocaleContext = React.createContext<LocaleContextValue | null>(null);
@@ -36,7 +36,7 @@ export function LocaleProvider({
     [router],
   );
 
-  const t = React.useCallback((key: string) => translate(locale, key), [locale]);
+  const t = React.useCallback<Translate>((key, values) => translate(locale, key, values), [locale]);
 
   const value = React.useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t]);
 

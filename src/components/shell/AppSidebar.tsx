@@ -9,8 +9,9 @@ import { BarChart3, BookOpen, Boxes, LayoutDashboard, LogOut, Menu, MessageCircl
 import { cn } from "@/lib/utils";
 import { signOut } from "@/lib/actions/auth";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import type { TranslationKey } from "@/lib/i18n/dictionary";
 
-const nav = [
+const nav: Array<{ href: string; key: TranslationKey; icon: typeof Menu }> = [
   { href: "/dashboard", key: "nav.dashboard", icon: LayoutDashboard },
   { href: "/pos", key: "nav.quickSell", icon: Receipt },
   { href: "/inventory", key: "nav.stockManager", icon: Boxes },
@@ -23,13 +24,11 @@ export function AppSidebar({
   className,
   defaultOpen = false,
   forceOpen,
-  variant = "default",
   onNavigate,
 }: {
   className?: string;
   defaultOpen?: boolean;
   forceOpen?: boolean;
-  variant?: "default" | "mobile";
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
@@ -37,9 +36,6 @@ export function AppSidebar({
   const [open, setOpen] = React.useState(defaultOpen);
   const isOpen = forceOpen ?? open;
 
-  // variant is kept for callers (MobileSidebar renders this inside a
-  // drawer) but the app is single-theme (light) now, so both variants
-  // share the same colors.
   const asideBase = "h-full bg-card";
 
   const headerBase = "border-b border-border";
@@ -102,6 +98,8 @@ export function AppSidebar({
               key={item.href}
               href={item.href}
               onClick={() => onNavigate?.()}
+              aria-label={t(item.key)}
+              aria-current={active ? "page" : undefined}
               className={cn(
                 "flex items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
                 isOpen && "justify-start",
@@ -118,6 +116,7 @@ export function AppSidebar({
         <form action={signOut} className="mt-2">
           <button
             type="submit"
+            aria-label={t("nav.signOut")}
             className={cn(
               "flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
               isOpen && "justify-start",

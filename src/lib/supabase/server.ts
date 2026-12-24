@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 
 import { createServerClient } from "@supabase/ssr";
-import type { CookieOptionsWithName } from "@supabase/ssr";
 
 import { getSupabaseEnv } from "@/lib/supabase/env";
 
@@ -14,16 +13,11 @@ export async function createSupabaseServerClient() {
       getAll() {
         return cookieStore.getAll();
       },
-      setAll(cookiesToSet: CookieOptionsWithName[]) {
+      setAll(cookiesToSet) {
         try {
-          cookiesToSet.forEach((cookie) => {
-            const { name, value, ...options } = cookie as any;
-            if (typeof name === 'string' && typeof value === 'string') {
-              cookieStore.set(name, value, options);
-            }
-          });
+          cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options));
         } catch {
-          // ignore
+          // Server Components may not write cookies. Server Actions can.
         }
       },
     },

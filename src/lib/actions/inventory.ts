@@ -2,79 +2,49 @@
 
 import { revalidatePath } from "next/cache";
 
+import { parseItemForm, type FormError } from "@/lib/forms";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export async function quickAddInventoryItem(
-  _prevState: { ok: boolean; error?: string },
-  formData: FormData,
-): Promise<{ ok: boolean; error?: string }> {
-  const item_name = String(formData.get("item_name") ?? "").trim();
-  const stock_level = Number(formData.get("stock_level") ?? 0) || 0;
-  const unit_type = String(formData.get("unit_type") ?? "").trim();
-  const price_per_unit = Number(formData.get("price_per_unit") ?? 0) || 0;
-  const barcode = String(formData.get("barcode") ?? "").trim() || null;
+export type ItemState = { ok: boolean; error?: FormError | "signin" | "notSaved" };
 
-  if (!item_name) {
-    return { ok: false, error: "Item name is required" };
-  }
+function refreshStockScreens() {
+  for (const path of ["/dashboard", "/pos", "/inventory", "/insights"]) revalidatePath(path);
+}
+
+export async function quickAddInventoryItem(_previous: ItemState, formData: FormData): Promise<ItemState> {
+  const item = parseItemForm(formData);
+  if (!item.ok) return item;
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) {
-    return { ok: false, error: "Unauthenticated" };
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "signin" };
+
+  const { error } = await supabase.from("inventory").insert({ owner_id: user.id, ...item.value });
+  if (error) {
+    console.error("Item not added", error.code);
+    return { ok: false, error: "notSaved" };
   }
-
-  const { error: insertError } = await supabase.from("inventory").insert({
-    owner_id: data.user.id,
-    item_name,
-    stock_level,
-    unit_type,
-    price_per_unit,
-    barcode,
-  });
-
-  if (insertError) {
-    return { ok: false, error: insertError.message };
-  }
-
-  revalidatePath("/inventory");
+  refreshStockScreens();
   return { ok: true };
 }
 
-export type UpdateInventoryState = { ok: boolean; error?: string };
-
-export async function updateInventoryItem(
-  _prevState: UpdateInventoryState,
-  formData: FormData,
-): Promise<UpdateInventoryState> {
+export async function updateInventoryItem(_previous: ItemState, formData: FormData): Promise<ItemState> {
   const id = String(formData.get("id") ?? "").trim();
-  const item_name = String(formData.get("item_name") ?? "").trim();
-  const stock_level = Number(formData.get("stock_level") ?? 0) || 0;
-  const unit_type = String(formData.get("unit_type") ?? "").trim();
-  const price_per_unit = Number(formData.get("price_per_unit") ?? 0) || 0;
-  const barcode = String(formData.get("barcode") ?? "").trim() || null;
-
-  if (!id) return { ok: false, error: "Missing item id" };
-  if (!item_name) return { ok: false, error: "Item name is required" };
+  const item = parseItemForm(formData);
+  if (!item.ok) return item;
 
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) {
-    return { ok: false, error: "Unauthenticated" };
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "signin" };
+
+  const { data: updated, error } = await supabase.from("inventory")
+    .update({ ...item.value, last_updated: new Date().toISOString() })
+    .eq("id", id).eq("owner_id", user.id).select("id").maybeSingle();
+  if (error || !updated) {
+    console.error("Item not updated", error?.code);
+    return { ok: false, error: "notSaved" };
   }
-
-  const { error: updateError } = await supabase
-    .from("inventory")
-    .update({ item_name, stock_level, unit_type, price_per_unit, barcode })
-    .eq("id", id)
-    .eq("owner_id", data.user.id);
-
-  if (updateError) {
-    return { ok: false, error: updateError.message };
-  }
-
-  revalidatePath("/inventory");
-  revalidatePath("/dashboard");
+  refreshStockScreens();
   return { ok: true };
 }
 

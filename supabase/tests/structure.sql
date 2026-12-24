@@ -1,0 +1,26 @@
+-- One JSON picture of the public schema: no rows, only structure. Run it on the
+-- live project and on a database built from the migrations, then compare. Any
+-- difference means someone changed the database without changing the repo.
+select jsonb_pretty(jsonb_build_object(
+  'columns', (select jsonb_object_agg(t, cols) from (
+      select table_name t, jsonb_agg(column_name || ' ' || udt_name
+        || case when is_nullable = 'NO' then ' not null' else '' end
+        || coalesce(' default ' || column_default, '') order by column_name) cols
+      from information_schema.columns where table_schema = 'public' group by table_name) c),
+  'constraints', (select jsonb_agg(conrelid::regclass::text || ' ' || conname || ' ' || pg_get_constraintdef(oid)
+      order by conrelid::regclass::text, conname)
+      from pg_constraint where connamespace = 'public'::regnamespace and contype <> 'n'),
+  'indexes', (select jsonb_agg(indexdef order by indexname) from pg_indexes where schemaname = 'public'),
+  'triggers', (select jsonb_agg(pg_get_triggerdef(t.oid) order by tgname) from pg_trigger t
+      join pg_class c on c.oid = t.tgrelid where not tgisinternal and c.relnamespace = 'public'::regnamespace),
+  'rls', (select jsonb_agg(relname || ' ' || relrowsecurity order by relname) from pg_class
+      where relnamespace = 'public'::regnamespace and relkind = 'r'),
+  'policies', (select jsonb_agg(tablename || ' | ' || policyname || ' | ' || cmd || ' | ' || array_to_string(roles, ',')
+      || ' | using ' || coalesce(qual, '-') || ' | check ' || coalesce(with_check, '-') order by tablename, policyname)
+      from pg_policies where schemaname = 'public'),
+  'functions', (select jsonb_object_agg(proname || '(' || pg_get_function_identity_arguments(oid) || ')',
+      jsonb_build_object('returns', pg_get_function_result(oid), 'security_definer', prosecdef,
+        'config', array_to_string(proconfig, ';'),
+        'body_md5', md5(regexp_replace(prosrc, '\s+', ' ', 'g'))))
+      from pg_proc where pronamespace = 'public'::regnamespace)
+)) as structure;

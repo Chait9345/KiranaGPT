@@ -2,68 +2,47 @@
 
 import { revalidatePath } from "next/cache";
 
+import { parseCustomerEdit, parseNewCustomer, type FormError } from "@/lib/forms";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export async function addKhatabookCustomer(formData: FormData) {
-  const name = String(formData.get("name") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim();
-  const initialDebt = Number(formData.get("initial_debt") ?? 0) || 0;
+export type CustomerState = { ok: boolean; error?: FormError | "signin" | "notSaved" };
 
-  if (!name) {
-    throw new Error("Missing name");
-  }
-
-  const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) {
-    throw new Error("Unauthenticated");
-  }
-
-  const { error } = await supabase.from("khatabook").insert({
-    owner_id: userData.user.id,
-    customer_name: name,
-    phone_number: phone,
-    total_debt: initialDebt,
-  });
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  revalidatePath("/ledger");
+function refreshCustomerScreens() {
+  for (const path of ["/dashboard", "/pos", "/ledger", "/insights"]) revalidatePath(path);
 }
 
-export type UpdateCustomerState = { ok: boolean; error?: string };
-
-export async function updateKhatabookCustomer(
-  _prevState: UpdateCustomerState,
-  formData: FormData,
-): Promise<UpdateCustomerState> {
-  const id = String(formData.get("id") ?? "").trim();
-  const name = String(formData.get("name") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim();
-  const creditLimit = Number(formData.get("credit_limit") ?? 2000) || 2000;
-
-  if (!id) return { ok: false, error: "Missing customer id" };
-  if (!name) return { ok: false, error: "Name is required" };
+export async function addKhatabookCustomer(_previous: CustomerState, formData: FormData): Promise<CustomerState> {
+  const customer = parseNewCustomer(formData);
+  if (!customer.ok) return customer;
 
   const supabase = await createSupabaseServerClient();
-  const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError || !userData.user) {
-    return { ok: false, error: "Unauthenticated" };
-  }
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "signin" };
 
-  const { error } = await supabase
-    .from("khatabook")
-    .update({ customer_name: name, phone_number: phone, credit_limit: creditLimit })
-    .eq("id", id)
-    .eq("owner_id", userData.user.id);
-
+  const { error } = await supabase.from("khatabook").insert({ owner_id: user.id, ...customer.value });
   if (error) {
-    return { ok: false, error: error.message };
+    console.error("Customer not added", error.code);
+    return { ok: false, error: "notSaved" };
   }
+  refreshCustomerScreens();
+  return { ok: true };
+}
 
-  revalidatePath("/ledger");
-  revalidatePath("/dashboard");
+export async function updateKhatabookCustomer(_previous: CustomerState, formData: FormData): Promise<CustomerState> {
+  const id = String(formData.get("id") ?? "").trim();
+  const customer = parseCustomerEdit(formData);
+  if (!customer.ok) return customer;
+
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "signin" };
+
+  const { data: updated, error } = await supabase.from("khatabook").update(customer.value)
+    .eq("id", id).eq("owner_id", user.id).select("id").maybeSingle();
+  if (error || !updated) {
+    console.error("Customer not updated", error?.code);
+    return { ok: false, error: "notSaved" };
+  }
+  refreshCustomerScreens();
   return { ok: true };
 }

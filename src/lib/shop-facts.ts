@@ -1,0 +1,86 @@
+// The shop's numbers, worked out in one place. Dashboard, Stock, Dimaag and the
+// assistant all use these, so they can never disagree with each other.
+
+import { rupees } from "./money.ts";
+
+export const LOW_STOCK_BELOW = 5;
+export const isLowStock = (stock: number) => stock < LOW_STOCK_BELOW;
+
+export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string };
+export type Customer = { id: string; customer_name: string; total_debt: number; credit_limit: number; last_transaction_at: string | null };
+export type BillLine = { item_name: string; quantity: number; amount: number };
+export type Bill = {
+  id: string; created_at: string; payment_status: string; total_amount: number; customer_id: string | null; items: BillLine[];
+};
+
+const num = (value: unknown) => {
+  const n = Number(value ?? 0);
+  return Number.isFinite(n) ? n : 0;
+};
+const paise = (value: number) => Math.round(value * 100);
+
+export function toStockItem(row: Record<string, unknown>): StockItem {
+  return {
+    id: String(row.id), item_name: String(row.item_name ?? ""), unit_type: String(row.unit_type ?? ""),
+    stock_level: num(row.stock_level), price_per_unit: num(row.price_per_unit),
+  };
+}
+
+export function toCustomer(row: Record<string, unknown>): Customer {
+  return {
+    id: String(row.id), customer_name: String(row.customer_name ?? ""), total_debt: num(row.total_debt),
+    credit_limit: num(row.credit_limit ?? 2000), last_transaction_at: row.last_transaction_at ? String(row.last_transaction_at) : null,
+  };
+}
+
+export function toBill(row: Record<string, unknown>): Bill {
+  const lines = Array.isArray(row.items) ? (row.items as Array<Record<string, unknown>>) : [];
+  return {
+    id: String(row.id), created_at: String(row.created_at ?? ""), payment_status: String(row.payment_status ?? ""),
+    total_amount: num(row.total_amount), customer_id: row.customer_id ? String(row.customer_id) : null,
+    items: lines.map((l) => ({ item_name: String(l?.item_name ?? ""), quantity: num(l?.quantity), amount: num(l?.amount) })),
+  };
+}
+
+export function stockFacts(items: StockItem[]) {
+  return {
+    products: items.length,
+    value: items.reduce((sum, i) => sum + paise(i.stock_level * i.price_per_unit), 0) / 100,
+    low: items.filter((i) => isLowStock(i.stock_level))
+      .sort((a, b) => a.stock_level - b.stock_level || a.item_name.localeCompare(b.item_name)),
+  };
+}
+
+export function creditFacts(customers: Customer[]) {
+  const debtors = customers.filter((c) => c.total_debt > 0).sort((a, b) => b.total_debt - a.total_debt);
+  return { outstanding: customers.reduce((sum, c) => sum + paise(c.total_debt), 0) / 100, debtors };
+}
+
+export type SalesTotals = { bills: number; total: number; cash: number; udhaar: number };
+
+/** Totals for bills from `from` (included) up to `to` (not included). */
+export function salesBetween(bills: Bill[], from: Date, to?: Date): SalesTotals {
+  const inRange = bills.filter((b) => {
+    const time = new Date(b.created_at).getTime();
+    return time >= from.getTime() && (!to || time < to.getTime());
+  });
+  const add = (list: Bill[]) => list.reduce((sum, b) => sum + paise(b.total_amount), 0) / 100;
+  return {
+    bills: inRange.length,
+    total: add(inRange),
+    cash: add(inRange.filter((b) => b.payment_status === "paid")),
+    udhaar: add(inRange.filter((b) => b.payment_status === "pending")),
+  };
+}
+
+/** Money for the AI is written out, so it copies "₹62.50" instead of retyping 62.5. */
+export const salesInWords = (s: SalesTotals) => ({ bills: s.bills, total: rupees(s.total), cash: rupees(s.cash), udhaar: rupees(s.udhaar) });
+
+/** Owes a lot and has had no udhaar activity for a while: worth a polite reminder. */
+export function overdue(customers: Customer[], now: Date, minimum = 1000, quietDays = 7): Customer[] {
+  const cutoff = now.getTime() - quietDays * 24 * 60 * 60 * 1000;
+  return creditFacts(customers).debtors.filter((c) => {
+    const last = c.last_transaction_at ? new Date(c.last_transaction_at).getTime() : 0;
+    return c.total_debt > minimum && last < cutoff;
+  });
+}

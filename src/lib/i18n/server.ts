@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 
-import { isLocale, translate, type Locale } from "@/lib/i18n/dictionary";
+import { isLocale, translate, type Locale, type Translate } from "@/lib/i18n/dictionary";
 
 export const LOCALE_COOKIE = "locale";
 
@@ -11,7 +11,8 @@ export async function getLocale(): Promise<Locale> {
   return isLocale(raw) ? raw : "en";
 }
 
-export async function serverT(key: string): Promise<string> {
+/** Text lookup in the shopkeeper's language for Server Components. */
+export async function getTranslate(): Promise<Translate> {
   const locale = await getLocale();
-  return translate(locale, key);
+  return (key, values) => translate(locale, key, values);
 }

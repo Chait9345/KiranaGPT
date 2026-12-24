@@ -7,10 +7,11 @@ import { BookOpenText, LayoutDashboard, MessageCircle, Package, TrendingUp } fro
 
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import type { TranslationKey } from "@/lib/i18n/dictionary";
 
 type MobileNavItem = {
   href: string;
-  key: string;
+  key: TranslationKey;
   icon: typeof LayoutDashboard;
   primary?: boolean;
 };

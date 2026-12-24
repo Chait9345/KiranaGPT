@@ -1,0 +1,50 @@
+# Change log
+
+What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 2026 is the starting point (commit `b7cf53f`, 23 August 2026).
+
+## 24 December 2026
+
+**Phase 1, first part**
+- Quick Sell loads stock and customers again, with search across the whole shop.
+- Customer editing works. Trust scores no longer change when the ledger is opened.
+
+**Checkout**
+- The database function now matches the real bills table. Tested with two phones buying the last piece, a price changed mid-sale, a failing second item, the credit limit, and one shop trying to use another's stock.
+- A saved sale says so, with the total and the new udhaar balance. Before, the screen only went empty.
+- The bill is sent as a WhatsApp message. PDF upload was removed: it never worked, and the storage folder was public.
+
+**Numbers you can trust**
+- Dimaag and the assistant now see sales. They were asking for columns that do not exist and hid the error, so sales always looked like zero.
+- Low stock, sales and udhaar are worked out in one place and shared by every screen.
+- "Today" starts at midnight in India instead of 5:30 am.
+- When data cannot load, screens say so instead of showing ₹0.
+
+**Mistakes no longer cost data**
+- An empty stock box used to save 0 and wipe the item's stock. It is now refused, as are negative numbers.
+- Forms keep what was typed when saving fails.
+- A short loss of internet used to reload the page and empty the cart. The cart now stays.
+
+**AI**
+- Moved off two models that Groq shut down in August and September 2026.
+- Bill reading accepts uploaded photos, every field can be edited, and unclear numbers stay empty.
+- AI calls need a login and are limited per shop. Phone numbers and account ids are no longer sent.
+- Answers follow how the question was typed (English, हिंदी or Hinglish), and amounts are copied exactly.
+
+**Scanner**
+- Closing it no longer crashes the app. Camera problems are explained and a code can always be typed.
+- Works inside Quick Add. Only real retail barcodes are accepted, and leading zeros are kept.
+
+**Phone screens**
+- The bottom menu no longer covers the end of the page or the assistant's question box.
+
+**Staying online**
+- The free database is paused after a week of little use, and then nothing in the app works. It had happened: the app could not find its database until 3:46 pm today. A small check now runs four times a day to keep it awake.
+
+**Speed**
+- The app's server now runs in Mumbai, next to the database. It was in Washington, so every tap crossed the world several times.
+
+**Safety and quality**
+- WhatsApp reminders add India's country code. Ten-digit numbers were being read as foreign numbers.
+- Next.js updated to 16.5.3 to close known critical security holes.
+- The offline helper crashed on every start and would have stored private pages. It now works and stores only app files.
+- Lint works again. Added 18 unit, 21 database and 34 browser tests that run on every pull request.

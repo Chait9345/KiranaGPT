@@ -8,6 +8,8 @@
  * plain surfaces, solid borders, and dark text on light backgrounds.
  */
 :root {
+  /* Room the bottom menu takes on phones. Screens keep this much space clear. */
+  --menu-height: calc(6.75rem + env(safe-area-inset-bottom));
   --background: #f5f7f8;
   --foreground: #0f172a;
   --card: #ffffff;
@@ -17,6 +19,12 @@
   --border: #dde2e6;
   --primary: #0f766e;
   --primary-foreground: #ffffff;
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --menu-height: 0px;
+  }
 }
 
 @theme inline {

@@ -1,24 +1,24 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { stockFields } from "@/lib/catalog";
+import { Card, CardContent } from "@/components/ui/card";
 import { MagicScanner } from "@/components/features/MagicScanner";
 import { InventoryClient } from "@/components/features/InventoryClient";
 import { InventoryQuickAdd } from "@/components/features/InventoryQuickAdd";
 import Link from "next/link";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getLocale } from "@/lib/i18n/server";
-import { translate } from "@/lib/i18n/dictionary";
+import { getTranslate } from "@/lib/i18n/server";
 
 export default async function InventoryPage() {
   const supabase = await createSupabaseServerClient();
-  const locale = await getLocale();
-  const t = (key: string) => translate(locale, key);
+  const t = await getTranslate();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { data } = user
-    ? await supabase.from("inventory").select("*").eq("owner_id", user.id)
-    : await supabase.from("inventory").select("*").limit(0);
+  if (!user) throw new Error("Sign in to load inventory");
+  const { data, error } = await supabase.from("inventory")
+    .select(`${stockFields},expiry_date` as const).eq("owner_id", user.id);
+  if (error) throw new Error("Could not load inventory");
   const rows = (data ?? []) as Array<Record<string, unknown>>;
 
   return (

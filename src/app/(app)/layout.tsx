@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </div>
         <div className="min-w-0 flex-1">
           <TopBar title="KiranaGPT" />
-          <main className="px-4 py-5 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-5">
+          <main className="px-4 pt-5 pb-[calc(var(--menu-height)+1.25rem)]">
             <div className="mx-auto max-w-6xl">{children}</div>
           </main>
         </div>

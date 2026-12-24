@@ -5,169 +5,105 @@ import { Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
-import { parseVoiceIntent } from "@/lib/actions/voice-intent";
+import { parseVoiceIntent, type VoiceIntent } from "@/lib/actions/voice-intent";
 import { checkStockByName } from "@/lib/actions/inventory";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { speechLang } from "@/lib/i18n/dictionary";
+import { speechLang, type TranslationKey } from "@/lib/i18n/dictionary";
 
-declare global {
-  interface Window {
-    webkitSpeechRecognition?: any;
-    SpeechRecognition?: any;
-  }
+// The Web Speech API is not in TypeScript's DOM types yet. Only what we use.
+type Recognizer = {
+  continuous: boolean; interimResults: boolean; lang: string;
+  onstart: (() => void) | null; onend: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  start(): void; stop(): void;
+};
+type RecognizerClass = new () => Recognizer;
+
+function speechRecognition(): RecognizerClass | null {
+  const w = window as unknown as { SpeechRecognition?: RecognizerClass; webkitSpeechRecognition?: RecognizerClass };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-type ToastState = { message: string } | null;
-
-function getSpeechRecognitionCtor(): any {
-  return window.SpeechRecognition ?? window.webkitSpeechRecognition ?? null;
-}
-
-type VoiceIntent = {
-  action?: "add_stock" | "sell" | "check_stock" | "open_inventory" | "open_ledger" | "unknown";
-  item?: string | null;
-  quantity?: number | null;
-  unit?: string | null;
+const MIC_ERRORS: Record<string, TranslationKey> = {
+  "not-allowed": "voice.denied",
+  "no-speech": "voice.noSpeech",
+  "audio-capture": "voice.noMic",
+  network: "voice.network",
 };
 
 export function VoiceCommandButton() {
   const router = useRouter();
-  const { locale } = useLocale();
-  const recRef = React.useRef<any>(null);
-  const [listening, setListening] = React.useState(false);
-  const [toast, setToast] = React.useState<ToastState>(null);
-
+  const { locale, t } = useLocale();
+  const recognizer = React.useRef<Recognizer | null>(null);
   const hideTimer = React.useRef<number | null>(null);
+  const [listening, setListening] = React.useState(false);
+  const [toast, setToast] = React.useState("");
 
-  React.useEffect(() => {
-    return () => {
-      if (hideTimer.current) window.clearTimeout(hideTimer.current);
-      if (recRef.current) {
-        try {
-          recRef.current.stop?.();
-        } catch {
-          // ignore
-        }
-      }
-    };
+  React.useEffect(() => () => {
+    if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    recognizer.current?.stop();
   }, []);
 
-  function showToast(message: string) {
-    setToast({ message });
+  function show(message: string) {
+    setToast(message);
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    // Scale reading time with message length instead of a fixed 2.2s,
-    // so longer results (e.g. stock-check replies) don't vanish before
-    // they can be read. ~55ms/char, clamped to a sane range.
-    const duration = Math.min(6000, Math.max(1800, message.length * 55));
-    hideTimer.current = window.setTimeout(() => setToast(null), duration);
+    // Longer messages stay longer, so they can be read.
+    hideTimer.current = window.setTimeout(() => setToast(""), Math.min(8000, Math.max(2500, message.length * 65)));
   }
 
-  async function start() {
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor) {
-      showToast("Voice not supported on this device/browser");
-      return;
-    }
+  function start() {
+    const Recognition = speechRecognition();
+    if (!Recognition) return show(t("voice.unsupported"));
 
-    const rec = new Ctor();
-    recRef.current = rec;
-
+    const rec = new Recognition();
+    recognizer.current = rec;
     rec.continuous = false;
     rec.interimResults = false;
     rec.lang = speechLang[locale];
-
     rec.onstart = () => setListening(true);
     rec.onend = () => setListening(false);
-    rec.onerror = (event: any) => {
+    rec.onerror = (event) => {
       setListening(false);
-      const code = String(event?.error ?? "unknown");
-      const messages: Record<string, string> = {
-        "not-allowed": "Mic permission denied - allow microphone access for this site.",
-        "no-speech": "Didn't hear anything - hold the button and speak.",
-        "audio-capture": "No microphone found on this device.",
-        network: "Speech recognition needs an internet connection.",
-        aborted: "Voice input cancelled.",
-      };
-      showToast(messages[code] ?? `Voice input error: ${code}`);
+      if (event.error !== "aborted") show(t(MIC_ERRORS[event.error ?? ""] ?? "voice.failed"));
     };
-
-    rec.onresult = async (event: any) => {
-      const t = String(event?.results?.[0]?.[0]?.transcript ?? "").trim();
-      if (!t) return;
-
-      showToast(t);
-
-      const res = await parseVoiceIntent(t);
-      if (!res.ok) {
-        showToast(`Couldn't understand: ${res.error}`);
-        return;
-      }
-
-      await act(res.intent as VoiceIntent);
+    rec.onresult = async (event) => {
+      const heard = String(event.results?.[0]?.[0]?.transcript ?? "").trim();
+      if (!heard) return;
+      show(heard); // always show what was heard before acting on it
+      const result = await parseVoiceIntent(heard).catch(() => ({ ok: false as const, error: "aiFailed" as const }));
+      if (result.ok) await act(result.intent);
+      else show(t(`error.${result.error}`));
     };
-
     try {
       rec.start();
     } catch {
-      // ignore
+      show(t("voice.failed"));
     }
   }
 
-  function stop() {
-    try {
-      recRef.current?.stop?.();
-    } catch {
-      // ignore
-    }
-  }
-
+  // Voice only opens or fills in screens. It never sells or saves by itself.
   async function act(intent: VoiceIntent) {
-    const action = intent?.action ?? "unknown";
-    const item = String(intent?.item ?? "").trim();
-
-    switch (action) {
-      case "open_inventory": {
-        router.push("/inventory");
-        return;
-      }
-      case "open_ledger": {
-        router.push("/ledger");
-        return;
-      }
+    switch (intent.action) {
+      case "open_inventory": return router.push("/inventory");
+      case "open_ledger": return router.push("/ledger");
       case "add_stock": {
-        const qty = intent?.quantity != null ? String(intent.quantity) : "";
-        const unit = intent?.unit ? String(intent.unit) : "";
-        const params = new URLSearchParams();
-        if (item) params.set("prefillItem", item);
-        if (qty) params.set("prefillQty", qty);
-        if (unit) params.set("prefillUnit", unit);
-        router.push(`/inventory?${params.toString()}`);
-        return;
+        const params = new URLSearchParams({ addItem: "1" });
+        if (intent.item) params.set("prefillItem", intent.item);
+        if (intent.quantity != null) params.set("prefillQty", String(intent.quantity));
+        if (intent.unit) params.set("prefillUnit", intent.unit);
+        return router.push(`/inventory?${params}`);
       }
-      case "sell": {
-        const params = new URLSearchParams();
-        if (item) params.set("item", item);
-        router.push(`/pos?${params.toString()}`);
-        return;
-      }
+      case "sell": return router.push(intent.item ? `/pos?${new URLSearchParams({ item: intent.item })}` : "/pos");
       case "check_stock": {
-        if (!item) {
-          showToast("Which item? Try again.");
-          return;
-        }
-        const res = await checkStockByName(item);
-        if (!res.ok) {
-          showToast(res.error);
-        } else if (!res.found) {
-          showToast(`No item matching "${item}" in stock.`);
-        } else {
-          showToast(`${res.item_name}: ${res.stock_level} ${res.unit_type || ""} in stock`.trim());
-        }
-        return;
+        if (!intent.item) return show(t("voice.whichItem"));
+        const result = await checkStockByName(intent.item).catch(() => ({ ok: false as const }));
+        if (!result.ok) return show(t("voice.failed"));
+        return show(result.found
+          ? t("voice.found", { name: result.item_name, n: result.stock_level, unit: result.unit_type })
+          : t("voice.notFound", { name: intent.item }));
       }
-      default: {
-        showToast("Didn't catch that. Try: \"add 5kg sugar\", \"sell rice\", \"check stock of oil\".");
-      }
+      default: return show(t("voice.unclear"));
     }
   }
 
@@ -181,26 +117,26 @@ export function VoiceCommandButton() {
         }}
         onPointerUp={(e) => {
           e.preventDefault();
-          stop();
+          recognizer.current?.stop();
         }}
         onPointerCancel={(e) => {
           e.preventDefault();
-          stop();
+          recognizer.current?.stop();
         }}
         className={cn(
           "inline-flex h-9 w-9 items-center justify-center rounded-xl",
           "border border-border bg-card/40 text-foreground",
           listening && "border-primary/50 bg-primary/10",
         )}
-        aria-label="Hold to speak"
+        aria-label={t("voice.hold")}
       >
         <Mic className={cn("h-4 w-4", listening && "text-primary")} />
       </button>
 
       {toast ? (
         <div className="pointer-events-none fixed left-1/2 top-[calc(3.75rem+env(safe-area-inset-top))] z-[60] w-[min(92vw,36rem)] -translate-x-1/2">
-          <div className="rounded-2xl border border-slate-800 bg-slate-950/90 px-4 py-3 text-sm text-white shadow-2xl backdrop-blur">
-            {toast.message}
+          <div role="status" className="rounded-2xl border border-slate-800 bg-slate-950/90 px-4 py-3 text-sm text-white shadow-2xl backdrop-blur">
+            {toast}
           </div>
         </div>
       ) : null}

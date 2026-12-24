@@ -1,127 +1,53 @@
-import { DashboardEliteGrid } from "@/components/features/DashboardEliteGrid";
+import { redirect } from "next/navigation";
+
+import { DashboardEliteGrid, type ActivityItem } from "@/components/features/DashboardEliteGrid";
+import { getTranslate } from "@/lib/i18n/server";
+import { rupees } from "@/lib/money";
+import { readCustomers, readStock } from "@/lib/shop-data";
+import { creditFacts, stockFacts } from "@/lib/shop-facts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { formatIst } from "@/lib/time";
 
 export default async function DashboardPage() {
   const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const t = await getTranslate();
+  const [items, customers, recentItems, recentCustomers] = await Promise.all([
+    readStock(supabase, user.id),
+    readCustomers(supabase, user.id),
+    supabase.from("inventory").select("id,item_name,stock_level,price_per_unit,last_updated").eq("owner_id", user.id)
+      .order("last_updated", { ascending: false, nullsFirst: false }).limit(5),
+    supabase.from("khatabook").select("id,customer_name,total_debt,last_transaction_at").eq("owner_id", user.id)
+      .order("last_transaction_at", { ascending: false, nullsFirst: false }).limit(5),
+  ]);
 
-  const { data: itemsData } = user
-    ? await supabase.from("inventory").select("*").eq("owner_id", user.id)
-    : await supabase.from("inventory").select("*").limit(0);
-  const items = (itemsData ?? []) as Array<Record<string, unknown>>;
+  // null means "could not load". The grid says so instead of showing zero.
+  const stock = items && stockFacts(items);
+  const credit = customers && creditFacts(customers);
 
-  const { data: khatabookRowsData } = user
-    ? await supabase.from("khatabook").select("*").eq("owner_id", user.id)
-    : await supabase.from("khatabook").select("*").limit(0);
-
-  const totalStockValue = items.reduce((sum, it) => {
-    const stock = Number((it as { stock_level?: unknown }).stock_level ?? 0) || 0;
-    const price = Number((it as { price_per_unit?: unknown }).price_per_unit ?? 0) || 0;
-    return sum + stock * price;
-  }, 0);
-
-  const totalCredit = (khatabookRowsData ?? []).reduce((sum: number, row: Record<string, unknown>) => {
-    const value = typeof row?.total_debt === "number" ? (row.total_debt as number) : Number(row?.total_debt ?? 0);
-    return sum + (Number.isFinite(value) ? value : 0);
-  }, 0);
-
-  const lowStockCount = items.filter((it) => (Number((it as { stock_level?: unknown }).stock_level ?? 0) || 0) < 5).length;
-  const activeDebtorsCount = (khatabookRowsData ?? []).filter((r: Record<string, unknown>) => (Number(r.total_debt ?? 0) || 0) > 0).length;
-
-  const topDebtors = (khatabookRowsData ?? [])
-    .map((r: Record<string, unknown>) => ({
-      id: String((r as { id?: unknown }).id ?? ""),
-      name: String((r as { customer_name?: unknown }).customer_name ?? ""),
-      debt: Number((r as { total_debt?: unknown }).total_debt ?? 0) || 0,
-    }))
-    .filter((r) => r.debt > 0)
-    .sort((a, b) => b.debt - a.debt)
-    .slice(0, 5);
-
-  function toMs(value: unknown) {
-    const d = value ? new Date(String(value)) : null;
-    const ms = d ? d.getTime() : NaN;
-    return Number.isFinite(ms) ? ms : 0;
-  }
-
-  function formatTimeMs(ms: number) {
-    if (!ms) return "";
-    const d = new Date(ms);
-    return d.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-  }
-
-  const activityInventory = items
-    .map((it) => it as Record<string, unknown>)
-    .slice()
-    .sort((a, b) => {
-      const aDate = new Date(String(a.created_at ?? "")).getTime();
-      const bDate = new Date(String(b.created_at ?? "")).getTime();
-      if (Number.isFinite(aDate) && Number.isFinite(bDate) && aDate !== bDate) return bDate - aDate;
-      const aId = String(a.id ?? "");
-      const bId = String(b.id ?? "");
-      return bId.localeCompare(aId);
-    })
-    .slice(0, 5)
-    .map((it) => {
-      const ts = toMs(it.created_at ?? it.updated_at);
-      return {
-        id: `inv-${String(it.id ?? "")}`,
-        type: "inventory" as const,
-        title: String(it.item_name ?? "New item"),
-        subtitle: `Qty: ${Number(it.stock_level ?? 0) || 0}`,
-        amountText: `₹ ${Number(it.price_per_unit ?? 0) || 0}`,
-        timestampText: formatTimeMs(ts),
-        timestampMs: ts,
-      };
-    });
-
-  const activityCustomers = (khatabookRowsData ?? [])
-    .map((c) => c as Record<string, unknown>)
-    .slice()
-    .sort((a, b) => {
-      const aDate = new Date(String(a.created_at ?? "")).getTime();
-      const bDate = new Date(String(b.created_at ?? "")).getTime();
-      if (Number.isFinite(aDate) && Number.isFinite(bDate) && aDate !== bDate) return bDate - aDate;
-      const aId = String(a.id ?? "");
-      const bId = String(b.id ?? "");
-      return bId.localeCompare(aId);
-    })
-    .slice(0, 5)
-    .map((c) => {
-      const ts = toMs(c.created_at ?? c.updated_at);
-      return {
-        id: `cust-${String(c.id ?? "")}`,
-        type: "customer" as const,
-        title: String(c.customer_name ?? "New customer"),
-        subtitle: "Customer added",
-        amountText: `₹ ${Number(c.total_debt ?? 0) || 0}`,
-        timestampText: formatTimeMs(ts),
-        timestampMs: ts,
-      };
-    });
-
-  const activity = [...activityInventory, ...activityCustomers]
-    .sort((a, b) => {
-      const aDate = Number((a as { timestampMs?: unknown }).timestampMs ?? 0) || 0;
-      const bDate = Number((b as { timestampMs?: unknown }).timestampMs ?? 0) || 0;
-      if (aDate !== bDate) return bDate - aDate;
-      return b.id.localeCompare(a.id);
-    })
-    .slice(0, 8);
-
-  const isNewShop = items.length === 0 && (khatabookRowsData ?? []).length === 0;
+  const time = (value: unknown) => (value ? new Date(String(value)).getTime() : 0);
+  const activity: ActivityItem[] = [
+    ...(recentItems.data ?? []).map((row) => ({
+      id: `inv-${row.id}`, type: "inventory" as const, title: String(row.item_name),
+      subtitle: t("dashboard.stockAdded", { n: Number(row.stock_level ?? 0) }), amountText: rupees(row.price_per_unit), at: time(row.last_updated),
+    })),
+    ...(recentCustomers.data ?? []).map((row) => ({
+      id: `cust-${row.id}`, type: "customer" as const, title: String(row.customer_name),
+      subtitle: t("ledger.colTotalDebt"), amountText: rupees(row.total_debt), at: time(row.last_transaction_at),
+    })),
+  ].sort((a, b) => b.at - a.at).slice(0, 8).map(({ at, ...row }) => ({ ...row, timestampText: at ? formatIst(at) : "" }));
 
   return (
     <DashboardEliteGrid
-      isNewShop={isNewShop}
-      totalStockValue={totalStockValue}
-      totalCredit={totalCredit}
-      lowStockCount={lowStockCount}
-      activeDebtorsCount={activeDebtorsCount}
-      topDebtors={topDebtors}
+      isNewShop={items?.length === 0 && customers?.length === 0}
+      stock={stock && { value: stock.value, low: stock.low.length }}
+      credit={credit && {
+        outstanding: credit.outstanding,
+        debtors: credit.debtors.length,
+        top: credit.debtors.slice(0, 5).map((c) => ({ id: c.id, name: c.customer_name, debt: c.total_debt })),
+      }}
       activity={activity}
     />
   );

@@ -6,6 +6,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Camera, Minus, Package, Plus, UserPlus } from "lucide-react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { FormError } from "@/components/ui/field";
+import { rupees } from "@/lib/money";
 
 type TopDebtor = {
   id: string;
@@ -13,62 +15,49 @@ type TopDebtor = {
   debt: number;
 };
 
-type ActivityItem = {
+export type ActivityItem = {
   id: string;
   type: "inventory" | "customer";
   title: string;
   subtitle?: string;
   amountText?: string;
   timestampText?: string;
-  timestampMs?: number;
 };
 
+const container = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.05 } },
+} as const;
+
+const item = {
+  hidden: { opacity: 0, y: 8 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.2, ease: "easeOut" } },
+} as const;
+
+function CardShell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <motion.div variants={item} className={`relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm ${className}`}>
+      {children}
+    </motion.div>
+  );
+}
+
 export function DashboardEliteGrid(props: {
-  isNewShop?: boolean;
-  totalStockValue: number;
-  totalCredit: number;
-  lowStockCount: number;
-  activeDebtorsCount: number;
-  topDebtors: TopDebtor[];
+  isNewShop: boolean;
+  /** null when the read failed. */
+  stock: { value: number; low: number } | null;
+  credit: { outstanding: number; debtors: number; top: TopDebtor[] } | null;
   activity: ActivityItem[];
 }) {
   const { t } = useLocale();
-  const maxDebt = React.useMemo(() => Math.max(1, ...props.topDebtors.map((d) => d.debt)), [props.topDebtors]);
-
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1, delayChildren: 0.08 },
-    },
-  } as const;
-
-  const item = {
-    hidden: { opacity: 0, y: 14 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
-  } as const;
-
-  const CardShell = (p: {
-    children: React.ReactNode;
-    className?: string;
-  }) => (
-    <motion.div
-      variants={item}
-      whileHover={{ scale: 1.01 }}
-      whileTap={{ scale: 0.99 }}
-      className={
-        "relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm " +
-        "transition-shadow hover:shadow-md " +
-        (p.className ?? "")
-      }
-    >
-      {p.children}
-    </motion.div>
-  );
+  const { stock, credit } = props;
+  const maxDebt = Math.max(1, ...(credit?.top ?? []).map((d) => d.debt));
 
   return (
     <div className="grid gap-4">
       <motion.div variants={container} initial="hidden" animate="show" className="grid gap-4">
+        <FormError>{stock ? null : t("dashboard.stockFailed")}</FormError>
+        <FormError>{credit ? null : t("dashboard.customersFailed")}</FormError>
         {props.isNewShop ? (
           <CardShell className="border-primary/30 bg-primary/5">
             <div className="text-sm font-semibold tracking-tight">{t("dashboard.welcomeToKiranaGpt")}</div>
@@ -113,7 +102,7 @@ export function DashboardEliteGrid(props: {
 
           <CardShell className="lg:col-span-5">
             <div className="text-xs text-muted-foreground">{t("dashboard.lowStock")}</div>
-            <div className="mt-2 text-3xl font-semibold tracking-tight">{props.lowStockCount}</div>
+            <div className="mt-2 text-3xl font-semibold tracking-tight">{stock ? stock.low : "–"}</div>
             <div className="mt-3">
               <Link
                 href="/inventory?lowStock=1"
@@ -128,19 +117,19 @@ export function DashboardEliteGrid(props: {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
           <CardShell className="sm:col-span-1 lg:col-span-3">
             <div className="text-xs text-muted-foreground">{t("dashboard.totalStockValue")}</div>
-            <div className="mt-2 text-3xl font-semibold tracking-tight">₹ {props.totalStockValue.toLocaleString("en-IN")}</div>
+            <div className="mt-2 text-3xl font-semibold tracking-tight">{stock ? rupees(stock.value) : "–"}</div>
             <div className="mt-2 text-xs text-muted-foreground">{t("dashboard.inventoryValuation")}</div>
           </CardShell>
 
           <CardShell className="sm:col-span-1 lg:col-span-3">
             <div className="text-xs text-muted-foreground">{t("dashboard.totalCredit")}</div>
-            <div className="mt-2 text-3xl font-semibold tracking-tight text-foreground">₹ {props.totalCredit.toLocaleString("en-IN")}</div>
+            <div className="mt-2 text-3xl font-semibold tracking-tight text-foreground">{credit ? rupees(credit.outstanding) : "–"}</div>
             <div className="mt-2 text-xs text-muted-foreground">{t("dashboard.outstandingAcrossCustomers")}</div>
           </CardShell>
 
           <CardShell className="sm:col-span-2 lg:col-span-6">
             <div className="text-xs text-muted-foreground">{t("dashboard.activeDebtors")}</div>
-            <div className="mt-2 text-3xl font-semibold tracking-tight">{props.activeDebtorsCount}</div>
+            <div className="mt-2 text-3xl font-semibold tracking-tight">{credit ? credit.debtors : "–"}</div>
             <div className="mt-3">
               <Link
                 href="/ledger"
@@ -165,14 +154,14 @@ export function DashboardEliteGrid(props: {
             </div>
 
             <div className="mt-4 grid gap-3">
-              {props.topDebtors.length ? (
-                props.topDebtors.map((d) => {
+              {credit?.top.length ? (
+                credit.top.map((d) => {
                   const pct = Math.max(2, Math.round((d.debt / maxDebt) * 100));
                   return (
                     <div key={d.id || d.name} className="grid gap-1">
                       <div className="flex items-center justify-between text-sm">
                         <div className="truncate font-medium">{d.name || t("dashboard.customerFallback")}</div>
-                        <div className="font-semibold text-primary">₹ {d.debt.toLocaleString("en-IN")}</div>
+                        <div className="font-semibold text-primary">{rupees(d.debt)}</div>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-muted">
                         <div className="h-full rounded-full bg-gradient-to-r from-primary/30 to-primary" style={{ width: `${pct}%` }} />
@@ -180,9 +169,9 @@ export function DashboardEliteGrid(props: {
                     </div>
                   );
                 })
-              ) : (
+              ) : credit ? (
                 <div className="text-sm text-muted-foreground">{t("dashboard.noDebtorsYet")}</div>
-              )}
+              ) : null}
             </div>
           </CardShell>
 

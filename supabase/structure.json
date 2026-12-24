@@ -1,0 +1,83 @@
+{
+  "columns": {
+    "inventory": [
+      "barcode text",
+      "expiry_date date",
+      "id uuid not null default gen_random_uuid()",
+      "item_name text not null",
+      "last_updated timestamptz default now()",
+      "owner_id uuid",
+      "price_per_unit numeric default 0",
+      "stock_level int4 default 0",
+      "unit_type text default 'pcs'::text"
+    ],
+    "khatabook": [
+      "credit_limit numeric not null default 2000",
+      "customer_name text not null",
+      "id uuid not null default gen_random_uuid()",
+      "last_transaction_at timestamptz default now()",
+      "owner_id uuid",
+      "phone_number text",
+      "total_debt numeric default 0",
+      "trust_score int4 not null default 100",
+      "updated_at timestamptz"
+    ],
+    "transactions": [
+      "created_at timestamptz default now()",
+      "customer_id uuid",
+      "id uuid not null default gen_random_uuid()",
+      "items jsonb not null",
+      "owner_id uuid",
+      "payment_status text default 'pending'::text",
+      "total_amount numeric not null"
+    ]
+  },
+  "constraints": [
+    "inventory inventory_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id)",
+    "inventory inventory_pkey PRIMARY KEY (id)",
+    "khatabook khatabook_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id)",
+    "khatabook khatabook_pkey PRIMARY KEY (id)",
+    "transactions transactions_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES khatabook(id) ON DELETE SET NULL",
+    "transactions transactions_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "transactions transactions_pkey PRIMARY KEY (id)"
+  ],
+  "functions": {
+    "checkout_sale(p_owner_id uuid, p_items jsonb, p_payment_status text, p_customer_id uuid)": {
+      "body_md5": "10afd83b97fd03745fdabd9b3c5b9a9e",
+      "config": "search_path=pg_catalog",
+      "returns": "jsonb",
+      "security_definer": false
+    },
+    "decay_khatabook_trust_scores()": {
+      "body_md5": "838c34b636a00cbae6e00e5a05e0c1c0",
+      "config": null,
+      "returns": "void",
+      "security_definer": false
+    },
+    "update_modified_column()": {
+      "body_md5": "a27bb088c067b7b77a9f0707b0048e40",
+      "config": null,
+      "returns": "trigger",
+      "security_definer": false
+    }
+  },
+  "indexes": [
+    "CREATE INDEX inventory_owner_barcode_idx ON public.inventory USING btree (owner_id, barcode) WHERE (barcode IS NOT NULL)",
+    "CREATE UNIQUE INDEX inventory_pkey ON public.inventory USING btree (id)",
+    "CREATE UNIQUE INDEX khatabook_pkey ON public.khatabook USING btree (id)",
+    "CREATE UNIQUE INDEX transactions_pkey ON public.transactions USING btree (id)"
+  ],
+  "policies": [
+    "inventory | Owners can see their own inventory | ALL | public | using (auth.uid() = owner_id) | check -",
+    "khatabook | Owners can see their own ledger | ALL | public | using (auth.uid() = owner_id) | check -",
+    "transactions | Owners can see their own transactions | ALL | public | using (owner_id = auth.uid()) | check (owner_id = auth.uid())"
+  ],
+  "rls": [
+    "inventory true",
+    "khatabook true",
+    "transactions true"
+  ],
+  "triggers": [
+    "CREATE TRIGGER update_khatabook_modtime BEFORE UPDATE ON public.khatabook FOR EACH ROW EXECUTE FUNCTION update_modified_column()"
+  ]
+}

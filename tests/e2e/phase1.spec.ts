@@ -1,0 +1,203 @@
+import { expect, test } from "@playwright/test";
+import { bench, signIn, sql } from "./helpers";
+import { users } from "../bench/seed.mjs";
+
+test.beforeEach(() => bench("reset"));
+
+test.describe("Quick Sell", () => {
+  test("shows all six products and matches the stock value on the dashboard", async ({ page }) => {
+    await signIn(page, "audit");
+    await expect(page.getByText("₹13,400")).toBeVisible();
+    await expect(page.getByText("₹3,000")).toBeVisible();
+    await page.goto("/pos");
+    await expect(page.getByRole("button", { name: /Stock: \d+/ })).toHaveCount(6);
+    await expect(page.getByRole("button", { name: /Sugar/ })).toHaveCount(3);
+  });
+
+  test("cash sale says it is saved, even though the receipt upload fails", async ({ page }) => {
+    await signIn(page, "audit", "/pos");
+    await page.getByRole("button", { name: /Soap/ }).click();
+    await page.getByRole("button", { name: "Increase" }).click();
+    await page.getByRole("button", { name: "Cash Paid" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /Sale saved/ })).toContainText("₹50");
+    await expect(page.getByText("Tap items to add to cart.")).toBeVisible();
+    const bills = await sql("select total_amount::float as total, payment_status, items from public.transactions");
+    expect(bills).toHaveLength(1);
+    expect(bills[0]).toMatchObject({ total: 50, payment_status: "paid" });
+    // The picker shows the new stock without a manual reload.
+    await expect(page.getByRole("region", { name: "Products" }).getByRole("button", { name: /Soap/ })).toContainText("Stock: 4");
+  });
+
+  test("udhaar sale adds to the chosen customer and shows on the dashboard", async ({ page }) => {
+    await signIn(page, "audit", "/pos");
+    await page.getByRole("button", { name: /Soap/ }).click();
+    await page.getByPlaceholder("Search customer for Udhaar…").fill("Dev");
+    await page.getByRole("button", { name: /Dev Sample/ }).click();
+    await page.getByRole("button", { name: "Add to Udhaar" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /Sale saved/ })).toContainText("Dev Sample");
+    const [dev] = await sql("select total_debt::float as debt from public.khatabook where customer_name = 'Dev Sample'");
+    expect(dev.debt).toBe(25);
+    await page.goto("/dashboard");
+    await expect(page.getByText("₹3,025")).toBeVisible();
+  });
+
+  test("a price changed on another phone stops the sale and explains why", async ({ page }) => {
+    await signIn(page, "audit", "/pos");
+    await page.getByRole("button", { name: /Soap/ }).click();
+    await sql("update public.inventory set price_per_unit = 30 where item_name = 'Soap'");
+    await page.getByRole("button", { name: "Cash Paid" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: /price/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Decrease" })).toBeVisible(); // cart is still there
+    expect(await sql("select 1 from public.transactions")).toHaveLength(0);
+  });
+
+  test("a failed stock read offers Retry, an empty shop offers Add first item", async ({ page }) => {
+    await signIn(page, "audit");
+    await bench("fail", { match: "GET /rest/v1/inventory", times: 1 });
+    await page.goto("/pos");
+    await expect(page.getByText("Could not load stock.")).toBeVisible();
+    await page.getByRole("button", { name: "Retry stock" }).click();
+    await expect(page.getByRole("button", { name: /Soap/ })).toBeVisible();
+
+    await page.context().clearCookies();
+    await signIn(page, "empty", "/pos");
+    await expect(page.getByText("Add your first item")).toBeVisible();
+  });
+
+  test("the last of 201 products and 51 customers can be found", async ({ page }) => {
+    await signIn(page, "large", "/pos");
+    await page.getByPlaceholder("Search product or exact barcode…").fill("Item 201");
+    await expect(page.getByRole("button", { name: /Item 201/ })).toBeVisible();
+    await page.getByPlaceholder("Search product or exact barcode…").fill("00000201");
+    await expect(page.getByRole("button", { name: /Item 201/ })).toBeVisible();
+    await page.getByPlaceholder("Search customer for Udhaar…").fill("Buyer 051");
+    await expect(page.getByRole("button", { name: /Buyer 051/ })).toBeVisible();
+  });
+});
+
+test.describe("screens that read sales", () => {
+  test.beforeEach(async () => {
+    const a = users.audit.id;
+    await sql(`insert into public.transactions (owner_id, customer_id, items, total_amount, payment_status, created_at) values
+      ($1, null, '[{"item_name":"Soap","quantity":2,"amount":50}]', 50, 'paid', now()),
+      ($1, (select id from public.khatabook where customer_name = 'Asha Sample'), '[{"item_name":"Rice","quantity":1,"amount":90}]', 90, 'pending', now())`, [a]);
+  });
+
+  test("Dimaag sends today's real sales to the AI, split into cash and udhaar", async ({ page }) => {
+    await signIn(page, "audit");
+    await page.goto("/insights");
+    const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
+    const prompt = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).join("\n");
+    expect(prompt).toContain('"total":"₹140"');
+    expect(prompt).toContain('"cash":"₹50"');
+    expect(prompt).toContain('"udhaar":"₹90"');
+  });
+
+  test("the assistant gets the sales and never gets phone numbers", async ({ page }) => {
+    await bench("ai", { replies: [{ content: "You sold ₹140 today." }] });
+    await signIn(page, "audit", "/assistant");
+    await page.getByRole("button", { name: "How much did I sell today?" }).click();
+    await expect(page.getByText("You sold ₹140 today.")).toBeVisible();
+    const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
+    const prompt = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).join("\n");
+    expect(prompt).toContain('"total":"₹140"');
+    expect(prompt).toContain("Soap");
+    expect(prompt).not.toContain("0000000001");
+    expect(prompt).not.toContain(users.audit.id);
+  });
+
+  test("the assistant answers the way the question was typed, whatever the menu language", async ({ page, context }) => {
+    await context.addCookies([{ name: "locale", value: "hi", url: "http://127.0.0.1:3100" }]);
+    await bench("ai", { replies: [{ content: "Aaj ki bikri ₹140 hai." }, { content: "आज की बिक्री ₹140 है।" }] });
+    await signIn(page, "audit", "/assistant");
+    const asked = async (question: string, answer: string) => {
+      await page.getByRole("textbox").fill(question);
+      await page.getByRole("textbox").press("Enter");
+      await expect(page.getByText(answer)).toBeVisible();
+      const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
+      return calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).at(-2) ?? "";
+    };
+    expect(await asked("aaj kitni bikri hui?", "Aaj ki bikri ₹140 hai.")).toContain("Never use Devanagari");
+    expect(await asked("आज कितनी बिक्री हुई?", "आज की बिक्री ₹140 है।")).toContain("Respond in Hindi (Devanagari script)");
+  });
+
+  test("when sales cannot be read, the assistant says so instead of 'no sales'", async ({ page }) => {
+    await signIn(page, "audit", "/assistant");
+    await bench("fail", { match: "GET /rest/v1/transactions", times: 5 });
+    await page.getByRole("button", { name: "How much did I sell today?" }).click();
+    await expect(page.getByText(/couldn't load your shop's data/i)).toBeVisible();
+  });
+
+  test("the dashboard shows an error, not ₹0, when a read fails", async ({ page }) => {
+    await signIn(page, "audit");
+    await bench("fail", { match: "GET /rest/v1/khatabook", times: 5 });
+    await page.goto("/dashboard");
+    await expect(page.getByText("Could not load", { exact: false }).first()).toBeVisible();
+    await expect(page.getByText("₹0", { exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe("stock and customer forms", () => {
+  test("a blank or negative stock box is refused and nothing is wiped", async ({ page }) => {
+    await signIn(page, "audit", "/inventory");
+    await page.getByRole("row", { name: /Soap/ }).getByRole("button", { name: /Quick Edit/ }).click();
+    for (const bad of ["", "-3"]) {
+      await page.getByLabel("Stock Level").fill(bad);
+      await page.getByRole("button", { name: "Save Changes" }).click();
+      await expect(page.getByRole("dialog").getByRole("alert")).toContainText(/stock/i);
+    }
+    const [soap] = await sql("select stock_level from public.inventory where item_name = 'Soap'");
+    expect(soap.stock_level).toBe(6);
+  });
+
+  test("Quick Add keeps what was typed when saving fails", async ({ page }) => {
+    await signIn(page, "audit", "/inventory");
+    await page.getByRole("button", { name: "Quick Add" }).click();
+    await page.getByLabel("Item Name").fill("Dal 1 kg");
+    await page.getByLabel("Stock Level").fill("12");
+    await page.getByLabel("Unit", { exact: true }).fill("pcs");
+    await page.getByLabel("Price per Unit").fill("130");
+    await bench("fail", { match: "POST /rest/v1/inventory", times: 1 });
+    await page.getByRole("button", { name: "Save Item" }).click();
+    await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+    await expect(page.getByLabel("Item Name")).toHaveValue("Dal 1 kg");
+    await expect(page.getByLabel("Stock Level")).toHaveValue("12");
+    await expect(page.getByLabel("Price per Unit")).toHaveValue("130");
+    await page.getByRole("button", { name: "Save Item" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("cell", { name: "Dal 1 kg", exact: true })).toBeVisible();
+  });
+
+  test("Add Customer shows an error in place and keeps the form", async ({ page }) => {
+    await signIn(page, "audit", "/ledger");
+    await page.getByRole("button", { name: "Add Customer" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name").fill("Esha Sample");
+    await dialog.getByLabel("Initial Debt").fill("-50");
+    await dialog.getByRole("button", { name: "Save Customer" }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await expect(dialog.getByLabel("Name")).toHaveValue("Esha Sample");
+    await dialog.getByLabel("Initial Debt").fill("50");
+    await dialog.getByRole("button", { name: "Save Customer" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("cell", { name: "Esha Sample", exact: true })).toBeVisible();
+  });
+
+  test("a second shop sees only its own records", async ({ page }) => {
+    await signIn(page, "second", "/inventory");
+    await expect(page.getByRole("cell", { name: "Second shop tea", exact: true })).toBeVisible();
+    await expect(page.getByText("Sugar")).toHaveCount(0);
+    await page.goto("/ledger");
+    await expect(page.getByText("Asha Sample")).toHaveCount(0);
+    await page.goto("/pos");
+    await expect(page.getByRole("button", { name: /Stock:/ })).toHaveCount(1);
+  });
+});
+
+test("the daily database check answers, and reports trouble instead of hiding it", async ({ request }) => {
+  const good = await request.get("/api/keep-awake");
+  expect([good.status(), await good.json()]).toEqual([200, { ok: true }]);
+  await bench("fail", { match: "GET /rest/v1/khatabook", times: 1 });
+  const bad = await request.get("/api/keep-awake");
+  expect([bad.status(), await bad.json()]).toEqual([503, { ok: false }]);
+});

@@ -48,7 +48,6 @@ export function MobileSidebar() {
 
               <AppSidebar
                 forceOpen
-                variant="mobile"
                 onNavigate={() => setOpen(false)}
                 className="h-[calc(100dvh-3.5rem)] w-full border-r-0"
               />

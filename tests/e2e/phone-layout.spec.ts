@@ -1,0 +1,45 @@
+import { expect, test, type Page } from "@playwright/test";
+import { bench, signIn } from "./helpers";
+
+test.beforeEach(() => bench("reset"));
+
+/**
+ * Scrolls the page to its end and lists every button, link and box that
+ * something else sits on top of, so a thumb would hit the wrong thing.
+ */
+async function coveredAtTheEnd(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(250);
+  return page.evaluate(() => {
+    const covered: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>("main a, main button, main input, main textarea, main select, main label")) {
+      const box = el.getBoundingClientRect();
+      if (box.width < 4 || box.height < 4 || box.bottom > innerHeight || box.top < 0) continue;
+      // Corners as well as the middle: half a button hidden is still a problem.
+      const points = [[0.5, 0.5], [0.1, 0.9], [0.5, 0.9], [0.9, 0.9], [0.9, 0.5]];
+      const blocked = points.some(([x, y]) => {
+        const top = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+        return top?.closest("nav, [data-floating]") && !el.contains(top);
+      });
+      if (blocked) covered.push(el.innerText?.trim() || el.getAttribute("aria-label") || el.tagName);
+    }
+    const last = document.querySelector("main")!.lastElementChild!.getBoundingClientRect().bottom;
+    const menu = document.querySelector("nav.fixed")?.getBoundingClientRect().top ?? innerHeight;
+    if (last > menu + 1) covered.push(`the last ${Math.round(last - menu)}px of the page`);
+    return covered;
+  });
+}
+
+for (const width of [320, 360, 412]) {
+  test(`@phone nothing hides under the bottom menu at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await signIn(page, "audit");
+    for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant"]) {
+      await page.goto(screen);
+      await page.waitForLoadState("networkidle");
+      expect(await coveredAtTheEnd(page), screen).toEqual([]);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(overflow, `${screen} scrolls sideways`).toBeLessThanOrEqual(0);
+    }
+  });
+}

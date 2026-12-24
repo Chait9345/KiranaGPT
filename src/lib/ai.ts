@@ -1,152 +1,100 @@
 import Groq from "groq-sdk";
 
-// Shared AI calling helper for all four AI features (Smart Scan, voice
-// commands, insights, and the shop assistant chat). Centralized here
-// instead of duplicated per-file so there's one place to change model
-// choice, timeouts, and error/JSON handling.
-//
-// Uses Groq (https://console.groq.com) instead of a paid API: it has a
-// genuine free tier (no card required) and is OpenAI-compatible under
-// the hood, so this file is the only place that knows the request/
-// response shape - call sites just pass system/content/kind.
+// The only file that knows which AI provider and models we use. Models retire
+// often, so both can be changed in the environment without touching code.
+// Checked against console.groq.com/docs on 24 December 2026.
+const TEXT_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+const VISION_MODEL = "qwen/qwen3.8-27b";
 
-// Fast, free-tier text models. gpt-oss-120b first for quality, with a
-// Llama fallback in case it's temporarily unavailable/overloaded.
-const DEFAULT_TEXT_MODELS = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile"];
+export type AiErrorCode = "aiSetup" | "aiBusy" | "aiTimeout" | "aiFailed";
 
-// Only one multimodal model is currently offered on Groq (Llama 4 Scout
-// was deprecated in favor of this), so there's no fallback list here.
-const DEFAULT_VISION_MODEL = "qwen/qwen3.6-27b";
-
-function getClient(): Groq {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    throw new Error("Missing GROQ_API_KEY env var");
+/** Carries a safe code for the screen. Details stay in the server log. */
+export class AiError extends Error {
+  readonly code: AiErrorCode;
+  constructor(code: AiErrorCode) {
+    super(code);
+    this.code = code;
   }
-  return new Groq({ apiKey });
 }
 
-function textModelCandidates(): string[] {
-  const preferred = String(process.env.GROQ_MODEL ?? "").trim();
-  return [preferred, ...DEFAULT_TEXT_MODELS].filter(Boolean);
+export const aiErrorCode = (error: unknown): AiErrorCode => (error instanceof AiError ? error.code : "aiFailed");
+
+function models(kind: "text" | "vision"): string[] {
+  const chosen = String((kind === "vision" ? process.env.GROQ_VISION_MODEL : process.env.GROQ_MODEL) ?? "").trim();
+  return [...new Set([chosen, ...(kind === "vision" ? [VISION_MODEL] : TEXT_MODELS)].filter(Boolean))];
 }
 
-type ContentBlock =
-  | { type: "text"; text: string }
-  | { type: "image"; source: { type: "base64"; media_type: string; data: string } };
-
-// Call sites describe images the same way regardless of provider; this
-// is the one place that translates into Groq/OpenAI's `image_url` shape.
-function toGroqContent(content: string | ContentBlock[]): unknown {
-  if (typeof content === "string") return content;
-
-  return content.map((block) => {
-    if (block.type === "text") {
-      return { type: "text", text: block.text };
-    }
-    return {
-      type: "image_url",
-      image_url: { url: `data:${block.source.media_type};base64,${block.source.data}` },
-    };
-  });
+// Reasoning models spend tokens on hidden thinking before they answer. Reading
+// a bill or a short question does not need it, and it causes timeouts.
+function reasoning(model: string): Record<string, string> {
+  if (model.startsWith("qwen/")) return { reasoning_effort: "none" };
+  if (model.startsWith("openai/gpt-oss")) return { reasoning_effort: "low" };
+  return {};
 }
 
-async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
-  return await Promise.race([
-    promise,
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error(`${label} timed out`)), timeoutMs)),
-  ]);
-}
-
-/**
- * Calls the model with a single user turn, trying each candidate model
- * in order until one succeeds (handles a model being temporarily
- * unavailable/overloaded without failing the whole request).
- */
-export async function askAI(input: {
-  system?: string;
-  content: string | ContentBlock[];
-  kind?: "text" | "vision";
-  /** Forces response_format: json_object. Only use with prompts that ask for a JSON *object* (not a bare array). */
-  json?: boolean;
+type AskInput = {
+  system: string;
+  text: string;
+  /** data: URL of a JPEG, PNG or WebP image. */
+  image?: string;
+  /** Ask for a JSON object, or for one that follows this schema exactly. */
+  json?: true | { name: string; schema: Record<string, unknown> };
   maxTokens?: number;
+  /** Total time for all attempts together. */
   timeoutMs?: number;
-}): Promise<string> {
-  const client = getClient();
-  const models = input.kind === "vision" ? [DEFAULT_VISION_MODEL] : textModelCandidates();
+};
 
-  type ChatResponse = { choices?: Array<{ message?: { content?: string | null } }> };
+export async function askAI(input: AskInput): Promise<string> {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new AiError("aiSetup");
+  const client = new Groq({ apiKey, maxRetries: 0 });
 
-  const messages: Array<{ role: "system" | "user"; content: unknown }> = [];
-  if (input.system) messages.push({ role: "system", content: input.system });
-  messages.push({ role: "user", content: toGroqContent(input.content) });
+  const deadline = Date.now() + (input.timeoutMs ?? 20_000);
+  const user = input.image
+    ? [{ type: "text", text: input.text }, { type: "image_url", image_url: { url: input.image } }]
+    : input.text;
 
-  let lastErr: unknown = null;
-  for (const model of models) {
+  let code: AiErrorCode = "aiFailed";
+  for (const model of models(input.image ? "vision" : "text")) {
+    const left = deadline - Date.now();
+    if (left < 1_500) break;
     try {
-      const params: Record<string, unknown> = {
+      const response = (await client.chat.completions.create({
         model,
         max_completion_tokens: input.maxTokens ?? 1024,
-        messages,
-      };
-
-      if (input.json) {
-        params.response_format = { type: "json_object" };
-      }
-
-      // qwen3.6-27b and the gpt-oss models are "reasoning" models that
-      // burn tokens/time on hidden thinking before the real answer -
-      // Qwen inlines that thinking straight into `content` by default,
-      // which both slows requests down enough to time out and can push
-      // the actual answer past the token budget entirely. Dial reasoning
-      // down/off for the models that support it. Llama (the text
-      // fallback) isn't a reasoning model and doesn't accept these
-      // params, so it's left alone.
-      if (model === "qwen/qwen3.6-27b") {
-        params.reasoning_effort = "none";
-      } else if (model.startsWith("openai/gpt-oss")) {
-        params.reasoning_effort = "low";
-      }
-
-      const createPromise = client.chat.completions.create(params as never) as unknown as Promise<ChatResponse>;
-
-      const response = await withTimeout(createPromise, input.timeoutMs ?? 20000, "Groq request");
+        messages: [{ role: "system", content: input.system }, { role: "user", content: user }],
+        ...reasoning(model),
+        ...(input.json === true ? { response_format: { type: "json_object" } } : {}),
+        ...(typeof input.json === "object"
+          ? { response_format: { type: "json_schema", json_schema: { ...input.json, strict: true } } }
+          : {}),
+      } as never, { timeout: left })) as unknown as { choices?: Array<{ message?: { content?: string | null } }> };
       const text = (response.choices?.[0]?.message?.content ?? "").trim();
-
       if (text) return text;
-      lastErr = new Error("Groq returned an empty response");
-    } catch (e) {
-      lastErr = e;
+      console.error("AI returned nothing", model);
+    } catch (error) {
+      const status = (error as { status?: number })?.status;
+      const name = error instanceof Error ? error.name : "unknown";
+      console.error("AI request failed", model, status ?? name);
+      code = status === 429 ? "aiBusy" : /timeout/i.test(name) || /timed out/i.test(String(error)) ? "aiTimeout" : "aiFailed";
     }
   }
-
-  throw lastErr instanceof Error ? lastErr : new Error("Groq request failed");
+  throw new AiError(code);
 }
 
 /** Parses JSON out of a model response, tolerating markdown code fences. */
 export function extractJson(text: string): unknown {
-  const trimmed = text.trim();
+  const bare = text.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   try {
-    return JSON.parse(trimmed);
+    return JSON.parse(bare);
   } catch {
-    const withoutFences = trimmed
-      .replace(/^```(?:json)?/i, "")
-      .replace(/```$/i, "")
-      .trim();
-
+    const start = bare.search(/[[{]/);
+    const end = Math.max(bare.lastIndexOf("}"), bare.lastIndexOf("]"));
+    if (start < 0 || end <= start) throw new AiError("aiFailed");
     try {
-      return JSON.parse(withoutFences);
+      return JSON.parse(bare.slice(start, end + 1));
     } catch {
-      const objMatch = withoutFences.match(/\{[\s\S]*\}/);
-      const arrMatch = withoutFences.match(/\[[\s\S]*\]/);
-      const match = arrMatch && (!objMatch || arrMatch.index! < objMatch.index!) ? arrMatch : objMatch;
-      if (!match) throw new Error("Model did not return JSON");
-      return JSON.parse(match[0]);
+      throw new AiError("aiFailed");
     }
   }
-}
-
-export function describeError(e: unknown): string {
-  if (e instanceof Error) return e.message;
-  return typeof e === "string" ? e : "Unknown error";
 }
