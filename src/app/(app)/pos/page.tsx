@@ -3,7 +3,11 @@ import { PosClient } from "@/components/features/PosClient";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
-export default async function PosPage() {
+import { readPage } from "@/lib/catalog";
+
+export default async function PosPage({ searchParams }: {
+  searchParams: Promise<{ customer?: string; item?: string }>;
+}) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -13,27 +17,22 @@ export default async function PosPage() {
     redirect("/sign-in");
   }
 
-  const { data: inv } = await supabase
-    .from("inventory")
-    .select("id,item_name,stock_level,price_per_unit,unit_type,barcode")
-    .eq("owner_id", user.id)
-    .order("updated_at", { ascending: false })
-    .limit(200);
-
-  const { data: customers } = await supabase
-    .from("khatabook")
-    .select("*")
-    .eq("owner_id", user.id)
-    .order("updated_at", { ascending: false })
-    .limit(50);
-
-  const items = (inv ?? []) as Array<Record<string, unknown>>;
-  const custRows = (customers ?? []) as Array<Record<string, unknown>>;
+  const params = await searchParams;
+  const customer = typeof params.customer === "string" ? params.customer : "";
+  const item = typeof params.item === "string" ? params.item : "";
+  const [items, customers, selection] = await Promise.all([
+    readPage(supabase, user.id, "inventory", "", null),
+    readPage(supabase, user.id, "khatabook", "", null),
+    customer ? readPage(supabase, user.id, "khatabook", customer, null, "customer") : null,
+  ]);
 
   return (
     <Card>
       <CardContent>
-        <PosClient items={items} customers={custRows} />
+        <PosClient key={JSON.stringify([user.id, customer, item])}
+          items={items} customers={customers} initialQuery={item}
+          initialCustomer={selection?.ok ? selection.rows[0] : undefined}
+          missingCustomer={Boolean(customer && !(selection?.ok && selection.rows.length))} />
       </CardContent>
     </Card>
   );
