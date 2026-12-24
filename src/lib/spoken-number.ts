@@ -20,16 +20,20 @@ const PARTS = new Map([[0.5, "half aadha adha aadhi adhi aadhe आधा आध�
   .flatMap(([n, names]) => words(String(names)).map((name) => [name, Number(n)] as const)));
 /** Words before a number: paune do is a quarter less than two, sawa do a quarter more, saadhe teen a half more. */
 const BEFORE = new Map([[-0.25, "paune पौने"], [0.25, "sawa savva sava सवा"], [0.5, "saadhe sadhe sarhe साढे"]].flatMap(([n, names]) => words(String(names)).map((name) => [name, Number(n)] as const)));
+const AND = new Set(words("and aur और"));
 const SKIP = new Set(words("a and of aur ka ki ke और का की के rupaye rupay rupees rupee rs ₹ रुपये रुपए रुपया रुपे only sirf सिर्फ"));
 
 /** 2.5 for "dhai", 125 for "sawa sau", 1500 for "dedh hazaar". Null when any word is not a number. */
 export function spokenNumber(said: string): number | null {
-  const tokens = plain(said).replace(/(\d),(?=\d)/g, "$1").replace(/₹|\brs\.?(?=\s|\d|$)/g, " ").replace(/\/-/g, " ").split(/[\s-]+/).filter((word) => word && !SKIP.has(word));
+  const tokens = plain(said).replace(/(\d),(?=\d)/g, "$1").replace(/₹|\brs\.?(?=\s|\d|$)/g, " ").replace(/\/-/g, " ").split(/[\s-]+/).filter((word) => word && (AND.has(word) || !SKIP.has(word)));
+  while (AND.has(tokens[0])) tokens.shift();
   if (!tokens.length) return null;
   let total = 0;
   let now: number | null = null;
   let lead: number | null = null;
+  let and = false; // "one and a half"
   for (const word of tokens) {
+    if (AND.has(word)) { and = true; continue; }
     const digit = /^\d+(\.\d+)?$/.test(word) ? Number(word) : /^\d+\/\d+$/.test(word) && Number(word.split("/")[1]) ? Number(word.split("/")[0]) / Number(word.split("/")[1]) : null;
     const small = digit ?? SMALL.get(word) ?? PARTS.get(word);
     const big = BIG.get(word) ?? SCORE.get(word);
@@ -38,8 +42,10 @@ export function spokenNumber(said: string): number | null {
       lead = BEFORE.get(word)!;
     } else if (small !== undefined && small !== null) {
       // "do sau pachaas" adds up. "do teen" is not one number.
-      if (now !== null) return null;
-      now = small + (lead ?? 0);
+      if (now !== null) {
+        if (!and || small >= 1 || !Number.isInteger(now)) return null;
+        now += small;
+      } else now = small + (lead ?? 0);
       lead = null;
     } else if (big) {
       const times = lead !== null ? 1 + lead : now ?? 1; // sawa sau is 125, paune sau 75
