@@ -1,6 +1,14 @@
 {
-  "live_until": "0005",
+  "live_until": "0006",
   "columns": {
+    "shops": [
+      "address text",
+      "name text not null",
+      "owner_id uuid not null",
+      "phone text",
+      "updated_at timestamptz not null default now()",
+      "upi_id text"
+    ],
     "inventory": [
       "barcode text",
       "expiry_date date",
@@ -9,7 +17,7 @@
       "last_updated timestamptz default now()",
       "owner_id uuid",
       "price_per_unit numeric default 0",
-      "stock_level int4 default 0",
+      "stock_level numeric(12,3) default 0",
       "unit_type text default 'pcs'::text"
     ],
     "khatabook": [
@@ -24,66 +32,161 @@
       "updated_at timestamptz"
     ],
     "transactions": [
+      "balance_after numeric(12,2)",
+      "bill_no int8",
       "created_at timestamptz default now()",
       "customer_id uuid",
+      "customer_name text",
       "id uuid not null default gen_random_uuid()",
       "items jsonb not null",
       "owner_id uuid",
+      "payment_method text",
       "payment_status text default 'pending'::text",
+      "request_id uuid",
       "total_amount numeric not null"
+    ],
+    "khata_payments": [
+      "amount numeric(12,2) not null",
+      "balance_after numeric(12,2) not null",
+      "created_at timestamptz not null default now()",
+      "customer_id uuid",
+      "customer_name text not null",
+      "id uuid not null default gen_random_uuid()",
+      "method text not null",
+      "owner_id uuid not null",
+      "request_id uuid not null",
+      "undoes uuid"
+    ],
+    "bill_cancellations": [
+      "bill_id uuid not null",
+      "created_at timestamptz not null default now()",
+      "owner_id uuid not null"
     ]
   },
   "constraints": [
+    "bill_cancellations bill_cancellations_bill_id_fkey FOREIGN KEY (bill_id) REFERENCES transactions(id) ON DELETE CASCADE",
+    "bill_cancellations bill_cancellations_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "bill_cancellations bill_cancellations_pkey PRIMARY KEY (bill_id)",
     "inventory inventory_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id)",
     "inventory inventory_pkey PRIMARY KEY (id)",
+    "inventory inventory_stock_not_negative CHECK ((stock_level >= (0)::numeric))",
+    "khata_payments khata_payments_amount_check CHECK ((amount > (0)::numeric))",
+    "khata_payments khata_payments_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES khatabook(id) ON DELETE SET NULL",
+    "khata_payments khata_payments_method_check CHECK ((method = ANY (ARRAY['cash'::text, 'upi'::text])))",
+    "khata_payments khata_payments_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "khata_payments khata_payments_pkey PRIMARY KEY (id)",
+    "khata_payments khata_payments_undoes_fkey FOREIGN KEY (undoes) REFERENCES khata_payments(id) ON DELETE CASCADE",
     "khatabook khatabook_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id)",
     "khatabook khatabook_pkey PRIMARY KEY (id)",
+    "shops shops_address_check CHECK ((char_length(address) <= 200))",
+    "shops shops_name_check CHECK (((char_length(btrim(name)) >= 1) AND (char_length(btrim(name)) <= 80)))",
+    "shops shops_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "shops shops_phone_check CHECK ((char_length(phone) <= 20))",
+    "shops shops_pkey PRIMARY KEY (owner_id)",
+    "shops shops_upi_id_check CHECK ((char_length(upi_id) <= 100))",
     "transactions transactions_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES khatabook(id) ON DELETE SET NULL",
     "transactions transactions_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES auth.users(id) ON DELETE CASCADE",
+    "transactions transactions_payment_method_check CHECK ((payment_method = ANY (ARRAY['cash'::text, 'upi'::text])))",
     "transactions transactions_pkey PRIMARY KEY (id)"
   ],
   "functions": {
-    "checkout_sale(p_owner_id uuid, p_items jsonb, p_payment_status text, p_customer_id uuid)": {
-      "body_md5": "10afd83b97fd03745fdabd9b3c5b9a9e",
+    "cart_key(p_items jsonb)": {
       "config": "search_path=pg_catalog",
-      "returns": "jsonb",
-      "security_definer": false
-    },
-    "decay_khatabook_trust_scores()": {
-      "body_md5": "838c34b636a00cbae6e00e5a05e0c1c0",
-      "config": null,
-      "returns": "void",
+      "returns": "text",
+      "body_md5": "fb7ec2d86108b6f4887273972c23a85a",
       "security_definer": false
     },
     "update_modified_column()": {
-      "body_md5": "a27bb088c067b7b77a9f0707b0048e40",
       "config": null,
       "returns": "trigger",
+      "body_md5": "a27bb088c067b7b77a9f0707b0048e40",
+      "security_definer": false
+    },
+    "is_loose_unit(p_unit text)": {
+      "config": "search_path=pg_catalog",
+      "returns": "boolean",
+      "body_md5": "c1e76716b21a0d3ddba958094a389f44",
+      "security_definer": false
+    },
+    "cancel_sale(p_bill_id uuid)": {
+      "config": "search_path=pg_catalog",
+      "returns": "jsonb",
+      "body_md5": "928de90d82b0ed1c16cec31d40b45208",
+      "security_definer": false
+    },
+    "decay_khatabook_trust_scores()": {
+      "config": null,
+      "returns": "void",
+      "body_md5": "838c34b636a00cbae6e00e5a05e0c1c0",
+      "security_definer": false
+    },
+    "undo_payment(p_payment_id uuid)": {
+      "config": "search_path=pg_catalog",
+      "returns": "jsonb",
+      "body_md5": "e2337b315130b668b45933349f23e960",
+      "security_definer": false
+    },
+    "record_payment(p_customer_id uuid, p_amount numeric, p_method text, p_request_id uuid)": {
+      "config": "search_path=pg_catalog",
+      "returns": "jsonb",
+      "body_md5": "4219baccd9dc9614f4e04e2458557a00",
+      "security_definer": false
+    },
+    "checkout_sale(p_owner_id uuid, p_items jsonb, p_payment_status text, p_customer_id uuid)": {
+      "config": "search_path=pg_catalog",
+      "returns": "jsonb",
+      "body_md5": "1ed9303a97dcc81e82a83eb902b462d2",
+      "security_definer": false
+    },
+    "checkout_sale(p_owner_id uuid, p_items jsonb, p_payment text, p_customer_id uuid, p_request_id uuid)": {
+      "config": "search_path=pg_catalog",
+      "returns": "jsonb",
+      "body_md5": "a651b6247f4c7670979869498c98c6c7",
       "security_definer": false
     }
   },
   "grants": [
+    "bill_cancellations authenticated INSERT,REFERENCES,SELECT,TRIGGER",
     "inventory anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE",
     "inventory authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE",
+    "khata_payments authenticated INSERT,REFERENCES,SELECT,TRIGGER",
     "khatabook anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE",
     "khatabook authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE",
-    "transactions anon DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE",
-    "transactions authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE"
+    "shops authenticated DELETE,INSERT,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE",
+    "transactions anon INSERT,REFERENCES,SELECT,TRIGGER",
+    "transactions authenticated INSERT,REFERENCES,SELECT,TRIGGER"
   ],
   "indexes": [
+    "CREATE UNIQUE INDEX bill_cancellations_pkey ON public.bill_cancellations USING btree (bill_id)",
     "CREATE INDEX inventory_owner_barcode_idx ON public.inventory USING btree (owner_id, barcode) WHERE (barcode IS NOT NULL)",
     "CREATE UNIQUE INDEX inventory_pkey ON public.inventory USING btree (id)",
+    "CREATE INDEX khata_payments_customer_idx ON public.khata_payments USING btree (customer_id, created_at DESC)",
+    "CREATE INDEX khata_payments_owner_created_idx ON public.khata_payments USING btree (owner_id, created_at DESC)",
+    "CREATE UNIQUE INDEX khata_payments_owner_request_idx ON public.khata_payments USING btree (owner_id, request_id)",
+    "CREATE UNIQUE INDEX khata_payments_pkey ON public.khata_payments USING btree (id)",
+    "CREATE UNIQUE INDEX khata_payments_undoes_idx ON public.khata_payments USING btree (undoes) WHERE (undoes IS NOT NULL)",
     "CREATE UNIQUE INDEX khatabook_pkey ON public.khatabook USING btree (id)",
+    "CREATE UNIQUE INDEX shops_pkey ON public.shops USING btree (owner_id)",
+    "CREATE INDEX transactions_customer_idx ON public.transactions USING btree (customer_id, created_at DESC) WHERE (customer_id IS NOT NULL)",
+    "CREATE UNIQUE INDEX transactions_owner_bill_no_idx ON public.transactions USING btree (owner_id, bill_no)",
+    "CREATE INDEX transactions_owner_created_idx ON public.transactions USING btree (owner_id, created_at DESC)",
+    "CREATE UNIQUE INDEX transactions_owner_request_idx ON public.transactions USING btree (owner_id, request_id)",
     "CREATE UNIQUE INDEX transactions_pkey ON public.transactions USING btree (id)"
   ],
   "policies": [
+    "bill_cancellations | Owners cancel their own bills | ALL | public | using (owner_id = auth.uid()) | check (owner_id = auth.uid())",
     "inventory | Owners can see their own inventory | ALL | public | using (auth.uid() = owner_id) | check -",
+    "khata_payments | Owners keep their own payments | ALL | public | using (owner_id = auth.uid()) | check (owner_id = auth.uid())",
     "khatabook | Owners can see their own ledger | ALL | public | using (auth.uid() = owner_id) | check -",
+    "shops | Owners keep their own shop details | ALL | public | using (owner_id = auth.uid()) | check (owner_id = auth.uid())",
     "transactions | Owners can see their own transactions | ALL | public | using (owner_id = auth.uid()) | check (owner_id = auth.uid())"
   ],
   "rls": [
+    "bill_cancellations true",
     "inventory true",
+    "khata_payments true",
     "khatabook true",
+    "shops true",
     "transactions true"
   ],
   "triggers": [
