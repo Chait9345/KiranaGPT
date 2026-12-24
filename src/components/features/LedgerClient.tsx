@@ -47,7 +47,7 @@ function EditCustomerDialog({ row, onClose }: { row: LedgerRow | null; onClose: 
           <DialogDescription>Update name, phone, or credit limit.</DialogDescription>
         </DialogHeader>
 
-        <form action={formAction} className="grid gap-3">
+        <form onReset={(event) => event.preventDefault()} action={formAction} className="grid gap-3">
           <input type="hidden" name="id" value={String(row.id ?? "")} />
 
           <div className="grid gap-2">
@@ -85,7 +85,7 @@ function EditCustomerDialog({ row, onClose }: { row: LedgerRow | null; onClose: 
                 name="credit_limit"
                 type="number"
                 step="0.01"
-                defaultValue={Number(row.credit_limit ?? 2000) || 2000}
+                defaultValue={Number(row.credit_limit ?? 2000)}
                 className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
               />
             </div>
@@ -186,9 +186,6 @@ export function LedgerClient({
 
   const [page, setPage] = React.useState(1);
 
-  React.useEffect(() => {
-    setPage(1);
-  }, [query, highestDebtFirst]);
 
   const PAGE_SIZE = 50;
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -206,7 +203,7 @@ export function LedgerClient({
       <div className="grid gap-2 sm:flex sm:items-center sm:justify-between">
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder={t("ledger.search")}
           className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 sm:max-w-sm"
         />
@@ -215,7 +212,7 @@ export function LedgerClient({
           <input
             type="checkbox"
             checked={highestDebtFirst}
-            onChange={(e) => setHighestDebtFirst(e.target.checked)}
+            onChange={(e) => { setHighestDebtFirst(e.target.checked); setPage(1); }}
             className="h-4 w-4 rounded border-border accent-primary"
           />
           {t("ledger.highestDebt")}
@@ -289,18 +286,18 @@ export function LedgerClient({
                 </div>
 
                 <div className="mt-3">
+                  <Link
+                    href={`/pos?customer=${encodeURIComponent(customerId)}`}
+                    aria-disabled={limitReached}
+                    className={
+                      "inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-medium text-foreground" +
+                      (limitReached ? " pointer-events-none opacity-60" : "")
+                    }
+                  >
+                    {t("ledger.addCredit")}
+                  </Link>
                   {hasPhone ? (
                     <div className="grid gap-2">
-                      <Link
-                        href={`/pos?customer=${encodeURIComponent(customerId)}`}
-                        aria-disabled={limitReached}
-                        className={
-                          "inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-medium text-foreground" +
-                          (limitReached ? " pointer-events-none opacity-60" : "")
-                        }
-                      >
-                        {t("ledger.addCredit")}
-                      </Link>
                       <motion.a
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
@@ -400,18 +397,18 @@ export function LedgerClient({
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/pos?customer=${encodeURIComponent(customerId)}`}
+                          aria-disabled={limitReached}
+                          className={
+                            "inline-flex items-center rounded-xl border border-border bg-muted px-3 py-1.5 text-sm font-medium text-foreground" +
+                            (limitReached ? " pointer-events-none opacity-60" : "")
+                          }
+                        >
+                          {t("ledger.addCredit")}
+                        </Link>
                         {hasPhone ? (
                           <>
-                            <Link
-                              href={`/pos?customer=${encodeURIComponent(customerId)}`}
-                              aria-disabled={limitReached}
-                              className={
-                                "inline-flex items-center rounded-xl border border-border bg-muted px-3 py-1.5 text-sm font-medium text-foreground" +
-                                (limitReached ? " pointer-events-none opacity-60" : "")
-                              }
-                            >
-                              {t("ledger.addCredit")}
-                            </Link>
                             <motion.a
                               whileHover={{ scale: 1.02 }}
                               whileTap={{ scale: 0.98 }}
@@ -466,7 +463,7 @@ export function LedgerClient({
         </div>
       </div>
 
-      <EditCustomerDialog row={editing} onClose={() => setEditing(null)} />
+      <EditCustomerDialog key={String(editing?.id ?? "closed")} row={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

@@ -3,29 +3,35 @@
 import * as React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, Minus, Plus, Receipt, ScanBarcode, Send, Trash2 } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import { checkoutPos } from "@/lib/actions/pos";
 import { uploadReceiptPdf } from "@/lib/actions/receipts";
 import { BarcodeScannerModal } from "@/components/features/BarcodeScannerModal";
 
-type InventoryItem = {
-  id?: unknown;
-  item_name?: unknown;
-  stock_level?: unknown;
-  price_per_unit?: unknown;
-  unit_type?: unknown;
-  barcode?: unknown;
-};
+import { useCatalog } from "./useCatalog";
+import { lookup } from "@/lib/actions/catalog";
+import type { Page, Row } from "@/lib/catalog";
 
-type CustomerRow = {
-  id?: unknown;
-  customer_name?: unknown;
-  phone_number?: unknown;
-  total_debt?: unknown;
-  credit_limit?: unknown;
-};
+function product(r: Row) {
+  return {
+    id: r.id, name: String(r.item_name ?? "Item"), unit: String(r.unit_type ?? ""),
+    price: toNumber(r.price_per_unit), stock: toNumber(r.stock_level),
+    barcode: String(r.barcode ?? ""),
+  };
+}
+
+function customerOption(r: Row) {
+  return {
+    id: r.id, name: String(r.customer_name ?? "Customer"), phone: String(r.phone_number ?? ""),
+    total_debt: toNumber(r.total_debt), credit_limit: toNumber(r.credit_limit ?? 2000),
+  };
+}
+
+function pickerLabel(c: ReturnType<typeof customerOption>) {
+  return c.name + (c.phone ? " (" + c.phone + ")" : "");
+}
 
 type CartLine = {
   inventory_id: string;
@@ -33,6 +39,7 @@ type CartLine = {
   unit_type: string;
   price_per_unit: number;
   quantity: number;
+  available: number;
 };
 
 function toNumber(v: unknown) {
@@ -40,12 +47,8 @@ function toNumber(v: unknown) {
   return Number.isFinite(n) ? n : 0;
 }
 
-function toId(v: unknown) {
-  return String(v ?? "").trim();
-}
-
 function formatMoney(n: number) {
-  return `₹ ${Math.round(n).toLocaleString("en-IN")}`;
+  return `₹ ${n.toLocaleString("en-IN", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 }
 
 async function generateReceiptPdfBase64(input: {
@@ -69,12 +72,12 @@ async function generateReceiptPdfBase64(input: {
     headStyles: { fontStyle: "bold" },
     margin: { left: 4, right: 4 },
     head: [["Item", "Qty", "Amt"]],
-    body: input.lines.map((l) => [l.name.slice(0, 18), String(l.qty), String(Math.round(l.subtotal))]),
+    body: input.lines.map((l) => [l.name.slice(0, 18), String(l.qty), l.subtotal.toFixed(2)]),
   });
 
-  const finalY = (doc as any).lastAutoTable?.finalY ?? 40;
+  const finalY = (doc as typeof doc & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? 40;
   doc.setFontSize(10);
-  doc.text(`TOTAL: ${Math.round(input.total)}`, 4, finalY + 8);
+  doc.text(`TOTAL: ${input.total.toFixed(2)}`, 4, finalY + 8);
   doc.setFontSize(8);
   doc.text("Thank you!", 40, finalY + 14, { align: "center" });
 
@@ -82,120 +85,61 @@ async function generateReceiptPdfBase64(input: {
   return dataUri.split(",")[1] ?? "";
 }
 
-export function PosClient({
-  items,
-  customers,
-}: {
-  items: Record<string, unknown>[];
-  customers: Record<string, unknown>[];
+export function PosClient({ items, customers, initialCustomer, initialQuery, missingCustomer }: {
+  items: Page;
+  customers: Page;
+  initialCustomer?: Row;
+  initialQuery: string;
+  missingCustomer: boolean;
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const [selectedCustomer, selectCustomer] = React.useState(
+    initialCustomer ? customerOption(initialCustomer) : null,
+  );
+  const customerId = selectedCustomer?.id;
   const [cart, setCart] = React.useState<CartLine[]>([]);
   const [busy, setBusy] = React.useState<string | null>(null);
-  const [customerId, setCustomerId] = React.useState<string>("");
   const [lastReceiptUrl, setLastReceiptUrl] = React.useState<string>("");
-  const [itemQuery, setItemQuery] = React.useState<string>("");
-  const [customerQuery, setCustomerQuery] = React.useState<string>("");
+  const [itemQuery, setItemQuery] = React.useState(initialQuery);
+  const [customerQuery, setCustomerQuery] = React.useState(selectedCustomer ? pickerLabel(selectedCustomer) : "");
   const [customerPickerOpen, setCustomerPickerOpen] = React.useState<boolean>(false);
   const [scannerOpen, setScannerOpen] = React.useState<boolean>(false);
   const [scanNotice, setScanNotice] = React.useState<string>("");
   const [checkoutError, setCheckoutError] = React.useState<string>("");
 
-  const topItems = React.useMemo(() => {
-    const mapped = (items ?? []).map((r) => r as InventoryItem);
-    return mapped
-      .map((r) => ({
-        id: toId(r.id),
-        name: String(r.item_name ?? "").trim() || "Item",
-        stock: toNumber(r.stock_level),
-        price: toNumber(r.price_per_unit),
-        unit: String(r.unit_type ?? "").trim(),
-        barcode: String(r.barcode ?? "").trim(),
-      }))
-      .filter((r) => r.id && r.name);
-  }, [items]);
+  const stock = useCatalog("inventory", itemQuery, items);
+  const people = useCatalog("khatabook", selectedCustomer ? "" : customerQuery, customers);
+  const products = stock.rows.map(product);
+  const filteredCustomers = people.rows.map(customerOption);
 
-  function handleBarcodeDetected(code: string) {
-    const match = topItems.find((it) => it.barcode && it.barcode === code);
-    if (match) {
-      addToCart(match);
-      setScanNotice(`Added ${match.name} to cart`);
-    } else {
+  async function handleBarcodeDetected(code: string) {
+    const page = await lookup("inventory", code, null, "barcode").catch(() => null);
+    if (!page?.ok) return setScanNotice("Could not look up barcode. Try again.");
+    if (page.rows.length !== 1) {
       setItemQuery(code);
-      setScanNotice(`No item with barcode ${code} - add it from Inventory first`);
+      return setScanNotice(page.rows.length ? "Multiple items share this barcode. Choose the pack." : "Unknown barcode. Check inventory.");
     }
-    window.setTimeout(() => setScanNotice(""), 3000);
+    const match = product(page.rows[0]);
+    if (match.stock <= (cart.find(line => line.inventory_id === match.id)?.quantity ?? 0)) return setScanNotice("No more stock available");
+    addToCart(match);
+    setScanNotice("Added " + match.name + " to cart");
   }
-
-  const filteredItems = React.useMemo(() => {
-    const q = itemQuery.trim().toLowerCase();
-    if (!q) return [] as Array<{ id: string; name: string; stock: number; price: number; unit: string }>;
-    return topItems
-      .filter((it) => it.name.toLowerCase().includes(q))
-      .slice(0, 10);
-  }, [itemQuery, topItems]);
-
-  const customerOptions = React.useMemo(() => {
-    return (customers ?? [])
-      .map((r) => r as CustomerRow)
-      .map((r) => ({
-        id: toId(r.id),
-        name: String(r.customer_name ?? "").trim() || "Customer",
-        phone: String(r.phone_number ?? "").trim(),
-        total_debt: toNumber(r.total_debt),
-        credit_limit: toNumber(r.credit_limit) || 2000,
-      }))
-      .filter((r) => r.id);
-  }, [customers]);
-
-  const filteredCustomers = React.useMemo(() => {
-    const q = customerQuery.trim().toLowerCase();
-    if (!q) return customerOptions.slice(0, 10);
-    return customerOptions
-      .filter((c) => (c.name + " " + c.phone).toLowerCase().includes(q))
-      .slice(0, 10);
-  }, [customerOptions, customerQuery]);
-
-  React.useEffect(() => {
-    const cid = String(searchParams.get("customer") ?? "").trim();
-    if (cid) {
-      setCustomerId(cid);
-    }
-
-    // Arrived via a voice command ("sell rice") - prefill the search so
-    // the item shows up ready to tap into the cart.
-    const itemQ = String(searchParams.get("item") ?? "").trim();
-    if (itemQ) {
-      setItemQuery(itemQ);
-    }
-  }, [searchParams]);
-
-  React.useEffect(() => {
-    if (!customerId) return;
-    const c = customerOptions.find((x) => x.id === customerId);
-    if (!c) return;
-    setCustomerQuery(c.name + (c.phone ? ` (${c.phone})` : ""));
-  }, [customerId, customerOptions]);
 
   const total = React.useMemo(() => {
     return cart.reduce((sum, l) => sum + l.price_per_unit * l.quantity, 0);
   }, [cart]);
 
-  const selectedCustomer = React.useMemo(() => {
-    return customerOptions.find((c) => c.id === customerId) ?? null;
-  }, [customerOptions, customerId]);
-
   const limitReached = React.useMemo(() => {
     if (!selectedCustomer) return false;
     const nextDebt = (selectedCustomer.total_debt || 0) + total;
-    return nextDebt > (selectedCustomer.credit_limit || 2000);
+    return nextDebt > (selectedCustomer.credit_limit ?? 2000);
   }, [selectedCustomer, total]);
 
-  function addToCart(item: { id: string; name: string; price: number; unit: string }) {
+  function addToCart(item: ReturnType<typeof product>) {
     setCart((prev) => {
       const idx = prev.findIndex((p) => p.inventory_id === item.id);
       if (idx >= 0) {
+        if (prev[idx].quantity >= item.stock) return prev;
         const next = prev.slice();
         next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
         return next;
@@ -208,6 +152,7 @@ export function PosClient({
           unit_type: item.unit,
           price_per_unit: item.price,
           quantity: 1,
+          available: item.stock,
         },
       ];
     });
@@ -231,9 +176,9 @@ export function PosClient({
     setCheckoutError("");
     try {
       const res = await checkoutPos({
-        items: cart,
+        items: cart.map(({ inventory_id, item_name, unit_type, price_per_unit, quantity }) => ({ inventory_id, item_name, unit_type, price_per_unit, quantity })),
         payment_status: payment,
-        customer_id: payment === "pending" ? customerId : null,
+        customer_id: payment === "pending" ? customerId ?? null : null,
       });
       if (!res.ok) {
         setCheckoutError(res.error);
@@ -262,7 +207,8 @@ export function PosClient({
       }
 
       setCart([]);
-      setCustomerId("");
+      setCustomerQuery("");
+      selectCustomer(null);
       router.refresh();
     } finally {
       setBusy(null);
@@ -315,41 +261,20 @@ export function PosClient({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border border-border bg-background/40 p-4 backdrop-blur">
-          <div className="mb-3 text-sm font-semibold">Top Items</div>
+          <div className="mb-3 text-sm font-semibold">Products</div>
 
           <div className="mb-3 grid gap-2">
             <input
               value={itemQuery}
-              onChange={(e) => setItemQuery(e.target.value)}
-              placeholder="Search product (manual add)…"
+              onChange={(e) => { setScanNotice(""); setItemQuery(e.target.value); }}
+              placeholder="Search product or exact barcode…"
               className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"
             />
 
-            {filteredItems.length ? (
-              <div className="rounded-2xl border border-border bg-background/60 p-2">
-                {filteredItems.map((it) => (
-                  <button
-                    key={it.id}
-                    type="button"
-                    onClick={() => {
-                      addToCart(it);
-                      setItemQuery("");
-                    }}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm hover:bg-muted"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate font-medium">{it.name}</div>
-                      <div className="text-xs text-muted-foreground">{formatMoney(it.price)} {it.unit ? `· ${it.unit}` : ""}</div>
-                    </div>
-                    <div className="shrink-0 text-xs text-muted-foreground">Stock: {it.stock}</div>
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {topItems.map((it) => (
+            {products.map((it) => (
               <motion.button
                 key={it.id}
                 type="button"
@@ -359,6 +284,7 @@ export function PosClient({
                   "rounded-2xl border border-border bg-card p-3 text-left transition hover:bg-muted",
                   it.stock === 0 && "opacity-60",
                 )}
+                disabled={it.stock <= (cart.find(line => line.inventory_id === it.id)?.quantity ?? 0)}
                 onClick={() => addToCart(it)}
               >
                 <div className="truncate text-sm font-semibold">{it.name}</div>
@@ -369,12 +295,15 @@ export function PosClient({
               </motion.button>
             ))}
 
-            {!topItems.length ? (
-              <div className="col-span-full rounded-2xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
-                Add inventory items to use Quick Sell.
-              </div>
-            ) : null}
           </div>
+          {stock.loading && <p role="status">Loading products…</p>}
+          {stock.failed && <p role="alert">Could not load stock. <button type="button" onClick={stock.retry}>Retry stock</button></p>}
+          {stock.next && <button type="button" onClick={stock.more}>More products</button>}
+          {!stock.loading && !stock.failed && !products.length && (
+            itemQuery.trim()
+              ? <p>No matches. <button type="button" onClick={() => setItemQuery("")}>Clear search</button></p>
+              : <a href="/inventory?addItem=1">Add your first item</a>
+          )}
         </div>
 
         <div className="rounded-2xl border border-border bg-background/40 p-4 backdrop-blur">
@@ -421,6 +350,7 @@ export function PosClient({
                     <div className="w-8 text-center text-sm font-semibold">{l.quantity}</div>
                     <button
                       type="button"
+                      disabled={l.quantity >= l.available}
                       onClick={() => setQty(l.inventory_id, l.quantity + 1)}
                       className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-muted text-foreground"
                       aria-label="Increase"
@@ -452,7 +382,7 @@ export function PosClient({
                   onChange={(e) => {
                     setCustomerQuery(e.target.value);
                     setCustomerPickerOpen(true);
-                    setCustomerId("");
+                    selectCustomer(null);
                   }}
                   onFocus={() => setCustomerPickerOpen(true)}
                   onBlur={() => {
@@ -462,7 +392,9 @@ export function PosClient({
                   className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm"
                 />
 
-                {customerPickerOpen ? (
+                {missingCustomer && !selectedCustomer && !customerQuery && <p role="alert">Customer unavailable. Search again.</p>}
+                {people.failed && <p role="alert">Customer lookup unavailable. <button type="button" onMouseDown={e => e.preventDefault()} onClick={people.retry}>Retry customers</button></p>}
+                {customerPickerOpen && !people.failed ? (
                   <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-20 overflow-hidden rounded-2xl border border-border bg-background shadow-xl">
                     <div className="max-h-64 overflow-auto p-2">
                       {filteredCustomers.map((c) => (
@@ -471,8 +403,8 @@ export function PosClient({
                           type="button"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
-                            setCustomerId(c.id);
-                            setCustomerQuery(c.name + (c.phone ? ` (${c.phone})` : ""));
+                            selectCustomer(c);
+                            setCustomerQuery(pickerLabel(c));
                             setCustomerPickerOpen(false);
                           }}
                           className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm hover:bg-muted/40"
@@ -483,11 +415,13 @@ export function PosClient({
                               {c.phone ? c.phone + " · " : ""}Debt: ₹ {Math.round(c.total_debt || 0).toLocaleString("en-IN")}
                             </div>
                           </div>
-                          <div className="shrink-0 text-xs text-muted-foreground">Limit: ₹ {Math.round(c.credit_limit || 2000).toLocaleString("en-IN")}</div>
+                          <div className="shrink-0 text-xs text-muted-foreground">Limit: ₹ {Math.round(c.credit_limit ?? 2000).toLocaleString("en-IN")}</div>
                         </button>
                       ))}
 
-                      {!filteredCustomers.length ? (
+                      {people.loading && <p role="status">Loading customers…</p>}
+                      {people.next && <button type="button" onMouseDown={e => e.preventDefault()} onClick={people.more}>More customers</button>}
+                      {!people.loading && !filteredCustomers.length ? (
                         <div className="px-3 py-2 text-sm text-muted-foreground">No customers found.</div>
                       ) : null}
                     </div>

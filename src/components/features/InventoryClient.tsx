@@ -49,7 +49,7 @@ function EditInventoryDialog({ row, onClose }: { row: InventoryRow | null; onClo
           <DialogDescription>Update stock, price, or unit for this item.</DialogDescription>
         </DialogHeader>
 
-        <form action={formAction} className="grid gap-3">
+        <form onReset={(event) => event.preventDefault()} action={formAction} className="grid gap-3">
           <input type="hidden" name="id" value={String(row.id ?? "")} />
 
           <div className="grid gap-2">
@@ -154,16 +154,11 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
   const searchParams = useSearchParams();
   const { t } = useLocale();
   const [query, setQuery] = React.useState("");
-  const [lowStockOnly, setLowStockOnly] = React.useState(false);
+  const lowParam = searchParams.get("lowStock");
+  const [filter, setFilter] = React.useState<{ param: string | null; active: boolean } | null>(null);
+  const lowStockOnly = filter?.param === lowParam ? filter.active : lowParam === "1" || lowParam === "true";
   const [prioritySort, setPrioritySort] = React.useState(false);
   const [editing, setEditing] = React.useState<InventoryRow | null>(null);
-
-  React.useEffect(() => {
-    const lowStock = searchParams.get("lowStock");
-    if (lowStock === "1" || lowStock === "true") {
-      setLowStockOnly(true);
-    }
-  }, [searchParams]);
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -208,9 +203,6 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
 
   const [page, setPage] = React.useState(1);
 
-  React.useEffect(() => {
-    setPage(1);
-  }, [query, lowStockOnly, prioritySort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = React.useMemo(
@@ -227,7 +219,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
       <div className="grid gap-2 sm:flex sm:items-center sm:justify-between">
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder={t("inventory.search")}
           className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 sm:max-w-sm"
         />
@@ -237,7 +229,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
             <input
               type="checkbox"
               checked={lowStockOnly}
-              onChange={(e) => setLowStockOnly(e.target.checked)}
+              onChange={(e) => { setFilter({ param: lowParam, active: e.target.checked }); setPage(1); }}
               className="h-4 w-4 rounded border-border accent-primary"
             />
             {t("inventory.lowStockFilter")}
@@ -246,7 +238,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
             <input
               type="checkbox"
               checked={prioritySort}
-              onChange={(e) => setPrioritySort(e.target.checked)}
+              onChange={(e) => { setPrioritySort(e.target.checked); setPage(1); }}
               className="h-4 w-4 rounded border-border accent-primary"
             />
             {t("inventory.priority")}
@@ -419,7 +411,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
         </div>
       </div>
 
-      <EditInventoryDialog row={editing} onClose={() => setEditing(null)} />
+      <EditInventoryDialog key={String(editing?.id ?? "closed")} row={editing} onClose={() => setEditing(null)} />
     </div>
   );
 }

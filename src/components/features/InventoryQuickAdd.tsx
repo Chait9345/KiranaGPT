@@ -24,44 +24,44 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 const initialState: { ok: boolean; error?: string } = { ok: false };
 
 export function InventoryQuickAdd() {
+  const params = useSearchParams();
+  return <QuickAddForm key={params.toString()} />;
+}
+
+function QuickAddForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useLocale();
-  const [open, setOpen] = React.useState(false);
   const [scannerOpen, setScannerOpen] = React.useState(false);
   const [barcode, setBarcode] = React.useState("");
   const [scannedName, setScannedName] = React.useState("");
   const [lookupNotice, setLookupNotice] = React.useState<string | null>(null);
   const [lookingUp, setLookingUp] = React.useState(false);
-  const [state, formAction, pending] = useActionState(quickAddInventoryItem, initialState);
 
   const prefillItem = searchParams.get("prefillItem") ?? "";
   const prefillQty = searchParams.get("prefillQty") ?? "";
   const prefillUnit = searchParams.get("prefillUnit") ?? "";
-  const hasPrefill = Boolean(prefillItem || prefillQty || prefillUnit);
+  const hasPrefill = Boolean(searchParams.get("addItem") === "1" || prefillItem || prefillQty || prefillUnit);
 
-  // Opened via a voice command ("add 5kg sugar") - auto-open prefilled
-  // instead of making the user retype what they just said.
-  React.useEffect(() => {
-    if (hasPrefill) setOpen(true);
-  }, [hasPrefill]);
-
-  React.useEffect(() => {
-    if (state.ok) {
+  const [open, setOpen] = React.useState(hasPrefill);
+  const [state, formAction, pending] = useActionState(async (previous: typeof initialState, form: FormData) => {
+    const result = await quickAddInventoryItem(previous, form);
+    if (result.ok) {
       setOpen(false);
       setBarcode("");
       setScannedName("");
       setLookupNotice(null);
       if (hasPrefill) {
         const params = new URLSearchParams(searchParams.toString());
+        params.delete("addItem");
         params.delete("prefillItem");
         params.delete("prefillQty");
         params.delete("prefillUnit");
         router.replace(params.toString() ? `/inventory?${params.toString()}` : "/inventory");
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.ok]);
+    return result;
+  }, initialState);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
