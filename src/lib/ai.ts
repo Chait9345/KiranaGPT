@@ -63,7 +63,7 @@ export async function askAI(input: AskInput): Promise<string> {
 
   let code: AiErrorCode = "aiFailed";
   const queue = models(input.image ? "vision" : "text");
-  let waited = false;
+  let waits = 0;
   for (let i = 0; i < queue.length; i++) {
     const model = queue[i];
     const left = deadline - Date.now();
@@ -73,6 +73,8 @@ export async function askAI(input: AskInput): Promise<string> {
         model,
         max_completion_tokens: input.maxTokens ?? 1024,
         messages: [{ role: "system", content: input.system }, { role: "user", content: user }],
+        // Copying and choosing from a list should give the same answer every time.
+        ...(input.json ? { temperature: 0 } : {}),
         ...reasoning(model),
         ...(input.json === true ? { response_format: { type: "json_object" } } : {}),
         ...(typeof input.json === "object"
@@ -87,10 +89,10 @@ export async function askAI(input: AskInput): Promise<string> {
       const name = error instanceof Error ? error.name : "unknown";
       console.error("AI request failed", model, status ?? name);
       code = status === 429 ? "aiBusy" : /timeout/i.test(name) || /timed out/i.test(String(error)) ? "aiTimeout" : "aiFailed";
-      // Every model is busy. Wait once, when there is still time for an answer after it.
-      const pause = status === 429 && i === queue.length - 1 && !waited ? waitFor(error) : Infinity;
+      // Every model is busy. Wait, when there is still time for an answer after it.
+      const pause = status === 429 && i === queue.length - 1 && waits < 2 ? waitFor(error) : Infinity;
       if (Date.now() + pause + 8_000 < deadline) {
-        waited = true;
+        waits++;
         await new Promise((resolve) => setTimeout(resolve, pause));
         i--;
       }
