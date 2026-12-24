@@ -152,7 +152,9 @@ export type Totals = {
   costs: Array<number | null>;
 };
 
-export function totals(amounts: Array<number | null>, billTotal: number | null, share: boolean): Totals {
+/** `returned` is the money for goods taken back. The bill total is already lower by it. */
+export function totals(amounts: Array<number | null>, printedTotal: number | null, share: boolean, returned = 0): Totals {
+  const billTotal = printedTotal === null ? null : Math.round((printedTotal + returned) * 100) / 100;
   if (!amounts.length || amounts.some((amount) => amount === null)) return { sum: null, other: 0, suspicious: false, costs: amounts };
   const sum = Math.round((amounts as number[]).reduce((all, amount) => all + amount * 100, 0)) / 100;
   const other = billTotal === null ? 0 : Math.round((billTotal - sum) * 100) / 100;
@@ -161,8 +163,10 @@ export function totals(amounts: Array<number | null>, billTotal: number | null, 
 
 export const checkLine = (n: LineNumbers, cost: number | null): Check => checkCount({ ...n, cost });
 
+export const returnedMoney = (returned: ReadBill["returned"]): number => returned.reduce((sum, { amount }) => sum + Math.round((amount ?? 0) * 100), 0) / 100;
+
 /** Sharing is on by default only when the difference could really be tax or discount. */
 export function sharesByDefault(bill: ReadBill): boolean {
-  const { sum, other, suspicious } = totals(bill.lines.map((line) => line.amount), bill.total, false);
+  const { sum, other, suspicious } = totals(bill.lines.map((line) => line.amount), bill.total, false, returnedMoney(bill.returned));
   return sum !== null && other !== 0 && !suspicious;
 }

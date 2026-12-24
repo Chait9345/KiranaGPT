@@ -383,8 +383,8 @@ test("an empty shop fills its stock from the first bill, and the dashboard and D
   await expect(page.getByRole("link", { name: /Ask SAMPLE DISTRIBUTORS for 2 pcs Gluco Biscuit 100g.*Worth about ₹15/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Check the price of Neem Soap 125g.*It cost you ₹22.50 and you sell it at ₹20/ })).toBeVisible();
 
-  // The AI chooses among these. An unknown job and an invented number are both dropped.
-  await bench("ai", { replies: [{ content: { jobs: [{ id: 2, reason: "Every soap loses you money until the price goes up." }, { id: 1, reason: "Ask today, it is worth ₹999." }, { id: 77, reason: "Buy gold." }] } }] });
+  // The AI may choose inside each kind of job and say why. An invented number and a job that does not exist are both dropped.
+  await bench("ai", { replies: [{ content: { a_first: { a_id: 1, b_reason: "Ask today, it is worth ₹999." }, b_second: { a_id: 2, b_reason: "Every soap loses you money until the price goes up." }, c_third: { a_id: 77, b_reason: "Buy gold." } } }] });
   await page.goto("/insights");
   const dimaag = page.locator("section").filter({ has: page.getByRole("heading", { name: "Dimaag AI" }) });
   await expect(dimaag.getByText("Every soap loses you money until the price goes up.")).toBeVisible();

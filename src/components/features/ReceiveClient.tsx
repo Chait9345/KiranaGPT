@@ -14,7 +14,7 @@ import { FormError } from "@/components/ui/field";
 import { matchBill, readBillPhoto, saveDelivery, type DeliveryError, type ReadResult, type SaveResult } from "@/lib/actions/receive";
 import type { Page, Product } from "@/lib/catalog";
 import { readDeliveryDraft, startNextDelivery, updateDeliveryDraft, useDeliveryDraft, type DeliveryDraft } from "@/lib/delivery-draft";
-import { emptyLine, freshFrom, lineFromReading, lineNumbers, lineReady, sharesByDefault, totals, withProduct, type DraftLine } from "@/lib/delivery-form";
+import { emptyLine, freshFrom, lineFromReading, lineNumbers, lineReady, returnedMoney, sharesByDefault, totals, withProduct, type DraftLine } from "@/lib/delivery-form";
 import type { ReadBill } from "@/lib/bill-reading";
 import { billPhoto } from "@/lib/handoff";
 import { rupees } from "@/lib/money";
@@ -97,10 +97,11 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
     update((now) => {
       const lines = [...now.lines, ...bill.lines.map((line) => lineFromReading(line, crypto.randomUUID()))];
       const total = bill.total === null ? now.total : String(bill.total);
+      const returned = [...now.returned, ...bill.returned];
       return {
-        started: true, fromPhoto: true, lines, total,
+        started: true, fromPhoto: true, lines, returned, total,
         supplier: now.supplier || bill.supplier, billNo: now.billNo || bill.billNo, billDate: now.billDate || (bill.billDate ?? ""),
-        share: sharesByDefault({ ...bill, total: rupeesIn(total), lines: lines.flatMap((line) => line.read ?? []) }),
+        share: sharesByDefault({ ...bill, total: rupeesIn(total), returned, lines: lines.flatMap((line) => line.read ?? []) }),
       };
     });
   }
@@ -146,7 +147,8 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
   };
 
   const numbers = draft.lines.map(lineNumbers);
-  const sum = totals(numbers.map((n) => n.amount), rupeesIn(draft.total), draft.share);
+  const takenBack = returnedMoney(draft.returned);
+  const sum = totals(numbers.map((n) => n.amount), rupeesIn(draft.total), draft.share, takenBack);
   const ready = draft.lines.filter(lineReady).length;
   const waiting = ready < draft.lines.length || (draft.earlier !== null && !draft.again);
 
@@ -165,7 +167,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
     setBusy("saving");
     const result: SaveResult | null = await saveDelivery({
       requestId: draft.requestId, fromPhoto: draft.fromPhoto, supplier: draft.supplier, billNo: draft.billNo, billDate: draft.billDate,
-      total: rupeesIn(draft.total), share: draft.share, again: draft.again,
+      total: rupeesIn(draft.total), share: draft.share, returned: takenBack, again: draft.again,
       lines: draft.lines.map((line, i) => ({
         itemId: line.product?.id ?? null,
         fresh: line.product || !line.fresh ? null : { ...line.fresh, price: Number(line.fresh.price) },
@@ -293,6 +295,12 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
       <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 text-sm">
         <Row label={t("receive.sum")} value={sum.sum === null ? "–" : rupees(sum.sum)} />
         {sum.sum === null ? <p className="text-muted-foreground">{t("receive.noSum")}</p> : null}
+        {draft.returned.length ? (
+          <div>
+            <Row label={t("receive.returned")} value={takenBack ? `-${rupees(takenBack)}` : "–"} />
+            <p className="text-muted-foreground">{t("receive.returnedHint", { items: draft.returned.map((item) => item.text || t("receive.typed")).join(", ") })}</p>
+          </div>
+        ) : null}
         {sum.other !== 0 ? (
           <>
             <Row label={t("receive.other")} value={`${sum.other > 0 ? "+" : ""}${rupees(sum.other)}`} />

@@ -56,6 +56,19 @@ export function alike<T extends { name: string }>(line: string, products: T[]): 
     .sort((a, b) => b.score - a.score);
 }
 
+/** Products a sentence talks about: "चीनी कितनी बची है" is about Sugar. For each word, only the products it fits best. */
+export function mentioned<T extends { name: string }>(sentence: string, products: T[], most = 8): T[] {
+  const said = new Set(words(sentence));
+  const found = products.flatMap((product) => {
+    const name = [...new Set(words(product.name))];
+    const hits = name.filter((word) => said.has(word));
+    return hits.length ? [{ product, hits, share: hits.length / name.length }] : [];
+  });
+  const best = new Map<string, number>();
+  for (const { hits, share } of found) for (const word of hits) best.set(word, Math.max(share, best.get(word) ?? 0));
+  return found.filter(({ hits, share }) => hits.some((word) => share === best.get(word))).sort((a, b) => b.share - a.share).slice(0, most).map(({ product }) => product);
+}
+
 export const closest = <T extends { name: string }>(line: string, products: T[], most = 3): T[] =>
   alike(line, products).slice(0, most).map(({ product }) => product);
 

@@ -9,6 +9,7 @@ export const maxDuration = 60;
 
 export async function GET(request: Request) {
   if (process.env.VERCEL_ENV !== "preview") return new Response("Not found", { status: 404 });
+  const trim = new URL(request.url).searchParams.has("trim");
   const ids = (new URL(request.url).searchParams.get("ids") ?? "").split(",").filter((id) => /^\d{3}$/.test(id)).slice(0, 3);
   const results = [];
   for (const id of ids) {
@@ -16,7 +17,8 @@ export async function GET(request: Request) {
     try {
       const photo = await fetch(`https://raw.githubusercontent.com/zzzDavid/ICDAR-2019-SROIE/master/data/img/${id}.jpg`);
       if (!photo.ok) throw new Error(`photo ${photo.status}`);
-      const small = await sharp(Buffer.from(await photo.arrayBuffer())).resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
+      const whole = Buffer.from(await photo.arrayBuffer());
+      const small = await sharp(trim ? await sharp(whole).median(5).trim({ threshold: 40 }).toBuffer() : whole).resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 85 }).toBuffer();
       const image = `data:image/jpeg;base64,${small.toString("base64")}`;
       const answer = await askAI({ system: billPrompt, text: "Copy this bill.", image, json: { name: "supplier_bill", schema: billSchema }, maxTokens: 6000, timeoutMs: 50_000 });
       const raw = extractJson(answer);

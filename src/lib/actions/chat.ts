@@ -6,11 +6,11 @@ import { answerFromFacts, HISTORY_DAYS } from "@/lib/assistant-ai";
 import { readDeliveries } from "@/lib/deliveries";
 import { readBillsSince, readPaymentsSince } from "@/lib/shop-data";
 import { rupees } from "@/lib/money";
-import { closest } from "@/lib/match";
+import { closest, mentioned } from "@/lib/match";
 import { readShopNow } from "@/lib/read-todo";
 import { quantityText } from "@/lib/quantity";
-import { bestSellers, collectedSince, creditFacts, LOW_STOCK_BELOW, salesBetween, salesInWords, standingPayments, stockFacts } from "@/lib/shop-facts";
-import { formatIst, istDayStart } from "@/lib/time";
+import { bestSellers, collectedSince, creditFacts, LOW_STOCK_BELOW, salesBetween, salesInWords, standingPayments, stockFacts, udhaarTaken } from "@/lib/shop-facts";
+import { formatDay, formatIst, istDay, istDayStart, istWeekday } from "@/lib/time";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 export type ChatResult = { ok: true; reply: string } | { ok: false; error: AiErrorCode | "signin" | "tooLong" | "shopData" };
@@ -38,7 +38,8 @@ export async function askShopAssistant(history: ChatMessage[], message: string):
   const collected = (from: Date) => rupees(collectedSince(payments, from).total);
   // A shop can have thousands of items. The ones in the question go first, then
   // as many others as fit, because the AI only takes a few thousand words.
-  const asked = closest(question, items.map((i) => ({ ...i, name: i.item_name })), 30);
+  const named = items.map((i) => ({ ...i, name: i.item_name }));
+  const asked = [...mentioned(question, named), ...closest(question, named, 30)];
   const listed = [...new Set([...asked.map((i) => i.id), ...items.map((i) => i.id)])].slice(0, 60);
   const sellers = (from: Date) => bestSellers(bills, from).map((l) => `${l.item_name}: ${quantityText(l.quantity, l.unit)} for ${rupees(l.amount)}`);
   const shown = new Set(listed);
@@ -47,6 +48,11 @@ export async function askShopAssistant(history: ChatMessage[], message: string):
     sales: {
       today: salesInWords(salesBetween(bills, istDayStart(now))),
       yesterday: salesInWords(salesBetween(bills, istDayStart(now, 1), istDayStart(now))),
+      earlier_days: [2, 3, 4, 5, 6].map((ago) => {
+        const day = istDayStart(now, ago);
+        const { bills: n, total } = salesBetween(bills, day, istDayStart(now, ago - 1));
+        return { day: `${istWeekday(day)}, ${formatDay(istDay(day))}`, bills: n, total: rupees(total) };
+      }),
       last_7_days: salesInWords(salesBetween(bills, istDayStart(now, 6))),
       last_30_days: salesInWords(salesBetween(bills, istDayStart(now, HISTORY_DAYS - 1))),
     },
@@ -68,6 +74,7 @@ export async function askShopAssistant(history: ChatMessage[], message: string):
     udhaar: {
       total_outstanding: rupees(credit.outstanding),
       paid_back: { today: collected(istDayStart(now)), last_7_days: collected(istDayStart(now, 6)), last_30_days: collected(since) },
+      taken_today: udhaarTaken(bills, istDayStart(now)).map((c) => ({ customer: c.customer, amount: rupees(c.amount) })),
       customers_who_owe: credit.debtors.length,
       customers: credit.debtors.slice(0, 30).map((c) => ({ name: c.customer_name, owes: rupees(c.total_debt), limit: rupees(c.credit_limit) })),
       recent_payments: standingPayments(payments).slice(0, 10).map((p) => ({ from: p.customer, paid: rupees(p.amount), by: p.method, when: formatIst(p.created_at) })),

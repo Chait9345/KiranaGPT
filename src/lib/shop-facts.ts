@@ -116,6 +116,18 @@ export function standingPayments(payments: Payment[]): Payment[] {
   return payments.filter((p) => !p.undoes && !undone.has(p.id));
 }
 
+/** Who took udhaar since `from`, and how much altogether. */
+export function udhaarTaken(bills: Bill[], from: Date): Array<{ customer: string; amount: number }> {
+  const taken = new Map<string, { customer: string; amount: number }>();
+  for (const bill of bills) {
+    if (bill.cancelled || bill.payment !== "udhaar" || new Date(bill.created_at).getTime() < from.getTime()) continue;
+    const key = bill.customer_id ?? bill.customer;
+    const before = taken.get(key)?.amount ?? 0;
+    taken.set(key, { customer: bill.customer || "name not known", amount: (paise(before) + paise(bill.total_amount)) / 100 });
+  }
+  return [...taken.values()];
+}
+
 /** Money for the AI is written out, so it copies "₹62.50" instead of retyping 62.5. */
 export const salesInWords = (s: SalesTotals) => ({ bills: s.bills, total: rupees(s.total), cash: rupees(s.cash), upi: rupees(s.upi), udhaar: rupees(s.udhaar) });
 

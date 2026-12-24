@@ -5,7 +5,7 @@ import { onlyKnownNumbers, toDoList } from "../../src/lib/todo.ts";
 
 const hindi = /[\u0900-\u097F]/;
 /** ₹1,850 and ₹१८५० are the same amount. */
-const plain = (text) => text.normalize("NFKC").replace(/[\u0966-\u096F]/g, (digit) => String(digit.charCodeAt(0) - 0x966)).replace(/(\d),(?=\d)/g, "$1");
+const plain = (text) => text.normalize("NFKC").replace(/[\u0966-\u096F]/g, (digit) => String(digit.charCodeAt(0) - 0x966)).replace(/(\d),(?=\d)/g, "$1").replace(/[’‘]/g, "'");
 
 export function scoreAnswer({ ask, expect = [], never = [] }, answer, facts) {
   const text = plain(answer), wrong = [];
