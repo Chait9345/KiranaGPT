@@ -1,4 +1,4 @@
-import { askAI, extractJson } from "./ai.ts";
+import { askAI, extractJson, type AiCall } from "./ai.ts";
 import { aiLanguageInstruction, translate, type Locale, type Translate } from "./i18n/dictionary.ts";
 import { quantityText } from "./quantity.ts";
 import { bestSellers, type Bill } from "./shop-facts.ts";
@@ -17,7 +17,7 @@ const examples: Record<Locale, string> = {
  * jobs of the same kind and says why. The answer's form only allows jobs that
  * exist, and a reason with a number that is not in the records is dropped.
  */
-export async function pickWithAi(todos: ToDo[], bills: Bill[], locale: Locale, now: Date): Promise<Array<{ todo: ToDo; reason: string }>> {
+export async function pickWithAi(todos: ToDo[], bills: Bill[], locale: Locale, now: Date, log?: (call: AiCall) => void): Promise<Array<{ todo: ToDo; reason: string }>> {
   const english: Translate = (key, values) => translate("en", key, values);
   const slots = firstOnes(todos);
   if (!slots.length) return [];
@@ -56,7 +56,7 @@ export async function pickWithAi(todos: ToDo[], bills: Bill[], locale: Locale, n
         }])),
       },
     },
-    maxTokens: 1500, timeoutMs: 20_000, think: true,
+    maxTokens: 1500, timeoutMs: 20_000, think: true, log,
   })) as Record<string, { a_id?: unknown; b_reason?: unknown } | undefined>;
 
   const used = new Set<ToDo>();

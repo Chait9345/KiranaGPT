@@ -52,8 +52,9 @@ export function spokenNumber(said: string): number | null {
   return value >= 0 && value <= 10_000_000 ? value : null;
 }
 
+const pieces = (text: string) => plain(text).replace(/(\d),(?=\d)/g, "$1").match(/\d+(?:\.\d+)?|[\p{L}\p{M}]+/gu) ?? [];
 /** True when every word is really in what was said, so the AI cannot add a number of its own. */
 export function wasSaid(part: string, whole: string): boolean {
-  const said = plain(whole).replace(/(\d),(?=\d)/g, "$1");
-  return plain(part).replace(/(\d),(?=\d)/g, "$1").split(/[\s-]+/).filter(Boolean).every((word) => said.includes(word));
+  const said = new Set(pieces(whole));
+  return pieces(part).every((word) => said.has(word));
 }

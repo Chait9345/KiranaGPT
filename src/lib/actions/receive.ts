@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { aiErrorCode, askAI, extractJson, type AiErrorCode } from "@/lib/ai";
-import { requireAiAccess } from "@/lib/ai-access";
+import { logAi, requireAiAccess } from "@/lib/ai-access";
 import { billPrompt, billSchema, MAX_LINES, toReadBill, type ReadBill, type ReadLine } from "@/lib/bill-reading";
 import type { Product } from "@/lib/catalog";
 import type { FixKind } from "@/lib/deliveries";
@@ -25,7 +25,7 @@ export async function readBillPhoto(image: string): Promise<ReadResult> {
   if (!access.ok) return access;
   try {
     return { ok: true, bill: toReadBill(extractJson(await askAI({
-      system: billPrompt, text: "Copy this bill.", image, json: { name: "supplier_bill", schema: billSchema }, maxTokens: 6000, timeoutMs: 50_000,
+      system: billPrompt, text: "Copy this bill.", image, json: { name: "supplier_bill", schema: billSchema }, maxTokens: 6000, timeoutMs: 50_000, log: logAi(access, "bill"),
     }))) };
   } catch (error) {
     return { ok: false, error: aiErrorCode(error) };
@@ -96,7 +96,8 @@ export async function matchBill(input: { supplier: string; billNo: string; billD
 async function suggestWithAi(texts: string[], matches: LineMatch[], products: Product[]) {
   const unknown = texts.flatMap((text, i) => (text && !matches[i].item && !matches[i].suggestions.length ? [i] : [])).slice(0, 40);
   if (!unknown.length || !products.length) return;
-  if (!(await requireAiAccess()).ok) return;
+  const access = await requireAiAccess();
+  if (!access.ok) return;
   const list = products.slice(0, 400);
   try {
     const answer = extractJson(await askAI({
@@ -115,7 +116,7 @@ async function suggestWithAi(texts: string[], matches: LineMatch[], products: Pr
           } } },
         },
       },
-      maxTokens: 2000, timeoutMs: 12_000,
+      maxTokens: 2000, timeoutMs: 12_000, log: logAi(access, "match"),
     })) as { matches?: Array<{ line?: unknown; product?: unknown }> };
     for (const { line, product } of Array.isArray(answer?.matches) ? answer.matches : []) {
       const [match, item] = [matches[Number(line)], typeof product === "number" ? list[product] : undefined];

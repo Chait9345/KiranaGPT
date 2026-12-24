@@ -1,5 +1,7 @@
 import type { SupabaseClient, User } from "@supabase/supabase-js";
+import { after } from "next/server";
 
+import type { AiCall } from "@/lib/ai";
 import { createLimiter } from "@/lib/limiter";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -19,3 +21,13 @@ export async function requireAiAccess(): Promise<AiAccess> {
   if (!mayCall(user.id)) return { ok: false, error: "aiBusy" };
   return { ok: true, user, db };
 }
+
+/** Keeps how long an AI call took and whether it worked, for the shop itself. Never a question, an answer or a photo. */
+export const logAi = ({ db, user }: { db: SupabaseClient; user: User }, feature: "bill" | "match" | "assistant" | "task" | "voice" | "dimaag") => (call: AiCall) => {
+  after(async () => {
+    const { error } = await db.from("ai_calls").insert({
+      owner_id: user.id, feature, model: call.model, ms: Math.round(call.ms), ok: call.ok, problem: call.problem ?? null, tokens_in: call.tokensIn ?? null, tokens_out: call.tokensOut ?? null,
+    });
+    if (error) console.error("AI call not recorded", error.code);
+  });
+};

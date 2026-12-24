@@ -4,6 +4,7 @@ import { users } from "../bench/seed.mjs";
 
 export async function bench<T = unknown>(action: string, body: unknown = {}): Promise<T> {
   const res = await fetch(`http://127.0.0.1:${GATEWAY_PORT}/bench/${action}`, { method: "POST", body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`bench ${action}: ${await res.text()}`); // a typo in a test's SQL must not look like an empty shop
   return res.json() as Promise<T>;
 }
 
