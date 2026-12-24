@@ -75,8 +75,8 @@ export async function askAI(input: AskInput): Promise<string> {
         model,
         max_completion_tokens: input.maxTokens ?? 1024,
         messages: [{ role: "system", content: input.system }, { role: "user", content: user }],
-        // Copying and choosing from a list should give the same answer every time.
-        ...(input.json ? { temperature: 0 } : {}),
+        // The same bill or question should give the same answer every time.
+        temperature: 0,
         ...reasoning(model, input.think === true),
         ...(input.json === true ? { response_format: { type: "json_object" } } : {}),
         ...(typeof input.json === "object"
