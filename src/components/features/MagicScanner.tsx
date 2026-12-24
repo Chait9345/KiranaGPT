@@ -62,7 +62,8 @@ export function MagicScanner({ owner }: { owner: string }) {
               screenshotQuality={0.92}
               forceScreenshotSourceSize
               videoConstraints={{ facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } }}
-              onUserMedia={() => setCamera("on")}
+              // Only once there is a picture. Before that, taking a photo would do nothing.
+              onLoadedData={() => setCamera("on")}
               onUserMediaError={() => setCamera("failed")}
               className="max-h-[70dvh] w-full object-contain"
             />

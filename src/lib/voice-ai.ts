@@ -18,7 +18,7 @@ const prompt = [
   "check_stock: how much of one named item is left, or whether there is any, like 'chawal kitna bacha hai' or 'ghee hai kya'.",
   "receive: goods from a supplier have come, or a supplier's bill should be scanned.",
   "open_dashboard, open_inventory, open_ledger (udhaar, khata), open_bills, open_insights: open that screen.",
-  "ask: any other question about the shop, like sales, udhaar, what is running low, or what suppliers owe.",
+  "ask: any other question about the shop, like sales, udhaar, what is running low, what a customer owes or paid, or what a supplier did not deliver. A question about a person or a company by name is about the shop.",
   "unknown: not about the shop, or not clear.",
   "b_item: the item as it was said, without quantity and unit. Null when no item was named.",
   "c_item_in_english: what that item is called in English, like onion for प्याज़ and wheat flour for आटा. A brand keeps its own name, like Parle-G for पारले जी.",
