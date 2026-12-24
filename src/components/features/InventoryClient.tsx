@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { BarcodeField } from "@/components/features/BarcodeField";
 import { updateInventoryItem, type ItemState } from "@/lib/actions/inventory";
+import { otherNames } from "@/lib/kirana-words";
 import { rupees } from "@/lib/money";
 import { quantityText, toThousandths } from "@/lib/quantity";
 import { isLowStock } from "@/lib/shop-facts";
@@ -110,12 +111,13 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
+    const names = otherNames(q); // चावल finds Rice
     const base = rows.filter((r) => {
       const name = String(r.item_name ?? "").toLowerCase();
       const stock = Number(r.stock_level ?? 0) || 0;
 
       if (lowStockOnly && !isLowStock(stock)) return false;
-      if (q && !name.includes(q) && !String(r.barcode ?? "").startsWith(q)) return false;
+      if (q && !names.some((word) => name.includes(word)) && !String(r.barcode ?? "").startsWith(q)) return false;
       return true;
     });
 

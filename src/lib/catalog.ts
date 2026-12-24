@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { barcodeSpellings } from "./barcode.ts";
+import { otherNames } from "./kirana-words.ts";
 
 export const stockFields = "id,item_name,stock_level,price_per_unit,unit_type,barcode";
 export const customerFields = "id,customer_name,phone_number,total_debt,credit_limit";
@@ -41,10 +42,10 @@ export async function readPage(
     } else if (mode === "search" && q) {
       // Quote values for PostgREST's logical filter grammar. Never interpolate field names.
       const literal = (value: string) => JSON.stringify(value);
-      const pattern = literal("%" + q.replace(/[\\%_]/g, "\\$&") + "%");
+      const pattern = (value: string) => literal("%" + value.replace(/[\\%_]/g, "\\$&") + "%");
       request.or(stock
-        ? "item_name.ilike." + pattern + barcodeSpellings(q).map((code) => ",barcode.eq." + literal(code)).join("")
-        : "customer_name.ilike." + pattern + ",phone_number.ilike." + pattern);
+        ? otherNames(q).map((name) => "item_name.ilike." + pattern(name)).join(",") + barcodeSpellings(q).map((code) => ",barcode.eq." + literal(code)).join("")
+        : "customer_name.ilike." + pattern(q) + ",phone_number.ilike." + pattern(q));
     } else if (mode !== "search") return { ok: false };
     if (cursor) request.gt("id", cursor);
     const { data, error } = await request.order("id").limit(size + 1).overrideTypes<Row[], { merge: false }>();

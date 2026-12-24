@@ -3,7 +3,7 @@
 // own list decides which item it is.
 
 import { inOurUnit } from "./bill-reading.ts";
-import { closest, textKey } from "./match.ts";
+import { alike, textKey } from "./match.ts";
 
 export const SCREENS = {
   open_dashboard: "/dashboard", open_inventory: "/inventory", open_ledger: "/ledger", open_bills: "/bills",
@@ -42,7 +42,11 @@ export function spokenItems<T extends { name: string }>(names: string[], items: 
     const exact = items.filter((item) => textKey(item.name) === textKey(name));
     if (exact.length) return exact;
   }
-  return [...new Set(said.flatMap((name) => closest(name, items, 6)))];
+  // "haldi powder" also looks a little like Chilli Powder. Only the best ones count.
+  const scores = new Map<T, number>();
+  for (const { product, score } of said.flatMap((name) => alike(name, items))) scores.set(product, Math.max(score, scores.get(product) ?? 0));
+  const best = Math.max(0, ...scores.values());
+  return [...scores].filter(([, score]) => score >= best * 0.85).sort((a, b) => b[1] - a[1]).map(([item]) => item);
 }
 
 /** "500 gram" for an item kept in kg is 0.5. Null when the two cannot be compared, or nothing was said. */

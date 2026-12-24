@@ -2,6 +2,8 @@
 // ever suggested here. The owner confirms, and the confirmed name is remembered
 // for that supplier.
 
+import { commonName } from "./kirana-words.ts";
+
 /** A name without capitals, signs and extra spaces, in any script. */
 export function textKey(text: string): string {
   return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}.]+/gu, " ").replace(/(?<!\d)\.|\.(?!\d)/g, " ").replace(/\s+/g, " ").trim();
@@ -27,7 +29,7 @@ export function sizesAgree(a: string, b: string): boolean {
 }
 
 const words = (text: string) =>
-  textKey(text.normalize("NFKC").replace(new RegExp(SIZE.source, "giu"), " ")).split(" ").filter((word) => word.length > 1 && !/^[\d.]+$/.test(word));
+  textKey(text.normalize("NFKC").replace(new RegExp(SIZE.source, "giu"), " ")).split(" ").filter((word) => word.length > 1 && !/^[\d.]+$/.test(word)).map(commonName);
 
 /** Bills shorten words: BSCT is biscuit. The letters appear in the same order, starting with the same one. */
 function shortFor(short: string, long: string): boolean {
@@ -44,17 +46,18 @@ function likeness(a: string[], b: string[]): number {
   return (2 * scores.reduce((sum, score) => sum + score, 0)) / (a.length + b.length);
 }
 
-/** The closest products first. Never one with a different printed size. */
-export function closest<T extends { name: string }>(line: string, products: T[], most = 3): T[] {
+/** Products that could be meant, the most alike first. Never one with a different printed size. */
+export function alike<T extends { name: string }>(line: string, products: T[]): Array<{ product: T; score: number }> {
   const wanted = words(line);
   return products
     .filter((product) => sizesAgree(line, product.name))
     .map((product) => ({ product, score: likeness(wanted, words(product.name)) }))
     .filter(({ score }) => score >= 0.4)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, most)
-    .map(({ product }) => product);
+    .sort((a, b) => b.score - a.score);
 }
+
+export const closest = <T extends { name: string }>(line: string, products: T[], most = 3): T[] =>
+  alike(line, products).slice(0, most).map(({ product }) => product);
 
 /** One or two letters read differently, like PWDR and PWDK. Numbers must be exactly the same. */
 export function nearlySame(a: string, b: string): boolean {
