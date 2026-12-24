@@ -76,4 +76,4 @@ The whole app in a real browser on a small computer with 2 processor cores, made
 | 2,000 | 5,400 | 301 ms (slowest 432) | 300 ms (slowest 304) | 138 ms (slowest 138) | 945 ms (slowest 1181) | 910 ms (slowest 2334) | 480 ms (slowest 511) | 473 ms (slowest 528) | 16 |
 | 10,000 | 5,400 | 299 ms (slowest 411) | 297 ms (slowest 301) | 149 ms (slowest 149) | 1228 ms (slowest 1276) | 1391 ms (slowest 2826) | 1169 ms (slowest 1241) | 507 ms (slowest 557) | 32 |
 
-Search waits 0.25 s after the last letter on purpose.
+Search waits 0.22 s after the last letter on purpose.
