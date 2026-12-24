@@ -14,7 +14,9 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const photo = photos[Number(params.get("n")) - 1];
   if (!photo) return Response.json({ error: "n is 1 to 6" }, { status: 400 });
-  const config = JSON.parse(Buffer.from(params.get("c") ?? "e30", "base64url").toString()) as Config;
+  const [name, at] = [params.get("c") ?? "", params.get("at") ?? ""];
+  if (!/^[a-z0-9-]+$/.test(name) || !/^[0-9a-f]{40}$/.test(at)) return Response.json({ error: "c and at are needed" }, { status: 400 });
+  const config = (await (await fetch(`https://raw.githubusercontent.com/Chait9345/KiranaGPT/${at}/tests/eval/configs/${name}.json`)).json()) as Config;
 
   const source = sharp(await readFile(photo));
   const { width = 0, height = 0 } = await source.metadata();
