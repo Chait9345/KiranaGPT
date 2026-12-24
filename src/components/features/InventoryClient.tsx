@@ -15,7 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { updateInventoryItem, type UpdateInventoryState } from "@/lib/actions/inventory";
+import { updateInventoryItem, type ItemState } from "@/lib/actions/inventory";
+import { rupees } from "@/lib/money";
+import { isLowStock } from "@/lib/shop-facts";
+import { Field, FormError } from "@/components/ui/field";
 import { PAGE_SIZE, PaginationBar } from "@/components/ui/pagination-bar";
 import { useLocale } from "@/components/providers/LocaleProvider";
 
@@ -29,104 +32,37 @@ type InventoryRow = {
   barcode?: unknown;
 };
 
-const editInitialState: UpdateInventoryState = { ok: false };
-
-function EditInventoryDialog({ row, onClose }: { row: InventoryRow | null; onClose: () => void }) {
-  const [state, formAction, pending] = useActionState(updateInventoryItem, editInitialState);
-
-  React.useEffect(() => {
-    if (state.ok) onClose();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.ok]);
-
-  if (!row) return null;
+function EditInventoryDialog({ row, onClose }: { row: InventoryRow; onClose: () => void }) {
+  const { t } = useLocale();
+  const [state, formAction, pending] = useActionState(async (previous: ItemState, form: FormData) => {
+    const result = await updateInventoryItem(previous, form);
+    if (result.ok) onClose();
+    return result;
+  }, { ok: false });
 
   return (
-    <Dialog open={Boolean(row)} onOpenChange={(o) => !o && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Item</DialogTitle>
-          <DialogDescription>Update stock, price, or unit for this item.</DialogDescription>
+          <DialogTitle>{t("item.editTitle")}</DialogTitle>
+          <DialogDescription>{t("item.editHint")}</DialogDescription>
         </DialogHeader>
 
-        <form onReset={(event) => event.preventDefault()} action={formAction} className="grid gap-3">
+        {/* React clears a form after every submit. Keeping it means a mistake never costs the typing. */}
+        <form noValidate onReset={(event) => event.preventDefault()} action={formAction} className="grid gap-3">
           <input type="hidden" name="id" value={String(row.id ?? "")} />
-
-          <div className="grid gap-2">
-            <label htmlFor="edit_item_name" className="text-sm font-medium">
-              Item Name
-            </label>
-            <input
-              id="edit_item_name"
-              name="item_name"
-              required
-              defaultValue={String(row.item_name ?? "")}
-              className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-            />
+          <Field id="edit_item_name" name="item_name" label={t("item.name")} defaultValue={String(row.item_name ?? "")} />
+          <div className="grid grid-cols-2 gap-3">
+            <Field id="edit_stock_level" name="stock_level" type="number" inputMode="numeric" step="1" min="0" label={t("item.stock")} defaultValue={String(row.stock_level ?? 0)} />
+            <Field id="edit_unit_type" name="unit_type" label={t("item.unit")} defaultValue={String(row.unit_type ?? "")} />
           </div>
+          <Field id="edit_price_per_unit" name="price_per_unit" type="number" inputMode="decimal" step="0.01" min="0" label={t("item.price")} defaultValue={String(row.price_per_unit ?? 0)} />
+          <Field id="edit_barcode" name="barcode" inputMode="numeric" label={t("item.barcode")} defaultValue={String(row.barcode ?? "")} />
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <label htmlFor="edit_stock_level" className="text-sm font-medium">
-                Stock Level
-              </label>
-              <input
-                id="edit_stock_level"
-                name="stock_level"
-                type="number"
-                step="1"
-                defaultValue={Number(row.stock_level ?? 0) || 0}
-                className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-              />
-            </div>
-            <div className="grid gap-2">
-              <label htmlFor="edit_unit_type" className="text-sm font-medium">
-                Unit
-              </label>
-              <input
-                id="edit_unit_type"
-                name="unit_type"
-                defaultValue={String(row.unit_type ?? "")}
-                className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-              />
-            </div>
-          </div>
-
-          <div className="grid gap-2">
-            <label htmlFor="edit_price_per_unit" className="text-sm font-medium">
-              Price per Unit
-            </label>
-            <input
-              id="edit_price_per_unit"
-              name="price_per_unit"
-              type="number"
-              step="0.01"
-              defaultValue={Number(row.price_per_unit ?? 0) || 0}
-              className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <label htmlFor="edit_barcode" className="text-sm font-medium">
-              Barcode
-            </label>
-            <input
-              id="edit_barcode"
-              name="barcode"
-              defaultValue={String(row.barcode ?? "")}
-              className="h-10 rounded-xl border border-border bg-background/40 px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-            />
-          </div>
-
-          {state.error ? <div className="text-sm text-destructive">{state.error}</div> : null}
-
+          <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
           <DialogFooter>
-            <button
-              type="submit"
-              disabled={pending}
-              className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60"
-            >
-              {pending ? "Saving..." : "Save Changes"}
+            <button type="submit" disabled={pending} className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60">
+              {pending ? t("common.saving") : t("common.saveChanges")}
             </button>
           </DialogFooter>
         </form>
@@ -166,7 +102,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
       const name = String(r.item_name ?? "").toLowerCase();
       const stock = Number(r.stock_level ?? 0) || 0;
 
-      if (lowStockOnly && stock >= 5) return false;
+      if (lowStockOnly && !isLowStock(stock)) return false;
       if (q && !name.includes(q)) return false;
       return true;
     });
@@ -187,8 +123,8 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
         const aPrice = Number(a.price_per_unit ?? 0) || 0;
         const bPrice = Number(b.price_per_unit ?? 0) || 0;
 
-        const aPriority = (aStock < 5 ? 2 : 0) + (aPrice >= highPriceThreshold ? 1 : 0);
-        const bPriority = (bStock < 5 ? 2 : 0) + (bPrice >= highPriceThreshold ? 1 : 0);
+        const aPriority = (isLowStock(aStock) ? 2 : 0) + (aPrice >= highPriceThreshold ? 1 : 0);
+        const bPriority = (isLowStock(bStock) ? 2 : 0) + (bPrice >= highPriceThreshold ? 1 : 0);
         if (bPriority !== aPriority) return bPriority - aPriority;
 
         if (aStock !== bStock) return aStock - bStock;
@@ -270,7 +206,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                   "rounded-2xl border border-border bg-muted/40 p-4",
                   stock === 0
                     ? "border-red-300 bg-red-50"
-                    : stock < 5
+                    : isLowStock(stock)
                       ? "border-amber-300 bg-amber-50"
                       : null,
                 )}
@@ -282,7 +218,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                       {expirySoon ? <TriangleAlert className="h-4 w-4 text-orange-500" /> : null}
                     </div>
                     <div className="mt-1 text-xs text-muted-foreground">
-                      {unit || "-"} · ₹ {price.toLocaleString("en-IN")}
+                      {unit || "-"} · {rupees(price)}
                     </div>
                   </div>
 
@@ -292,7 +228,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                     type="button"
                     onClick={() => setEditing(r)}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground"
-                    aria-label="Quick Edit"
+                    aria-label={`${t("item.edit")}: ${name}`}
                   >
                     <Pencil className="h-4 w-4" />
                   </motion.button>
@@ -300,12 +236,12 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
 
                 <div className="mt-3">
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>Stock</span>
+                    <span>{t("inventory.colStock")}</span>
                     <span
                       className={cn(
                         "text-foreground",
                         stock === 0 && "text-red-600",
-                        stock > 0 && stock < 5 && "text-amber-600",
+                        stock > 0 && isLowStock(stock) && "text-amber-600",
                       )}
                     >
                       {stock}
@@ -361,7 +297,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                     transition={{ duration: 0.18 }}
                     className={cn(
                       "border-b border-border last:border-b-0",
-                      stock === 0 ? "bg-red-500/10" : stock < 5 ? "bg-destructive/5" : null,
+                      stock === 0 ? "bg-red-500/10" : isLowStock(stock) ? "bg-amber-50" : null,
                     )}
                   >
                     <td className={cn("px-4 py-3 font-medium", stock === 0 && "text-red-600")}>
@@ -374,19 +310,19 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                       className={cn(
                         "px-4 py-3",
                         stock === 0 && "text-red-600",
-                        stock > 0 && stock < 5 && "text-amber-600",
+                        stock > 0 && isLowStock(stock) && "text-amber-600",
                       )}
                     >
                       {stock}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{unit || "-"}</td>
-                    <td className="px-4 py-3">₹ {price.toLocaleString("en-IN")}</td>
+                    <td className="px-4 py-3">{rupees(price)}</td>
                     <td className="px-4 py-3">
                       <button
                         type="button"
                         onClick={() => setEditing(r)}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-muted text-muted-foreground"
-                        aria-label="Quick Edit"
+                        aria-label={`${t("item.edit")}: ${name}`}
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
@@ -411,7 +347,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
         </div>
       </div>
 
-      <EditInventoryDialog key={String(editing?.id ?? "closed")} row={editing} onClose={() => setEditing(null)} />
+      {editing ? <EditInventoryDialog key={String(editing.id)} row={editing} onClose={() => setEditing(null)} /> : null}
     </div>
   );
 }

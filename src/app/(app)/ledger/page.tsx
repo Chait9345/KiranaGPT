@@ -6,13 +6,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LedgerClient } from "@/components/features/LedgerClient";
 import { AddCustomerDialog } from "@/components/features/AddCustomerDialog";
-import { getLocale } from "@/lib/i18n/server";
-import { translate } from "@/lib/i18n/dictionary";
+import { getTranslate } from "@/lib/i18n/server";
 
 export default async function LedgerPage() {
   const supabase = await createSupabaseServerClient();
-  const locale = await getLocale();
-  const t = (key: string) => translate(locale, key);
+  const t = await getTranslate();
 
   const {
     data: { user },

@@ -6,13 +6,11 @@ import { InventoryQuickAdd } from "@/components/features/InventoryQuickAdd";
 import Link from "next/link";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getLocale } from "@/lib/i18n/server";
-import { translate } from "@/lib/i18n/dictionary";
+import { getTranslate } from "@/lib/i18n/server";
 
 export default async function InventoryPage() {
   const supabase = await createSupabaseServerClient();
-  const locale = await getLocale();
-  const t = (key: string) => translate(locale, key);
+  const t = await getTranslate();
   const {
     data: { user },
   } = await supabase.auth.getUser();

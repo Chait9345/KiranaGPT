@@ -4,8 +4,7 @@ import { redirect } from "next/navigation";
 import { BarChart3, BookOpenText, Camera, MessageCircle, Mic, Receipt, ScanBarcode } from "lucide-react";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getLocale } from "@/lib/i18n/server";
-import { translate } from "@/lib/i18n/dictionary";
+import { getTranslate } from "@/lib/i18n/server";
 import { LanguageToggle } from "@/components/shell/LanguageToggle";
 
 const features = [
@@ -56,8 +55,7 @@ export default async function Home() {
     redirect("/dashboard");
   }
 
-  const locale = await getLocale();
-  const t = (key: string) => translate(locale, key);
+  const t = await getTranslate();
 
   return (
     <div className="min-h-dvh bg-background">

@@ -2,14 +2,15 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Camera, Plus, Receipt, UserPlus } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import type { TranslationKey } from "@/lib/i18n/dictionary";
 
 type FabAction = {
-  key: string;
+  key: TranslationKey;
   icon: typeof Plus;
   onClick: () => void;
 };
@@ -18,6 +19,7 @@ export function FloatingActionButton() {
   const router = useRouter();
   const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
+  const pathname = usePathname();
 
   const actions: FabAction[] = [
     {
@@ -36,6 +38,9 @@ export function FloatingActionButton() {
       onClick: () => router.push("/ledger?addCustomer=1"),
     },
   ];
+
+  // On a phone it would sit on top of the payment buttons.
+  if (pathname === "/pos") return null;
 
   return (
     <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom)+1rem)] right-6 z-50 md:bottom-8 md:right-8">
