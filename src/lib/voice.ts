@@ -35,7 +35,7 @@ export function screenFor(heard: string): Screen | null {
   return byName.get(plain(heard)) ?? byName.get(bare(heard)) ?? null;
 }
 
-/** Items the owner may have meant, by the spoken name or its English one. An exact name wins. */
+/** Items the owner may have meant, by the spoken name or another name for it. An exact name wins. */
 export function spokenItems<T extends { name: string }>(names: string[], items: T[]): T[] {
   const said = [...new Set(names.map((name) => name.trim()).filter(Boolean))];
   for (const name of said) {

@@ -30,8 +30,8 @@ async function say(page: Page, words: string) {
   await page.mouse.down();
   await page.mouse.up();
 }
-const meant = (a_action: string, b_item: string | null = null, c_item_english: string | null = null, d_quantity: number | null = null, e_unit: string | null = null) =>
-  bench("ai", { replies: [{ content: { a_action, b_item, c_item_english, d_quantity, e_unit } }] });
+const meant = (a_action: string, b_item: string | null = null, english: string | null = null, d_quantity: number | null = null, e_unit: string | null = null) =>
+  bench("ai", { replies: [{ content: { a_action, b_item, c_other_names: english ? [english] : [], d_quantity, e_unit } }] });
 const aiCalls = async () => (await bench<Array<{ ai?: unknown }>>("calls")).filter((c) => c.ai).length;
 const toast = (page: Page) => page.locator("header").getByRole("status");
 
@@ -96,12 +96,12 @@ test("when several items fit, all are shown and none is picked", async ({ page }
 
 test("a spoken question goes to the assistant and is answered, also when it is already open", async ({ page }) => {
   await signIn(page, "audit");
-  await bench("ai", { replies: [{ content: { a_action: "ask", b_item: null, c_item_english: null, d_quantity: null, e_unit: null } }, { content: "Asha Sample owes the most." }] });
+  await bench("ai", { replies: [{ content: { a_action: "ask", b_item: null, c_other_names: [], d_quantity: null, e_unit: null } }, { content: "Asha Sample owes the most." }] });
   await say(page, "sabse zyada udhaar kiska hai");
   await page.waitForURL("**/assistant");
   await expect(page.getByText("sabse zyada udhaar kiska hai")).toBeVisible();
   await expect(page.getByText("Asha Sample owes the most.")).toBeVisible();
-  await bench("ai", { replies: [{ content: { a_action: "ask", b_item: null, c_item_english: null, d_quantity: null, e_unit: null } }, { content: "Nothing sold yet." }] });
+  await bench("ai", { replies: [{ content: { a_action: "ask", b_item: null, c_other_names: [], d_quantity: null, e_unit: null } }, { content: "Nothing sold yet." }] });
   await say(page, "aaj kitni bikri hui");
   await expect(page.getByText("Nothing sold yet.")).toBeVisible();
   await page.reload();
@@ -130,7 +130,7 @@ test("a blocked microphone, a busy AI and unclear words are explained", async ({
 
 test("an answer that comes after signing out does nothing", async ({ page }) => {
   await signIn(page, "audit");
-  await bench("ai", { replies: [{ delay: 2500, content: { a_action: "check_stock", b_item: "rice", c_item_english: "rice", d_quantity: null, e_unit: null } }] });
+  await bench("ai", { replies: [{ delay: 2500, content: { a_action: "check_stock", b_item: "rice", c_other_names: ["rice"], d_quantity: null, e_unit: null } }] });
   await say(page, "chawal kitna hai");
   await page.getByRole("button", { name: "Sign Out" }).click();
   await page.waitForURL("**/sign-in");

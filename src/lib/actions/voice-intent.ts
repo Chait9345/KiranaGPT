@@ -29,18 +29,18 @@ export async function parseVoiceIntent(transcript: string): Promise<VoiceIntentR
   if (!access.ok) return access;
 
   try {
-    const [{ action, item, english, quantity, unit }, items] = await Promise.all([understand(heard), readStock(access.db, access.user.id)]);
+    const [{ action, item, names, quantity, unit }, items] = await Promise.all([understand(heard), readStock(access.db, access.user.id)]);
     if (!["add_stock", "sell", "check_stock"].includes(action)) return { ok: true, intent: { ...nothing, action } };
     if (!items) return { ok: false, error: "shopData" };
 
-    const found = spokenItems([item, english], items.map((i) => ({ ...i, name: i.item_name })));
+    const found = spokenItems([item, ...names], items.map((i) => ({ ...i, name: i.item_name })));
     const one = found.length === 1 ? found[0] : null;
     // The search box looks for these letters in the name, so it gets the word that is really there.
-    const search = one?.name ?? [item, english].find((name) => name && found.some((i) => i.name.toLowerCase().includes(name.toLowerCase()))) ?? found[0]?.name ?? item;
+    const search = one?.name ?? [item, ...names].find((name) => name && found.some((i) => i.name.toLowerCase().includes(name.toLowerCase()))) ?? found[0]?.name ?? item;
     return {
       ok: true,
       intent: {
-        action, item: item || english, search, unit,
+        action, item: item || names[0] || "", search, unit,
         matches: found.map((i) => ({ id: i.id, name: i.name, left: quantityText(i.stock_level, i.unit_type), price: i.price_per_unit })),
         quantity: one ? spokenQuantity(quantity, unit, one.unit_type) : quantity,
       },
