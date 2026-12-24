@@ -6,7 +6,7 @@ import { rupees } from "./money.ts";
 export const LOW_STOCK_BELOW = 5;
 export const isLowStock = (stock: number) => stock < LOW_STOCK_BELOW;
 
-export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string; barcode: string };
+export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string; barcode: string; expiry_date: string | null };
 export type Customer = { id: string; customer_name: string; phone: string; total_debt: number; credit_limit: number; last_transaction_at: string | null };
 export type BillLine = { item_name: string; unit: string; quantity: number; amount: number };
 export type Bill = {
@@ -24,6 +24,7 @@ export function toStockItem(row: Record<string, unknown>): StockItem {
   return {
     id: String(row.id), item_name: String(row.item_name ?? ""), unit_type: String(row.unit_type ?? ""),
     stock_level: num(row.stock_level), price_per_unit: num(row.price_per_unit), barcode: String(row.barcode ?? ""),
+    expiry_date: row.expiry_date ? String(row.expiry_date) : null,
   };
 }
 
@@ -76,6 +77,20 @@ export function salesBetween(bills: Bill[], from: Date, to?: Date): SalesTotals 
     upi: add(inRange.filter((b) => b.payment === "upi")),
     udhaar: add(inRange.filter((b) => b.payment === "udhaar")),
   };
+}
+
+/** What brought in the most money since `from`. Cancelled bills never count. */
+export function bestSellers(bills: Bill[], from: Date, most = 8): BillLine[] {
+  const sold = new Map<string, BillLine>();
+  for (const bill of bills) {
+    if (bill.cancelled || new Date(bill.created_at).getTime() < from.getTime()) continue;
+    for (const line of bill.items) {
+      const key = `${line.item_name}|${line.unit}`;
+      const before = sold.get(key) ?? { ...line, quantity: 0, amount: 0 };
+      sold.set(key, { ...before, quantity: Math.round((before.quantity + line.quantity) * 1000) / 1000, amount: (paise(before.amount) + paise(line.amount)) / 100 });
+    }
+  }
+  return [...sold.values()].sort((a, b) => b.amount - a.amount).slice(0, most);
 }
 
 /** Udhaar paid back. `undo` marks a payment that was taken back again. */

@@ -8,7 +8,7 @@ import { billPrompt, billSchema, MAX_LINES, toReadBill, type ReadBill, type Read
 import type { Product } from "@/lib/catalog";
 import type { FixKind } from "@/lib/deliveries";
 import { totals } from "@/lib/delivery-form";
-import { closest, sizesAgree, textKey } from "@/lib/match";
+import { closest, nearlySame, sizesAgree, textKey } from "@/lib/match";
 import { isId } from "@/lib/ids";
 import { readStock } from "@/lib/shop-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -81,8 +81,12 @@ export async function matchBill(input: { supplier: string; billNo: string; billD
 
   const all = [...products.values()];
   const matches: LineMatch[] = texts.map((text) => {
-    const found = known.get(textKey(text));
-    return found ? { ...found, suggestions: [] } : { item: null, perCase: null, suggestions: text ? closest(text, all) : [] };
+    const key = textKey(text);
+    const found = known.get(key);
+    if (found) return { ...found, suggestions: [] };
+    // One letter read differently from last time: offered first, but the owner still confirms it.
+    const likely = [...known].filter(([name]) => key !== "" && nearlySame(name, key)).map(([, { item }]) => item);
+    return { item: null, perCase: null, suggestions: text ? [...new Set([...likely, ...closest(text, all)])].slice(0, 3) : [] };
   });
   await suggestWithAi(texts, matches, all);
   return { ok: true, earlier, matches };

@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 
+import { useLocale } from "@/components/providers/LocaleProvider";
+
 export default function AppError({
   error,
   reset,
@@ -11,6 +13,7 @@ export default function AppError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useLocale();
   useEffect(() => {
     // Keep a trace in the browser console for debugging - the message
     // shown to the user stays generic in production (see notes below).
@@ -23,14 +26,14 @@ export default function AppError({
         <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-red-50 text-red-600">
           <AlertTriangle className="h-6 w-6" />
         </div>
-        <div className="mt-4 text-base font-semibold tracking-tight">Something went wrong</div>
+        <div className="mt-4 text-base font-semibold tracking-tight">{t("crash.title")}</div>
         <div className="mt-2 text-sm text-muted-foreground">
-          This screen hit an unexpected error. You can try again, or head back to the dashboard.
+          {t("crash.text")}
         </div>
 
         {error.digest ? (
           <div className="mt-3 text-xs text-muted-foreground">
-            Reference: <span className="font-mono">{error.digest}</span>
+            {t("crash.reference")} <span className="font-mono">{error.digest}</span>
           </div>
         ) : null}
 
@@ -40,13 +43,13 @@ export default function AppError({
             onClick={() => reset()}
             className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
           >
-            Try again
+            {t("crash.again")}
           </button>
           <Link
             href="/dashboard"
             className="inline-flex h-10 items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-medium text-foreground"
           >
-            Go to Dashboard
+            {t("crash.home")}
           </Link>
         </div>
       </div>

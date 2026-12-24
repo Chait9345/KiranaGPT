@@ -5,6 +5,7 @@ import { SerwistProvider } from "@serwist/turbopack/react";
 import "./globals.css";
 
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
+import { WelcomeOverlay } from "@/components/shell/WelcomeOverlay";
 import { getLocale } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
@@ -52,6 +53,7 @@ export default async function RootLayout({
             half-filled cart, and store visited pages on a phone that may be shared. */}
         <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false} cacheOnNavigation={false}>
           <LocaleProvider initialLocale={locale}>
+            <WelcomeOverlay />
             {children}
           </LocaleProvider>
         </SerwistProvider>

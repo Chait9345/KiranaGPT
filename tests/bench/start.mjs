@@ -66,9 +66,8 @@ function verify(token) {
   return claims.exp > Date.now() / 1000 ? claims : null;
 }
 const publicUser = (u) => ({ id: u.id, aud: "authenticated", role: "authenticated", email: u.email, app_metadata: {}, user_metadata: {}, created_at: u.created_at });
-function newSession(user, seconds = 3600) {
-  const refresh_token = randomUUID();
-  refreshTokens.set(refresh_token, user);
+function newSession(user, seconds = 3600, refresh_token = randomUUID()) {
+  if (!refreshTokens.has(refresh_token)) refreshTokens.set(refresh_token, { user, next: null });
   const expires_at = Math.floor(Date.now() / 1000) + seconds;
   return {
     access_token: sign({ sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", exp: expires_at }),
@@ -81,8 +80,13 @@ async function auth(req, res, target) {
   const body = req.method === "POST" ? JSON.parse((await read(req)).toString() || "{}") : {};
   if (target.pathname.endsWith("/token")) {
     if (target.searchParams.get("grant_type") === "refresh_token") {
-      const user = refreshTokens.get(body.refresh_token);
-      return user ? json(res, 200, newSession(user)) : json(res, 400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
+      calls.push("renewed");
+      // Each token works once. The one before the current one gives the current one again, like the live service.
+      const used = refreshTokens.get(body.refresh_token);
+      if (!used) return json(res, 400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
+      if (used.next && refreshTokens.get(used.next)?.next) return json(res, 400, { code: 400, error_code: "refresh_token_already_used", msg: "Invalid Refresh Token: Already Used" });
+      used.next ??= randomUUID();
+      return json(res, 200, newSession(used.user, 3600, used.next));
     }
     const user = await findUser(body.email);
     if (!user || body.password !== PASSWORD) return json(res, 400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
@@ -132,6 +136,7 @@ createServer(async (req, res) => {
       if (target.pathname === "/bench/heal") { faults.length = 0; return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/ai") { aiReplies = body.replies; return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/calls") return json(res, 200, calls);
+      if (target.pathname === "/bench/signout") { refreshTokens.clear(); return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/sql") return json(res, 200, (await db.query(body.text, body.values)).rows);
     }
 
@@ -154,6 +159,7 @@ createServer(async (req, res) => {
       const body = JSON.parse((await read(req)).toString());
       calls.push({ ai: body });
       const reply = aiReplies.length > 1 ? aiReplies.shift() : aiReplies[0] ?? { content: '{"items":[],"insights":[]}' };
+      if (reply.delay) await new Promise((r) => setTimeout(r, reply.delay));
       if (reply.retryAfter) res.setHeader("retry-after", String(reply.retryAfter));
       if (reply.status) return json(res, reply.status, { error: { message: reply.error ?? "bench AI failure" } });
       return json(res, 200, { id: "bench", model: body.model, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content) } }] });

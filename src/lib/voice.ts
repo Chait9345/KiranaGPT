@@ -1,0 +1,52 @@
+// What the owner said, turned into something the app can do. Opening a screen
+// needs no AI. For everything else the AI says what was meant, and the shop's
+// own list decides which item it is.
+
+import { inOurUnit } from "./bill-reading.ts";
+import { closest, textKey } from "./match.ts";
+
+export const SCREENS = {
+  open_dashboard: "/dashboard", open_inventory: "/inventory", open_ledger: "/ledger", open_bills: "/bills",
+  open_insights: "/insights", open_assistant: "/assistant", receive: "/receive/new", sell: "/pos",
+} as const;
+export type Screen = keyof typeof SCREENS;
+
+const NAMES: Record<Screen, string[]> = {
+  open_dashboard: ["dashboard", "home", "डैशबोर्ड", "डैश बोर्ड", "होम"],
+  open_inventory: ["inventory", "stock", "stock manager", "इन्वेंटरी", "इन्वेंट्री", "स्टॉक", "स्टाक"],
+  open_ledger: ["ledger", "udhaar", "udhar", "udhaar book", "khata", "khatabook", "khata book", "उधार", "उधारी", "खाता", "बही खाता", "उधार बही", "खाता बही"],
+  open_bills: ["bills", "old bills", "purane bill", "बिल", "पुराने बिल", "सारे बिल"],
+  open_insights: ["insights", "dimaag", "dimag", "dimaag ai", "दिमाग", "दिमाग ai", "इनसाइट्स", "इनसाइट"],
+  open_assistant: ["assistant", "ask kiranagpt", "असिस्टेंट"],
+  receive: ["receive", "receive goods", "delivery", "scan bill", "bill scan", "supplier bill", "maal aaya", "maal aya", "maal aa gaya", "maal lena hai", "डिलीवरी", "बिल स्कैन", "सप्लायर बिल", "सप्लायर का बिल", "माल आया", "माल आया है", "माल आ गया", "माल लेना है", "माल लें"],
+  sell: ["sell", "quick sell", "billing", "new bill", "naya bill", "bikri", "बिक्री", "बिलिंग", "नया बिल", "बेचना है"],
+};
+// Words that say "open it" and nothing about what to open.
+const FILLER = new Set([
+  "open", "show", "go", "to", "the", "my", "me", "page", "screen", "please", "kholo", "khol", "kholiye", "dikhao", "dikha", "do", "karo", "kar", "jao", "chalo", "par", "pe", "ka", "ki", "wala",
+  "खोलो", "खोल", "खोलें", "खोलिए", "दिखाओ", "दिखा", "दिखाएं", "दिखाएँ", "दिखाइए", "दो", "करो", "कर", "करें", "जाओ", "चलो", "पर", "पे", "पेज", "स्क्रीन", "वाला",
+]);
+const plain = (text: string) => textKey(text).replace(/\u093C/g, ""); // दिमाग़ and दिमाग are the same word
+const bare = (text: string) => plain(text).split(" ").filter((word) => !FILLER.has(word)).join(" ");
+const byName = new Map(Object.entries(NAMES).flatMap(([screen, names]) => names.flatMap((name) => [[plain(name), screen as Screen], [bare(name), screen as Screen]] as const)));
+
+/** "स्टॉक दिखाओ" opens Inventory at once. Null when something else was said with it. */
+export function screenFor(heard: string): Screen | null {
+  return byName.get(plain(heard)) ?? byName.get(bare(heard)) ?? null;
+}
+
+/** Items the owner may have meant, by the spoken name or its English one. An exact name wins. */
+export function spokenItems<T extends { name: string }>(names: string[], items: T[]): T[] {
+  const said = [...new Set(names.map((name) => name.trim()).filter(Boolean))];
+  for (const name of said) {
+    const exact = items.filter((item) => textKey(item.name) === textKey(name));
+    if (exact.length) return exact;
+  }
+  return [...new Set(said.flatMap((name) => closest(name, items, 6)))];
+}
+
+/** "500 gram" for an item kept in kg is 0.5. Null when the two cannot be compared, or nothing was said. */
+export function spokenQuantity(quantity: number | null, unit: string, itemUnit: string): number | null {
+  if (quantity === null) return null;
+  return inOurUnit(quantity, unit, itemUnit);
+}

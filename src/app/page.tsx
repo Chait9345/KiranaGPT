@@ -8,42 +8,14 @@ import { getTranslate } from "@/lib/i18n/server";
 import { LanguageToggle } from "@/components/shell/LanguageToggle";
 
 const features = [
-  {
-    icon: Receipt,
-    title: "Point of Sale",
-    description: "Ring up sales in a tap, take cash or udhaar (credit), and share a PDF receipt over WhatsApp.",
-  },
-  {
-    icon: Camera,
-    title: "Smart Scan",
-    description: "Photograph a handwritten supplier note - AI reads item names, quantities, and prices for you.",
-  },
-  {
-    icon: BookOpenText,
-    title: "Udhaar Book",
-    description: "Track every customer's running credit balance, set limits, and send WhatsApp payment reminders.",
-  },
-  {
-    icon: ScanBarcode,
-    title: "Barcode Scanning",
-    description: "Scan packaged goods at checkout or while restocking instead of typing everything by hand.",
-  },
-  {
-    icon: BarChart3,
-    title: "AI Insights",
-    description: "A daily digest of revenue trends, low/dead stock, and at-risk customers, generated from your own data.",
-  },
-  {
-    icon: Mic,
-    title: "Voice Commands",
-    description: "\"Add 5kg sugar\" or \"sell rice\" - hold the mic button and speak instead of tapping through menus.",
-  },
-  {
-    icon: MessageCircle,
-    title: "Ask KiranaGPT",
-    description: "A chat assistant that actually answers from your own data - \"who owes me the most?\", \"what's low in stock?\"",
-  },
-];
+  { icon: Receipt, title: "landing.pos", description: "landing.posText" },
+  { icon: Camera, title: "landing.scan", description: "landing.scanText" },
+  { icon: BookOpenText, title: "landing.udhaar", description: "landing.udhaarText" },
+  { icon: ScanBarcode, title: "landing.barcode", description: "landing.barcodeText" },
+  { icon: BarChart3, title: "landing.insights", description: "landing.insightsText" },
+  { icon: Mic, title: "landing.voice", description: "landing.voiceText" },
+  { icon: MessageCircle, title: "landing.ask", description: "landing.askText" },
+] as const;
 
 export default async function Home() {
   const supabase = await createSupabaseServerClient();
@@ -60,19 +32,20 @@ export default async function Home() {
   return (
     <div className="min-h-dvh bg-background">
       <header className="border-b border-border">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+        {/* On phones the two buttons move to a second row. In one row they were wider than the screen. */}
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:h-16 sm:flex-nowrap sm:py-0">
           <Image src="/logo.png" alt="KiranaGPT" width={150} height={40} priority className="h-8 w-auto" />
-          <div className="flex items-center gap-2">
+          <div className="contents items-center gap-2 sm:flex">
             <LanguageToggle />
             <Link
               href="/sign-in"
-              className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
+              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground max-sm:flex-1"
             >
               {t("landing.signIn")}
             </Link>
             <Link
               href="/sign-up"
-              className="inline-flex h-9 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
+              className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground max-sm:flex-1"
             >
               {t("landing.createAccount")}
             </Link>
@@ -111,8 +84,8 @@ export default async function Home() {
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" />
                 </div>
-                <div className="mt-3 text-sm font-semibold tracking-tight text-foreground">{f.title}</div>
-                <div className="mt-1 text-sm text-muted-foreground">{f.description}</div>
+                <div className="mt-3 text-sm font-semibold tracking-tight text-foreground">{t(f.title)}</div>
+                <div className="mt-1 text-sm text-muted-foreground">{t(f.description)}</div>
               </div>
             );
           })}

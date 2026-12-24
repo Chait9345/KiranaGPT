@@ -1,13 +1,16 @@
 import type { ReactNode } from "react";
 
-export default function AuthLayout({ children }: { children: ReactNode }) {
+import { getTranslate } from "@/lib/i18n/server";
+
+export default async function AuthLayout({ children }: { children: ReactNode }) {
+  const t = await getTranslate();
   return (
     <div className="min-h-dvh bg-background px-4 py-10">
       <div className="mx-auto w-full max-w-sm">
         <div className="mb-6">
           <div className="text-lg font-semibold tracking-tight">KiranaGPT</div>
           <div className="mt-1 text-sm text-muted-foreground">
-            Sign in to manage inventory, ledger, and AI insights.
+            {t("auth.tagline")}
           </div>
         </div>
         {children}

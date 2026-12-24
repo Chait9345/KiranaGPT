@@ -7,6 +7,9 @@ import { useSyncExternalStore } from "react";
 const PREFIX = "kirana.";
 const stores: Array<{ forget: () => void }> = [];
 
+/** For anything else that is kept in memory and belongs to one shop. */
+export const onForget = (forget: () => void) => { stores.push({ forget }); };
+
 export type DraftStore<T> = {
   nothing: T;
   read: (owner: string) => T;

@@ -5,8 +5,8 @@ import { readCustomers, readStock } from "@/lib/shop-data";
 import { toDoList } from "@/lib/todo";
 
 /**
- * Stock, customers and everything that needs the owner. Today, Dimaag and the
- * assistant all start here, so they can never disagree. Null parts could not be read.
+ * Stock, customers and everything that needs the owner. The dashboard, Dimaag AI and
+ * the assistant all start here, so they can never disagree. Null parts could not be read.
  */
 export async function readShopNow(db: SupabaseClient, owner: string, now: Date) {
   const [items, customers, deliveries, costs] = await Promise.all([

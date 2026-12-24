@@ -179,12 +179,12 @@ test("the cart survives a refresh, a language change and a visit to another scre
   await page.getByRole("button", { name: "हिंदी" }).click();
   await expect(page.getByRole("region", { name: "कार्ट" }).getByText("Soap")).toBeVisible();
   await page.getByRole("button", { name: "English" }).click();
-  await page.getByRole("link", { name: "Stock", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Add item" })).toBeVisible();
-  await page.getByRole("link", { name: "Sell", exact: true }).click();
+  await page.getByRole("link", { name: "Stock manager" }).click();
+  await expect(page.getByRole("button", { name: "Quick Add" })).toBeVisible();
+  await page.getByRole("link", { name: "Quick Sell" }).click();
   await expect(cart(page).getByText("Soap")).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign Out" }).click();
   await page.waitForURL("**/sign-in");
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   await signIn(page, "second", "/pos");
