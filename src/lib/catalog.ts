@@ -8,6 +8,17 @@ export type Kind = "inventory" | "khatabook";
 export type Row = Record<string, unknown> & { id: string };
 export type Page = { ok: true; rows: Row[]; next: string | null } | { ok: false };
 export type Mode = "search" | "barcode" | "customer";
+
+export type Product = { id: string; name: string; unit: string; price: number; stock: number; barcode: string };
+
+export function toProduct(row: Row): Product {
+  const number = (value: unknown) => (Number.isFinite(Number(value ?? 0)) ? Number(value ?? 0) : 0);
+  return {
+    id: row.id, name: String(row.item_name ?? "Item"), unit: String(row.unit_type ?? ""),
+    price: number(row.price_per_unit), stock: number(row.stock_level), barcode: String(row.barcode ?? ""),
+  };
+}
+
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const size = 40;
 

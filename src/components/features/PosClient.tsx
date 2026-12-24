@@ -5,27 +5,19 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, Receipt, ScanBarcode, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
-import { BarcodeScannerModal } from "@/components/features/BarcodeScannerModal";
 import { SavedSalePanel } from "@/components/features/SavedSalePanel";
+import { SellScanner } from "@/components/features/SellScanner";
 import { useCatalog } from "@/components/features/useCatalog";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { FormError } from "@/components/ui/field";
-import { lookup } from "@/lib/actions/catalog";
 import { checkoutPos, type CheckoutError, type SavedSale } from "@/lib/actions/pos";
-import type { Page, Row } from "@/lib/catalog";
+import { toProduct, type Page, type Product, type Row } from "@/lib/catalog";
 import { lineAmount, rupees, sumRupees } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 function toNumber(v: unknown) {
   const n = typeof v === "number" ? v : Number(v ?? 0);
   return Number.isFinite(n) ? n : 0;
-}
-
-function product(r: Row) {
-  return {
-    id: r.id, name: String(r.item_name ?? "Item"), unit: String(r.unit_type ?? ""),
-    price: toNumber(r.price_per_unit), stock: toNumber(r.stock_level),
-  };
 }
 
 function customerOption(r: Row) {
@@ -35,7 +27,6 @@ function customerOption(r: Row) {
   };
 }
 
-type Product = ReturnType<typeof product>;
 type Buyer = ReturnType<typeof customerOption>;
 type CartLine = Product & { quantity: number };
 
@@ -60,11 +51,10 @@ export function PosClient({ items, customers, initialCustomer, initialQuery, mis
   const [buyerQuery, setBuyerQuery] = React.useState(buyer ? pickerLabel(buyer) : "");
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [scannerOpen, setScannerOpen] = React.useState(false);
-  const [notice, setNotice] = React.useState("");
 
   const stock = useCatalog("inventory", itemQuery, items);
   const people = useCatalog("khatabook", buyer ? "" : buyerQuery, customers);
-  const products = stock.rows.map(product);
+  const products = stock.rows.map(toProduct);
   const buyers = people.rows.map(customerOption);
 
   const total = sumRupees(cart.map((l) => lineAmount(l.price, l.quantity)));
@@ -87,19 +77,6 @@ export function PosClient({ items, customers, initialCustomer, initialQuery, mis
     setCart((lines) => lines.map((l) => (l.id === id ? { ...l, quantity } : l)).filter((l) => l.quantity > 0));
   }
 
-  async function handleBarcode(code: string) {
-    const page = await lookup("inventory", code, null, "barcode").catch(() => null);
-    if (!page?.ok) return setNotice(t("pos.scan.failed"));
-    if (page.rows.length !== 1) {
-      setItemQuery(code);
-      return setNotice(page.rows.length ? t("pos.scan.many") : t("pos.scan.unknown"));
-    }
-    const match = product(page.rows[0]);
-    if (match.stock <= inCart(match.id)) return setNotice(t("pos.scan.noMore", { name: match.name }));
-    addToCart(match);
-    setNotice(t("pos.scan.added", { name: match.name }));
-  }
-
   async function checkout(payment: "paid" | "pending") {
     if (busy || !cart.length || (payment === "pending" && !buyer)) return;
     setBusy(true);
@@ -117,7 +94,6 @@ export function PosClient({ items, customers, initialCustomer, initialQuery, mis
       setCart([]);
       setBuyer(null);
       setBuyerQuery("");
-      setNotice("");
     } else {
       setError(result.error);
     }
@@ -140,12 +116,9 @@ export function PosClient({ items, customers, initialCustomer, initialQuery, mis
             {t("pos.scanBarcode")}
           </button>
         </div>
-        <div role="status">
-          {notice ? <div className="mt-3 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">{notice}</div> : null}
-        </div>
       </div>
 
-      <BarcodeScannerModal open={scannerOpen} onOpenChange={setScannerOpen} onDetected={handleBarcode} />
+      <SellScanner open={scannerOpen} onOpenChange={setScannerOpen} stock={items} inCart={inCart} onAdd={addToCart} onStockChange={() => router.refresh()} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <section aria-label={t("pos.products")} className="rounded-2xl border border-border bg-background/40 p-4">
@@ -153,7 +126,7 @@ export function PosClient({ items, customers, initialCustomer, initialQuery, mis
           <input
             type="search"
             value={itemQuery}
-            onChange={(e) => { setNotice(""); setItemQuery(e.target.value); }}
+            onChange={(e) => setItemQuery(e.target.value)}
             placeholder={t("pos.searchProducts")}
             aria-label={t("pos.searchProducts")}
             className="mb-3 h-11 w-full rounded-xl border border-border bg-background px-3 text-base sm:text-sm"

@@ -7,6 +7,7 @@ export type CameraState = "starting" | "running" | "denied" | "busy" | "missing"
 
 const SCANNING = 2;
 const PAUSED = 3;
+const MOVE_AWAY_MS = 1500;
 
 // One camera at a time. Each start waits for the previous stop to finish, so
 // opening and closing quickly can never leave a camera running behind.
@@ -61,7 +62,11 @@ export function useBarcodeCamera({ box, paused, onCode }: {
   // The camera must not restart when the screen behind it re-renders, so it
   // always calls the newest handler through this ref.
   const latest = useRef({ onCode, paused });
+  // The last pack is usually still in front of the camera when it starts looking
+  // again. It gets a moment to be moved away before it counts a second time.
+  const seen = useRef({ code: "", resumed: 0 });
   useEffect(() => {
+    if (latest.current.paused && !paused) seen.current.resumed = performance.now();
     latest.current = { onCode, paused };
   });
 
@@ -101,6 +106,8 @@ export function useBarcodeCamera({ box, paused, onCode }: {
           (text) => {
             const code = readScannedCode(text);
             if (!code || closed || latest.current.paused) return;
+            if (code === seen.current.code && performance.now() - seen.current.resumed < MOVE_AWAY_MS) return;
+            seen.current.code = code;
             latest.current.paused = true; // later frames of the same pack do not count
             latest.current.onCode(code);
           },

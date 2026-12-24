@@ -1,9 +1,11 @@
 // Reads numbers typed into forms. An empty box is a mistake to point out, never
 // a silent zero: saving zero would wipe the item's stock.
 
+import { readTypedCode } from "./barcode.ts";
+
 export type FormError =
   | "nameMissing" | "stockMissing" | "stockWhole" | "stockTooBig"
-  | "priceMissing" | "priceInvalid" | "amountInvalid" | "limitInvalid" | "phoneInvalid";
+  | "priceMissing" | "priceInvalid" | "amountInvalid" | "limitInvalid" | "phoneInvalid" | "barcodeInvalid";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: FormError };
 
@@ -32,11 +34,14 @@ export function parseItemForm(form: FormData): Parsed<ItemForm> {
   const price = money(text(form, "price_per_unit"), "priceMissing", "priceInvalid");
   if (!price.ok) return price;
 
+  const barcode = text(form, "barcode");
+  if (barcode && !readTypedCode(barcode)) return { ok: false, error: "barcodeInvalid" };
+
   return {
     ok: true,
     value: {
       item_name, stock_level: Number(stock), unit_type: text(form, "unit_type").slice(0, 20),
-      price_per_unit: price.value, barcode: text(form, "barcode").slice(0, 64) || null,
+      price_per_unit: price.value, barcode: readTypedCode(barcode)?.code ?? null,
     },
   };
 }

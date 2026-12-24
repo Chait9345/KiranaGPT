@@ -15,6 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { BarcodeField } from "@/components/features/BarcodeField";
 import { updateInventoryItem, type ItemState } from "@/lib/actions/inventory";
 import { rupees } from "@/lib/money";
 import { isLowStock } from "@/lib/shop-facts";
@@ -57,7 +58,7 @@ function EditInventoryDialog({ row, onClose }: { row: InventoryRow; onClose: () 
             <Field id="edit_unit_type" name="unit_type" label={t("item.unit")} defaultValue={String(row.unit_type ?? "")} />
           </div>
           <Field id="edit_price_per_unit" name="price_per_unit" type="number" inputMode="decimal" step="0.01" min="0" label={t("item.price")} defaultValue={String(row.price_per_unit ?? 0)} />
-          <Field id="edit_barcode" name="barcode" inputMode="numeric" label={t("item.barcode")} defaultValue={String(row.barcode ?? "")} />
+          <BarcodeField id="edit_barcode" label={t("item.barcode")} initial={String(row.barcode ?? "")} itemId={String(row.id ?? "")} />
 
           <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
           <DialogFooter>
@@ -103,7 +104,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
       const stock = Number(r.stock_level ?? 0) || 0;
 
       if (lowStockOnly && !isLowStock(stock)) return false;
-      if (q && !name.includes(q)) return false;
+      if (q && !name.includes(q) && !String(r.barcode ?? "").startsWith(q)) return false;
       return true;
     });
 

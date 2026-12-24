@@ -33,6 +33,8 @@ What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 20
 **Scanner**
 - Closing it no longer crashes the app. Camera problems are explained and a code can always be typed.
 - Works inside Quick Add. Only real retail barcodes are accepted, and leading zeros are kept.
+- After a scan the window stays open: scan the next pack, add one more, or finish. A pack held still counts once.
+- A new barcode can be linked to a product you already have, or added as a new product, without losing the cart. If two products share a barcode (old and new price), you pick the one in your hand.
 
 **Phone screens**
 - The bottom menu no longer covers the end of the page or the assistant's question box.

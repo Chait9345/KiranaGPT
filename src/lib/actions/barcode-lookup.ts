@@ -1,10 +1,9 @@
 "use server";
 
-// Looks up a scanned barcode against Open Food Facts - a free, keyless,
-// community-maintained product database with strong India/FMCG coverage
-// (biscuits, snacks, beverages, etc). This is what lets Smart Scan
-// recognize a product the shopkeeper has never entered before, instead
-// of only matching barcodes already saved in their own inventory.
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+// Suggests a name for a barcode the shop has never sold, from Open Food Facts: a
+// free public product list. It has no prices, and many Indian packs are missing.
 
 export type BarcodeLookupResult =
   | { ok: true; found: true; name: string; brand: string; imageUrl: string | null }
@@ -26,6 +25,8 @@ export async function lookupBarcode(code: string): Promise<BarcodeLookupResult> 
   if (!/^\d{6,14}$/.test(barcode)) {
     return { ok: false, error: "That doesn't look like a product barcode." };
   }
+  const { data: { user } } = await (await createSupabaseServerClient()).auth.getUser();
+  if (!user) return { ok: false, error: "Sign in first." };
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
