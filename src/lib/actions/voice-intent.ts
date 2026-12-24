@@ -1,7 +1,7 @@
 "use server";
 
 import { aiErrorCode, type AiErrorCode } from "@/lib/ai";
-import { requireAiAccess } from "@/lib/ai-access";
+import { logAi, requireAiAccess } from "@/lib/ai-access";
 import { quantityText } from "@/lib/quantity";
 import { readStock } from "@/lib/shop-data";
 import { spokenItems, spokenQuantity } from "@/lib/voice";
@@ -29,7 +29,7 @@ export async function parseVoiceIntent(transcript: string): Promise<VoiceIntentR
   if (!access.ok) return access;
 
   try {
-    const [{ action, item, names, quantity, unit }, items] = await Promise.all([understand(heard), readStock(access.db, access.user.id)]);
+    const [{ action, item, names, quantity, unit }, items] = await Promise.all([understand(heard, logAi(access, "voice")), readStock(access.db, access.user.id)]);
     if (!["add_stock", "sell", "check_stock"].includes(action)) return { ok: true, intent: { ...nothing, action } };
     if (!items) return { ok: false, error: "shopData" };
 

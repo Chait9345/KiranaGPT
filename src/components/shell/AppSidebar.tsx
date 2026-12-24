@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
-import { BarChart3, BookOpen, Boxes, LayoutDashboard, LogOut, Menu, MessageCircle, PackageCheck, Receipt, ReceiptText, Store } from "lucide-react";
+import { BarChart3, BookOpen, Boxes, IndianRupee, LayoutDashboard, LogOut, Menu, MessageCircle, PackageCheck, Receipt, ReceiptText, ShoppingBasket, Store } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { signOut } from "@/lib/actions/auth";
@@ -18,7 +18,9 @@ const nav: Array<{ href: string; key: TranslationKey; icon: typeof Menu }> = [
   { href: "/bills", key: "bill.list", icon: ReceiptText },
   { href: "/receive", key: "receive.title", icon: PackageCheck },
   { href: "/inventory", key: "nav.stockManager", icon: Boxes },
+  { href: "/plan", key: "plan.title", icon: ShoppingBasket },
   { href: "/ledger", key: "nav.udhaarBook", icon: BookOpen },
+  { href: "/money", key: "money.title", icon: IndianRupee },
   { href: "/insights", key: "nav.dimaagAi", icon: BarChart3 },
   { href: "/assistant", key: "nav.askKiranaGpt", icon: MessageCircle },
   { href: "/settings", key: "shop.title", icon: Store },

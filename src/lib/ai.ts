@@ -32,6 +32,9 @@ function reasoning(model: string, think: boolean): Record<string, string> {
   return {};
 }
 
+/** How a call went. Never the words in it. */
+export type AiCall = { model: string | null; ms: number; ok: boolean; problem?: AiErrorCode; tokensIn?: number; tokensOut?: number };
+
 type AskInput = {
   system: string;
   text: string;
@@ -44,6 +47,7 @@ type AskInput = {
   maxTokens?: number;
   /** Total time for all attempts together. */
   timeoutMs?: number;
+  log?: (call: AiCall) => void;
 };
 
 /** Free plans allow only a few photos a minute. The provider says how long to wait, for example 17 s. */
@@ -58,7 +62,8 @@ export async function askAI(input: AskInput): Promise<string> {
   if (!apiKey) throw new AiError("aiSetup");
   const client = new Groq({ apiKey, maxRetries: 0 });
 
-  const deadline = Date.now() + (input.timeoutMs ?? 20_000);
+  const started = Date.now();
+  const deadline = started + (input.timeoutMs ?? 20_000);
   const user = input.image
     ? [{ type: "text", text: input.text }, { type: "image_url", image_url: { url: input.image } }]
     : input.text;
@@ -82,9 +87,12 @@ export async function askAI(input: AskInput): Promise<string> {
         ...(typeof input.json === "object"
           ? { response_format: { type: "json_schema", json_schema: { ...input.json, strict: true } } }
           : {}),
-      } as never, { timeout: left })) as unknown as { choices?: Array<{ message?: { content?: string | null } }> };
+      } as never, { timeout: left })) as unknown as { choices?: Array<{ message?: { content?: string | null } }>; usage?: { prompt_tokens?: number; completion_tokens?: number } };
       const text = (response.choices?.[0]?.message?.content ?? "").trim();
-      if (text) return text;
+      if (text) {
+        input.log?.({ model, ms: Date.now() - started, ok: true, tokensIn: response.usage?.prompt_tokens, tokensOut: response.usage?.completion_tokens });
+        return text;
+      }
       console.error("AI returned nothing", model);
     } catch (error) {
       const status = (error as { status?: number })?.status;
@@ -100,6 +108,7 @@ export async function askAI(input: AskInput): Promise<string> {
       }
     }
   }
+  input.log?.({ model: null, ms: Date.now() - started, ok: false, problem: code });
   throw new AiError(code);
 }
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { aiErrorCode, type AiErrorCode } from "@/lib/ai";
-import { requireAiAccess } from "@/lib/ai-access";
+import { logAi, requireAiAccess } from "@/lib/ai-access";
 import { answerFromFacts, HISTORY_DAYS } from "@/lib/assistant-ai";
 import { readDeliveries } from "@/lib/deliveries";
 import { readBillsSince, readPaymentsSince } from "@/lib/shop-data";
@@ -97,7 +97,7 @@ export async function askShopAssistant(history: ChatMessage[], message: string):
   };
 
   try {
-    return { ok: true, reply: await answerFromFacts(facts, question, Array.isArray(history) ? history : []) };
+    return { ok: true, reply: await answerFromFacts(facts, question, Array.isArray(history) ? history : [], logAi(access, "assistant")) };
   } catch (error) {
     return { ok: false, error: aiErrorCode(error) };
   }

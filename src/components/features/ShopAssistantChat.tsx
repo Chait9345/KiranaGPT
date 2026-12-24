@@ -1,17 +1,21 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import { Send, Sparkles } from "lucide-react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { askShopAssistant, type ChatMessage } from "@/lib/actions/chat";
-import { spokenQuestion } from "@/lib/handoff";
+import { DraftCard, PlanCard, type DraftEnd } from "@/components/features/DraftCard";
+import { talk, type OpenDraft } from "@/lib/actions/agent";
+import type { ChatMessage } from "@/lib/actions/chat";
+import type { SavedPlan } from "@/lib/actions/plan";
+import { openInAssistant, spokenQuestion } from "@/lib/handoff";
 import { cn } from "@/lib/utils";
 
-const SUGGESTIONS = ["assistant.askLowStock", "assistant.askDebtors", "assistant.askSales", "assistant.askWeek"] as const;
+const SUGGESTIONS = ["assistant.askLowStock", "assistant.askDebtors", "assistant.askSales", "assistant.askWeek", "assistant.askPlan", "assistant.askProfit"] as const;
 
-type DisplayMessage = ChatMessage & { id: string; error?: boolean };
+type DisplayMessage = ChatMessage & { id: string; error?: boolean; draft?: OpenDraft; end?: DraftEnd; plan?: SavedPlan; href?: string };
 
 function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -41,9 +45,11 @@ export function ShopAssistantChat() {
   const [pending, setPending] = React.useState(false);
   const scrollRef = React.useRef<HTMLDivElement>(null);
 
+  // To the newest message, at its start: a bill is read from the top. Tapping something on it does not scroll.
   React.useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, pending]);
+    const list = scrollRef.current, newest = list?.querySelector<HTMLElement>("[data-message]:last-of-type");
+    if (list) list.scrollTo({ top: pending || !newest ? list.scrollHeight : newest.offsetTop - list.offsetTop - 8, behavior: "smooth" });
+  }, [messages.length, pending]);
 
   async function send(text: string) {
     const trimmed = text.trim();
@@ -56,9 +62,15 @@ export function ShopAssistantChat() {
     setPending(true);
 
     try {
-      const res = await askShopAssistant(history, trimmed);
+      // What was opened last is what a correction like "make it three" is about.
+      const last = messages.findLast((m) => (m.draft && !m.end) || m.plan);
+      const res = await talk(history, trimmed, { draft: last?.draft?.id, plan: last?.plan && { series: last.plan.series, budget: last.plan.plan.budget / 100, reserve: last.plan.plan.reserve / 100 } });
       if (res.ok) {
-        setMessages((prev) => [...prev, { id: newId(), role: "assistant", content: res.reply }]);
+        // A corrected bill moves down to the newest message, so there is never an old copy to tap.
+        setMessages((prev) => [
+          ...prev.map((m) => ((res.draft && m.draft?.id === res.draft.id) || (res.plan && m.plan?.series === res.plan.series) ? { ...m, draft: undefined, plan: undefined } : m)),
+          { id: newId(), role: "assistant", content: res.reply, draft: res.draft, plan: res.plan, href: res.href },
+        ]);
       } else {
         setMessages((prev) => [...prev, { id: newId(), role: "assistant", content: t(`error.${res.error}`), error: true }]);
       }
@@ -68,6 +80,13 @@ export function ShopAssistantChat() {
       setPending(false);
     }
   }
+
+  const anyOpen = messages.some((m) => (m.draft && !m.end) || m.plan);
+  React.useEffect(() => {
+    openInAssistant.now = anyOpen;
+    return () => { openInAssistant.now = false; };
+  }, [anyOpen]);
+  const update = (id: string, change: Partial<DisplayMessage>) => setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, ...change } : m)));
 
   // A question asked by voice, on this screen or on another one.
   const answerSpoken = React.useEffectEvent(() => {
@@ -119,9 +138,11 @@ export function ShopAssistantChat() {
           </div>
         ) : (
           <div className="grid gap-3">
+            <h1 className="sr-only">{t("assistant.heading")}</h1>
             {messages.map((m) => (
               <div
                 key={m.id}
+                data-message=""
                 className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}
               >
                 <div
@@ -139,6 +160,9 @@ export function ShopAssistantChat() {
                   ) : (
                     m.content
                   )}
+                  {m.draft ? <div className="mt-2"><DraftCard open={m.draft} end={m.end} onChange={(draft) => update(m.id, { draft })} onEnd={(end) => update(m.id, { end })} /></div> : null}
+                  {m.href ? <Link href={m.href} className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2">{t("draft.openStock")}</Link> : null}
+                  {m.plan ? <div className="mt-2"><PlanCard saved={m.plan} /></div> : null}
                 </div>
               </div>
             ))}

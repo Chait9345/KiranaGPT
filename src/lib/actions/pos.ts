@@ -9,7 +9,7 @@ import { getBill } from "@/lib/read-bill";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type CheckoutError =
-  | "empty" | "quantity" | "stock" | "price" | "product" | "customer" | "limit" | "used" | "signin" | "setup" | "unknown";
+  | "empty" | "quantity" | "stock" | "price" | "product" | "customer" | "limit" | "used" | "expired" | "signin" | "setup" | "unknown";
 
 export type SaleRequest = {
   requestId: string;
@@ -30,6 +30,7 @@ const refusals: Array<[RegExp, CheckoutError]> = [
   [/already used/i, "used"],
   [/check quantities/i, "quantity"],
   [/insufficient stock/i, "stock"],
+  [/expired stock/i, "expired"],
   [/check price/i, "price"],
   [/product unavailable/i, "product"],
   [/customer unavailable|check payment type/i, "customer"],

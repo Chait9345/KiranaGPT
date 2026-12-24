@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { ToDoList } from "@/components/features/ToDoList";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormError } from "@/components/ui/field";
+import type { AiCall } from "@/lib/ai";
+import { logAi } from "@/lib/ai-access";
 import { pickWithAi } from "@/lib/dimaag-ai";
 import type { Translate } from "@/lib/i18n/dictionary";
 import { getLocale, getTranslate } from "@/lib/i18n/server";
@@ -20,9 +22,9 @@ import { cn } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
-async function FirstJobs({ todos, bills, now }: { todos: ToDo[]; bills: Bill[]; now: Date }) {
+async function FirstJobs({ todos, bills, now, log }: { todos: ToDo[]; bills: Bill[]; now: Date; log: (call: AiCall) => void }) {
   const [locale, t] = await Promise.all([getLocale(), getTranslate()]);
-  const picks = await pickWithAi(todos, bills, locale, now).catch(() => []);
+  const picks = await pickWithAi(todos, bills, locale, now, log).catch(() => []);
   const rows = picks.length ? picks.map(({ todo, reason }) => ({ ...todoRow(todo, t), ...(reason ? { reason } : {}) })) : firstOnes(todos).map((todo) => todoRow(todo, t));
   return (
     <>
@@ -151,7 +153,7 @@ export default async function InsightsPage() {
             {todos.length ? (
               // The numbers above show at once. Only this part waits for the AI.
               <Suspense fallback={<p role="status" className="mt-3 text-sm text-muted-foreground">{t("insights.thinking")}</p>}>
-                <FirstJobs todos={todos} bills={bills} now={now} />
+                <FirstJobs log={logAi({ db: supabase, user }, "dimaag")} todos={todos} bills={bills} now={now} />
               </Suspense>
             ) : complete ? <p className="mt-3 text-sm text-foreground">{t("dashboard.nothingWaiting")}</p> : null}
           </section>
