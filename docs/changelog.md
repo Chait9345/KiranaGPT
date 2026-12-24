@@ -33,6 +33,9 @@ What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 20
 - Closing it no longer crashes the app. Camera problems are explained and a code can always be typed.
 - Works inside Quick Add. Only real retail barcodes are accepted, and leading zeros are kept.
 
+**Speed**
+- The app's server now runs in Mumbai, next to the database. It was in Washington, so every tap crossed the world several times.
+
 **Safety and quality**
 - WhatsApp reminders add India's country code. Ten-digit numbers were being read as foreign numbers.
 - Next.js updated to 16.5.3 to close known critical security holes.
