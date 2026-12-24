@@ -44,6 +44,13 @@ type AskInput = {
   timeoutMs?: number;
 };
 
+/** Free plans allow only a few photos a minute. The provider says how long to wait, for example 17 s. */
+function waitFor(error: unknown): number {
+  const headers = (error as { headers?: Headers | Record<string, string> })?.headers;
+  const seconds = Number(headers instanceof Headers ? headers.get("retry-after") : headers?.["retry-after"]);
+  return Number.isFinite(seconds) && seconds > 0 ? (seconds + 0.5) * 1000 : Infinity;
+}
+
 export async function askAI(input: AskInput): Promise<string> {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new AiError("aiSetup");
@@ -55,7 +62,10 @@ export async function askAI(input: AskInput): Promise<string> {
     : input.text;
 
   let code: AiErrorCode = "aiFailed";
-  for (const model of models(input.image ? "vision" : "text")) {
+  const queue = models(input.image ? "vision" : "text");
+  let waited = false;
+  for (let i = 0; i < queue.length; i++) {
+    const model = queue[i];
     const left = deadline - Date.now();
     if (left < 1_500) break;
     try {
@@ -77,6 +87,13 @@ export async function askAI(input: AskInput): Promise<string> {
       const name = error instanceof Error ? error.name : "unknown";
       console.error("AI request failed", model, status ?? name);
       code = status === 429 ? "aiBusy" : /timeout/i.test(name) || /timed out/i.test(String(error)) ? "aiTimeout" : "aiFailed";
+      // Every model is busy. Wait once, when there is still time for an answer after it.
+      const pause = status === 429 && i === queue.length - 1 && !waited ? waitFor(error) : Infinity;
+      if (Date.now() + pause + 8_000 < deadline) {
+        waited = true;
+        await new Promise((resolve) => setTimeout(resolve, pause));
+        i--;
+      }
     }
   }
   throw new AiError(code);

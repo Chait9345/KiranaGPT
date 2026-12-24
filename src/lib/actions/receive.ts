@@ -25,7 +25,7 @@ export async function readBillPhoto(image: string): Promise<ReadResult> {
   if (!access.ok) return access;
   try {
     return { ok: true, bill: toReadBill(extractJson(await askAI({
-      system: billPrompt, text: "Copy this bill.", image, json: { name: "supplier_bill", schema: billSchema }, maxTokens: 8000, timeoutMs: 45_000,
+      system: billPrompt, text: "Copy this bill.", image, json: { name: "supplier_bill", schema: billSchema }, maxTokens: 6000, timeoutMs: 50_000,
     }))) };
   } catch (error) {
     return { ok: false, error: aiErrorCode(error) };

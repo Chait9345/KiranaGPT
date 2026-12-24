@@ -36,6 +36,7 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
   const [cases, setCases] = React.useState(false);
 
   const unit = lineUnit(line);
+  const printed = line.read?.printed;
   const numbers = lineNumbers(line);
   const { problems, paid, free, damaged } = numbers;
   const check = checkLine(numbers, cost);
@@ -43,7 +44,7 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
   const name = line.product?.name || line.fresh?.name || line.text || t("receive.typed");
   const billOk = !(["packs", "cases", "perCase", "freePacks", "freeCases"] as const).some((box) => problems[box]);
   const countOk = line.counted.trim() !== "" && !problems.counted && !problems.damaged;
-  const showCases = cases || countsCases(line) || line.cases !== "" || line.freeCases !== "";
+  const showCases = cases || countsCases(line);
   const open = editing || !line.text || !billOk || Boolean(line.read?.odd) || problems.amount === "bad";
   const price = line.product?.price ?? (Number(line.fresh?.price) || 0);
 
@@ -75,7 +76,11 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
   return (
     <li className="grid gap-3 rounded-2xl border border-border bg-card p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="min-w-0 break-words font-mono text-xs leading-5 text-muted-foreground">{line.text || t("receive.typed")}</p>
+        {/* The bill's own words, so every number below can be checked against them. */}
+        <p className="min-w-0 break-words font-mono text-xs leading-5 text-muted-foreground">
+          {line.text || t("receive.typed")}
+          {printed ? <span className="block">{[printed.quantity, printed.free && t("receive.printedFree", { n: printed.free }), printed.one_case, printed.amount && `₹ ${printed.amount.replace(/^₹\s*/, "")}`].filter(Boolean).join(" · ")}</span> : null}
+        </p>
         <button type="button" onClick={onRemove} aria-label={t("receive.removeItem", { name })} className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground"><Trash2 className="h-4 w-4" /></button>
       </div>
 
