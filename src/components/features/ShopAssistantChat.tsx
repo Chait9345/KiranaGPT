@@ -2,17 +2,13 @@
 
 import * as React from "react";
 import ReactMarkdown from "react-markdown";
-import { Send, Sparkles } from "lucide-react";
+import { Send } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { askShopAssistant, type ChatMessage } from "@/lib/actions/chat";
+import { cn } from "@/lib/utils";
 
-const SUGGESTIONS = [
-  "What's low in stock?",
-  "Who owes me the most?",
-  "How much did I sell today?",
-  "Any items with no sales lately?",
-];
+const SUGGESTIONS = ["assistant.askLowStock", "assistant.askDebtors", "assistant.askSales", "assistant.askWeek"] as const;
 
 type DisplayMessage = ChatMessage & { id: string; error?: boolean };
 
@@ -38,6 +34,7 @@ const markdownComponents = {
 };
 
 export function ShopAssistantChat() {
+  const { t } = useLocale();
   const [messages, setMessages] = React.useState<DisplayMessage[]>([]);
   const [input, setInput] = React.useState("");
   const [pending, setPending] = React.useState(false);
@@ -51,7 +48,7 @@ export function ShopAssistantChat() {
     const trimmed = text.trim();
     if (!trimmed || pending) return;
 
-    const history = messages.map((m) => ({ role: m.role, content: m.content }));
+    const history = messages.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.content }));
     const userMsg: DisplayMessage = { id: newId(), role: "user", content: trimmed };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
@@ -62,8 +59,10 @@ export function ShopAssistantChat() {
       if (res.ok) {
         setMessages((prev) => [...prev, { id: newId(), role: "assistant", content: res.reply }]);
       } else {
-        setMessages((prev) => [...prev, { id: newId(), role: "assistant", content: res.error, error: true }]);
+        setMessages((prev) => [...prev, { id: newId(), role: "assistant", content: t(`error.${res.error}`), error: true }]);
       }
+    } catch {
+      setMessages((prev) => [...prev, { id: newId(), role: "assistant", content: t("error.aiFailed"), error: true }]);
     } finally {
       setPending(false);
     }
@@ -87,22 +86,17 @@ export function ShopAssistantChat() {
         {messages.length === 0 ? (
           <div className="grid h-full place-items-center px-4 text-center">
             <div>
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
-                <Sparkles className="h-6 w-6" />
-              </div>
-              <div className="mt-3 text-sm font-semibold text-foreground">Ask about your shop</div>
-              <div className="mt-1 text-sm text-muted-foreground">
-                Answers are based on your live inventory, udhaar book, and recent sales.
-              </div>
+              <h1 className="text-base font-semibold text-foreground">{t("assistant.heading")}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">{t("assistant.intro")}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((s) => (
                   <button
                     key={s}
                     type="button"
-                    onClick={() => send(s)}
-                    className="rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted/70"
+                    onClick={() => send(t(s))}
+                    className="min-h-10 rounded-full border border-border bg-muted px-4 py-2 text-sm font-medium text-foreground hover:bg-muted/70"
                   >
-                    {s}
+                    {t(s)}
                   </button>
                 ))}
               </div>
@@ -136,7 +130,7 @@ export function ShopAssistantChat() {
 
             {pending ? (
               <div className="flex justify-start">
-                <div className="rounded-2xl bg-muted px-4 py-2.5 text-sm text-muted-foreground">Thinking…</div>
+                <div className="rounded-2xl bg-muted px-4 py-2.5 text-sm text-muted-foreground" role="status">{t("assistant.thinking")}</div>
               </div>
             ) : null}
           </div>
@@ -148,7 +142,8 @@ export function ShopAssistantChat() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask about stock, customers, or sales…"
+          placeholder={t("assistant.placeholder")}
+          aria-label={t("assistant.placeholder")}
           rows={1}
           className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
         />
@@ -156,7 +151,7 @@ export function ShopAssistantChat() {
           type="submit"
           disabled={pending || !input.trim()}
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-60"
-          aria-label="Send"
+          aria-label={t("assistant.send")}
         >
           <Send className="h-4 w-4" />
         </button>
