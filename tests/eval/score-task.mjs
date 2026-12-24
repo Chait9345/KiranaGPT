@@ -29,7 +29,8 @@ export async function runPhrase(phrase, shop, log) {
 function score(want, task, draft, shop) {
   const wrong = [];
   // Changing the budget by "plan 3000" or by "change to 3000" does the same thing.
-  const same = want.kind === task.kind || (want.open?.plan && ["plan", "change"].includes(task.kind));
+  // Something the app cannot do is refused, or goes to the assistant, which can only read.
+  const same = want.kind === task.kind || (want.kind === "unsupported" && task.kind === "ask") || (want.open?.plan && ["plan", "change"].includes(task.kind));
   if (!same) wrong.push(`kind ${task.kind}`);
   const lines = draft?.kind === "sale" ? draft.items.map((i) => [i.problem === "which" ? "?" : i.problem === "notFound" ? "-" : i.name, i.quantity]) : task.items.map((i) => {
     const found = spokenItems(i.names, shop.items.map((x) => ({ ...x, name: x.item_name })));
