@@ -12,10 +12,10 @@ Keep owner policies unchanged. Verify the preview against the intended project a
 
 To roll back app changes, revert the branch commit. Keep the additive timestamp and inert legacy function in place for older clients. Dropping the column would break the active trigger and lose edit history. Do not restore automatic score decay without a separately reviewed business rule.
 
-## Checkout is a separate migration
+## Checkout
 
-The inspected database has transactions.items JSONB and total_amount, and no public.checkout_sale. The checked-in 0002 RPC expects per-line transactions with inventory_id, item_name, quantity and amount. Do not apply 0002 unchanged to this database. Design and test a compatible atomic bill writer, update dependent read paths and verify stock/debt rollback before enabling real sales. The Phase 1 UI preserves the cart when that RPC is missing.
+Correction: this page first said the database had no `checkout_sale`. It did exist, but wrote one row per product into columns that `transactions` does not have (`column "inventory_id" of relation "transactions" does not exist`). It was replaced on 24 December 2026 at 17:19 IST. That version is now migration 0005, with tests in `tests/db/checkout.test.mjs`.
 
 ## Checks
 
-Run npm ci, node --experimental-strip-types --test tests/catalog.test.mjs on Node 24, npx --no-install tsc --noEmit and npm run build. The catalog tests mock HTTP responses and verify query construction and pagination. They do not prove live tenant isolation. The repository ESLint 10 configuration currently fails loading the React plugin. Use an isolated ESLint 9 runner to inspect changed files until the toolchain is reconciled.
+See the Tests section of the README. Lint runs again: `eslint-config-next` needs ESLint 9.
