@@ -57,9 +57,9 @@ test("losing the connection during a sale keeps the cart and never bills twice",
 test("after signing out, the back button and old links show nothing from the shop", async ({ page }) => {
   await signIn(page, "audit", "/ledger");
   await expect(page.getByRole("link", { name: /Asha Sample/ })).toBeVisible();
-  await page.getByRole("link", { name: "Stock manager" }).click();
-  await expect(page.getByRole("cell", { name: "Rice", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Sign Out" }).click();
+  await page.getByRole("link", { name: "Stock", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Edit: Rice" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL("**/sign-in");
   for (let i = 0; i < 3; i++) {
     await page.goBack().catch(() => null);
@@ -73,7 +73,7 @@ test("after signing out, the back button and old links show nothing from the sho
 
 test("the next shop on the same phone sees only its own data", async ({ page }) => {
   await signIn(page, "audit", "/ledger");
-  await page.getByRole("button", { name: "Sign Out" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL("**/sign-in");
   await signIn(page, "second", "/ledger");
   await expect(page.getByRole("link", { name: /Second shop buyer/ })).toBeVisible();

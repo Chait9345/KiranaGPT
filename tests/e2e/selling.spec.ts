@@ -75,7 +75,7 @@ test("UPI is kept apart from cash, and cancelled bills leave every total", async
   await expect(saved(page)).toContainText("Bill 2");
   expect(await bills()).toEqual([{ no: 1, total: 25, method: "upi" }, { no: 2, total: 24, method: "cash" }]);
   await page.goto("/insights");
-  await expect(page.getByText("Cash ₹24 · UPI ₹25 · Udhaar ₹0")).toBeVisible();
+  await expect(page.getByText("Cash ₹24 · UPI ₹25 · Udhaar ₹0")).toHaveCount(2); // today, and the last 7 days
 
   await page.goto("/bills?no=1");
   await page.getByRole("link", { name: /Bill 1/ }).click();
@@ -85,7 +85,7 @@ test("UPI is kept apart from cash, and cancelled bills leave every total", async
   await expect(page.getByRole("button", { name: "Cancel this bill" })).toHaveCount(0);
   expect(await stockOf("Soap", 25)).toBe(6);
   await page.goto("/insights");
-  await expect(page.getByText("Cash ₹24 · UPI ₹0 · Udhaar ₹0")).toBeVisible();
+  await expect(page.getByText("Cash ₹24 · UPI ₹0 · Udhaar ₹0")).toHaveCount(2);
 });
 
 test("a lost answer: when the connection is back, the app finds the saved bill by itself", async ({ page }) => {
@@ -179,12 +179,12 @@ test("the cart survives a refresh, a language change and a visit to another scre
   await page.getByRole("button", { name: "हिंदी" }).click();
   await expect(page.getByRole("region", { name: "कार्ट" }).getByText("Soap")).toBeVisible();
   await page.getByRole("button", { name: "English" }).click();
-  await page.getByRole("link", { name: "Stock manager" }).click();
-  await expect(page.getByRole("button", { name: "Quick Add" })).toBeVisible();
-  await page.getByRole("link", { name: "Quick Sell" }).click();
+  await page.getByRole("link", { name: "Stock", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Add item" })).toBeVisible();
+  await page.getByRole("link", { name: "Sell", exact: true }).click();
   await expect(cart(page).getByText("Soap")).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign Out" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL("**/sign-in");
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   await signIn(page, "second", "/pos");

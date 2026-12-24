@@ -5,7 +5,7 @@ import { quantityText } from "@/lib/quantity";
 import type { Shop } from "@/lib/shop";
 import { formatIst } from "@/lib/time";
 
-export const billName = (bill: SavedBill, t: Translate) => (bill.no ? t("bill.number", { n: bill.no }) : t("bill.title"));
+export const billName = (bill: Pick<SavedBill, "no">, t: Translate) => (bill.no ? t("bill.number", { n: bill.no }) : t("bill.title"));
 
 /** "Paid in cash", or whose udhaar it went to and what they owe now. */
 export function paymentText(bill: SavedBill, t: Translate): string[] {

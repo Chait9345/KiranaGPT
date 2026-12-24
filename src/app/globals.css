@@ -9,7 +9,7 @@
  */
 :root {
   /* Room the bottom menu takes on phones. Screens keep this much space clear. */
-  --menu-height: calc(6.75rem + env(safe-area-inset-bottom));
+  --menu-height: calc(4rem + env(safe-area-inset-bottom));
   --background: #f5f7f8;
   --foreground: #0f172a;
   --card: #ffffff;

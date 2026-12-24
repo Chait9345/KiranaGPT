@@ -1,60 +1,30 @@
 "use client";
 
 import * as React from "react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Menu, X } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import { AppSidebar } from "@/components/shell/AppSidebar";
 
+const button = "inline-flex h-11 w-11 items-center justify-center rounded-xl text-foreground";
+
 export function MobileSidebar() {
+  const { t } = useLocale();
   const [open, setOpen] = React.useState(false);
-
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={cn(
-          "inline-flex h-9 w-9 items-center justify-center rounded-xl",
-          "border border-border bg-card/40 text-foreground",
-        )}
-        aria-label="Open navigation"
-      >
-        <Menu className="h-4 w-4" />
-      </button>
-
-      {open ? (
-        <div className="fixed inset-0 z-50">
-          <div
-            className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]"
-            onClick={() => setOpen(false)}
-          />
-
-          <div className="absolute inset-y-0 left-0 w-80 max-w-[85vw]">
-            <div className="h-full rounded-r-2xl bg-card text-foreground shadow-2xl ring-1 ring-border">
-              <div className="flex h-14 items-center justify-end border-b border-border px-3 pt-[env(safe-area-inset-top)]">
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    "inline-flex h-9 w-9 items-center justify-center rounded-xl",
-                    "border border-border bg-muted text-foreground",
-                  )}
-                  aria-label="Close navigation"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <AppSidebar
-                forceOpen
-                onNavigate={() => setOpen(false)}
-                className="h-[calc(100dvh-3.5rem)] w-full border-r-0"
-              />
-            </div>
+    <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
+      <DialogPrimitive.Trigger className={button} aria-label={t("nav.open")}><Menu className="h-5 w-5" /></DialogPrimitive.Trigger>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50" />
+        <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-card text-foreground shadow-2xl focus:outline-none">
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-border pl-6 pr-2 pt-[env(safe-area-inset-top)]">
+            <DialogPrimitive.Title className="font-semibold tracking-tight">KiranaGPT</DialogPrimitive.Title>
+            <DialogPrimitive.Close className={button} aria-label={t("nav.close")}><X className="h-5 w-5" /></DialogPrimitive.Close>
           </div>
-        </div>
-      ) : null}
-    </>
+          <AppSidebar onNavigate={() => setOpen(false)} />
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

@@ -1,33 +1,23 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
+import { MessageCircle } from "lucide-react";
 
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { LanguageToggle } from "@/components/shell/LanguageToggle";
 import { MobileSidebar } from "@/components/shell/MobileSidebar";
 import { VoiceCommandButton } from "@/components/shell/VoiceCommandButton";
-import { LanguageToggle } from "@/components/shell/LanguageToggle";
-import { useLocale } from "@/components/providers/LocaleProvider";
 
-export function TopBar({ title }: { title: string }) {
+export function TopBar() {
   const { t } = useLocale();
-
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 pt-[env(safe-area-inset-top)]">
-        <div className="md:hidden">
-          <MobileSidebar />
-        </div>
-        <Link href="/dashboard" className="hidden items-center md:flex" aria-label="KiranaGPT home">
-          <Image src="/logo.png" alt="KiranaGPT" width={120} height={32} priority className="h-6 w-auto" />
-        </Link>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-semibold tracking-tight md:hidden">{title}</h1>
-        </div>
-        <div className="flex items-center gap-2">
-          <LanguageToggle />
-          <VoiceCommandButton />
-          <div className="hidden text-xs text-muted-foreground lg:block">{t("topbar.tagline")}</div>
-        </div>
+    <header className="sticky top-0 z-40 border-b border-border bg-card pt-[env(safe-area-inset-top)]">
+      <div className="flex h-14 items-center px-2 md:px-4">
+        <div className="md:hidden"><MobileSidebar /></div>
+        <Link href="/dashboard" className="min-w-0 flex-1 truncate px-1 font-semibold tracking-tight md:px-2 md:text-lg">KiranaGPT</Link>
+        <LanguageToggle />
+        <Link href="/assistant" aria-label={t("nav.ask")} className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-foreground"><MessageCircle className="h-5 w-5" /></Link>
+        <VoiceCommandButton />
       </div>
     </header>
   );

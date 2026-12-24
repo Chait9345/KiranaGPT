@@ -34,7 +34,7 @@ for (const width of [320, 360, 412]) {
   test(`@phone nothing hides under the bottom menu at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await signIn(page, "audit");
-    for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant", "/bills", "/settings", "/ledger/20000000-0000-4000-8000-000000000001"]) {
+    for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant", "/bills", "/settings", "/receive", "/receive/new", "/ledger/20000000-0000-4000-8000-000000000001"]) {
       await page.goto(screen);
       await page.waitForLoadState("networkidle");
       expect(await coveredAtTheEnd(page), screen).toEqual([]);

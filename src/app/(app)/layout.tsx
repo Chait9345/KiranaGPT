@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
 import { AppSidebar } from "@/components/shell/AppSidebar";
-import { FloatingActionButton } from "@/components/shell/FloatingActionButton";
 import { MobileNav } from "@/components/shell/MobileNav";
 import { TopBar } from "@/components/shell/TopBar";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -24,19 +23,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-background">
-      <div className="mx-auto flex max-w-6xl">
-        <div className="sticky top-0 hidden h-dvh md:block">
+      <TopBar />
+      <div className="mx-auto flex max-w-7xl">
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] w-60 shrink-0 border-r border-border bg-card md:block">
           <AppSidebar />
-        </div>
-        <div className="min-w-0 flex-1">
-          <TopBar title="KiranaGPT" />
-          <main className="px-4 pt-5 pb-[calc(var(--menu-height)+1.25rem)]">
-            <div className="mx-auto max-w-6xl">{children}</div>
-          </main>
-        </div>
+        </aside>
+        <main className="min-w-0 flex-1 px-4 pt-5 pb-[calc(var(--menu-height)+1.25rem)]">{children}</main>
       </div>
-
-      <FloatingActionButton />
       <MobileNav />
     </div>
   );

@@ -6,7 +6,7 @@ import { rupees } from "./money.ts";
 export const LOW_STOCK_BELOW = 5;
 export const isLowStock = (stock: number) => stock < LOW_STOCK_BELOW;
 
-export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string };
+export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string; barcode: string };
 export type Customer = { id: string; customer_name: string; phone: string; total_debt: number; credit_limit: number; last_transaction_at: string | null };
 export type BillLine = { item_name: string; unit: string; quantity: number; amount: number };
 export type Bill = {
@@ -23,7 +23,7 @@ const paise = (value: number) => Math.round(value * 100);
 export function toStockItem(row: Record<string, unknown>): StockItem {
   return {
     id: String(row.id), item_name: String(row.item_name ?? ""), unit_type: String(row.unit_type ?? ""),
-    stock_level: num(row.stock_level), price_per_unit: num(row.price_per_unit),
+    stock_level: num(row.stock_level), price_per_unit: num(row.price_per_unit), barcode: String(row.barcode ?? ""),
   };
 }
 
@@ -76,6 +76,20 @@ export function salesBetween(bills: Bill[], from: Date, to?: Date): SalesTotals 
     upi: add(inRange.filter((b) => b.payment === "upi")),
     udhaar: add(inRange.filter((b) => b.payment === "udhaar")),
   };
+}
+
+/** Udhaar paid back. `undo` marks a payment that was taken back again. */
+export type Payment = { created_at: string; amount: number; method: "cash" | "upi"; undo: boolean };
+
+export function toPayment(row: Record<string, unknown>): Payment {
+  return { created_at: String(row.created_at ?? ""), amount: num(row.amount), method: row.method === "upi" ? "upi" : "cash", undo: Boolean(row.undoes) };
+}
+
+export function collectedSince(payments: Payment[], from: Date) {
+  const add = (method?: Payment["method"]) => payments
+    .filter((p) => new Date(p.created_at).getTime() >= from.getTime() && (!method || p.method === method))
+    .reduce((sum, p) => sum + (p.undo ? -paise(p.amount) : paise(p.amount)), 0) / 100;
+  return { total: add(), cash: add("cash"), upi: add("upi") };
 }
 
 /** Money for the AI is written out, so it copies "₹62.50" instead of retyping 62.5. */

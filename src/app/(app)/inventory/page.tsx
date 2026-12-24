@@ -1,55 +1,30 @@
-import { stockFields } from "@/lib/catalog";
-import { Card, CardContent } from "@/components/ui/card";
-import { MagicScanner } from "@/components/features/MagicScanner";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
 import { InventoryClient } from "@/components/features/InventoryClient";
 import { InventoryQuickAdd } from "@/components/features/InventoryQuickAdd";
-import Link from "next/link";
-
-import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getTranslate } from "@/lib/i18n/server";
+import { readStock } from "@/lib/shop-data";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export default async function InventoryPage() {
-  const supabase = await createSupabaseServerClient();
+export default async function StockPage() {
+  const db = await createSupabaseServerClient();
   const t = await getTranslate();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) redirect("/sign-in");
 
-  if (!user) throw new Error("Sign in to load inventory");
-  const { data, error } = await supabase.from("inventory")
-    .select(`${stockFields},expiry_date` as const).eq("owner_id", user.id);
-  if (error) throw new Error("Could not load inventory");
-  const rows = (data ?? []) as Array<Record<string, unknown>>;
-
+  const items = await readStock(db, user.id);
+  if (!items) throw new Error("Could not load stock"); // the error page offers Try again
   return (
-    <Card>
-      <CardContent>
-        <div className="grid gap-4">
-          <div className="rounded-2xl border border-border bg-card p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <div className="text-xs font-medium tracking-tight text-muted-foreground">{t("inventory.actionCenter")}</div>
-                <div className="truncate text-base font-semibold tracking-tight">{t("inventory.title")}</div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <InventoryQuickAdd />
-                <Link
-                  href="#smart-scan"
-                  className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-muted px-3 text-sm font-medium text-foreground transition hover:bg-muted/70"
-                >
-                  {t("inventory.smartScan")}
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          <InventoryClient rows={rows} />
-          <div id="smart-scan">
-            <MagicScanner />
-          </div>
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-semibold tracking-tight">{t("inventory.title")}</h1>
+        <div className="flex gap-2">
+          <Link href="/receive/new" className="inline-flex h-11 items-center rounded-xl border border-border bg-card px-4 text-sm font-semibold">{t("receive.title")}</Link>
+          <InventoryQuickAdd />
         </div>
-      </CardContent>
-    </Card>
+      </div>
+      <InventoryClient items={items} />
+    </div>
   );
 }

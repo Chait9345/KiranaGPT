@@ -1,0 +1,57 @@
+// Which of the shop's products is a line on a supplier's bill? Names are only
+// ever suggested here. The owner confirms, and the confirmed name is remembered
+// for that supplier.
+
+/** A name without capitals, signs and extra spaces, in any script. */
+export function textKey(text: string): string {
+  return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}.]+/gu, " ").replace(/(?<!\d)\.|\.(?!\d)/g, " ").replace(/\s+/g, " ").trim();
+}
+
+const GRAMS = "kgs?|kilo|kilograms?|किलो|किग्रा|gms?|grams?|g|ग्राम";
+const ML = "ltrs?|lt|litres?|liters?|l|लीटर|ml|मिली";
+const SIZE = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(?:(${GRAMS})|(${ML}))(?![\\p{L}\\p{M}])`, "iu");
+const BIG = /^(k|किलो|किग्रा|l|लीटर)/i;
+
+/** "BISCUIT 100G" is { of: "g", n: 100 } and "Oil 1 L" is { of: "ml", n: 1000 }. */
+export function printedSize(text: string): { of: "g" | "ml"; n: number } | null {
+  const found = SIZE.exec(text.normalize("NFKC"));
+  if (!found) return null;
+  const word = found[2] ?? found[3];
+  return { of: found[2] ? "g" : "ml", n: Math.round(Number(found[1]) * (BIG.test(word) ? 1000 : 1) * 1000) / 1000 };
+}
+
+/** False only when both names show a size and the sizes differ. */
+export function sizesAgree(a: string, b: string): boolean {
+  const [x, y] = [printedSize(a), printedSize(b)];
+  return !x || !y || (x.of === y.of && x.n === y.n);
+}
+
+const words = (text: string) =>
+  textKey(text.normalize("NFKC").replace(new RegExp(SIZE.source, "giu"), " ")).split(" ").filter((word) => word.length > 1 && !/^[\d.]+$/.test(word));
+
+/** Bills shorten words: BSCT is biscuit. The letters appear in the same order, starting with the same one. */
+function shortFor(short: string, long: string): boolean {
+  if (short.length < 3 || short.length >= long.length || short[0] !== long[0]) return false;
+  let at = 0;
+  for (const letter of long) if (letter === short[at]) at++;
+  return at === short.length;
+}
+
+function likeness(a: string[], b: string[]): number {
+  if (!a.length || !b.length) return 0;
+  const scores = a.map((x) => Math.max(...b.map((y) =>
+    x === y ? 1 : x.startsWith(y) || y.startsWith(x) ? 0.8 : shortFor(x, y) || shortFor(y, x) ? 0.6 : 0)));
+  return (2 * scores.reduce((sum, score) => sum + score, 0)) / (a.length + b.length);
+}
+
+/** The closest products first. Never one with a different printed size. */
+export function closest<T extends { name: string }>(line: string, products: T[], most = 3): T[] {
+  const wanted = words(line);
+  return products
+    .filter((product) => sizesAgree(line, product.name))
+    .map((product) => ({ product, score: likeness(wanted, words(product.name)) }))
+    .filter(({ score }) => score >= 0.4)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, most)
+    .map(({ product }) => product);
+}

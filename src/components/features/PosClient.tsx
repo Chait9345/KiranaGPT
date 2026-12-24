@@ -318,8 +318,8 @@ function useInView(ref: React.RefObject<HTMLElement | null>) {
   const [inView, setInView] = React.useState(true);
   React.useEffect(() => {
     if (!ref.current) return;
-    // Not in view while it is still behind the bottom menu.
-    const watcher = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "0px 0px -200px 0px" });
+    // Not in view while it is still behind the bottom menu and this bar.
+    const watcher = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "0px 0px -130px 0px" });
     watcher.observe(ref.current);
     return () => watcher.disconnect();
   }, [ref]);

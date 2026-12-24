@@ -123,14 +123,10 @@ export function VoiceCommandButton() {
           e.preventDefault();
           recognizer.current?.stop();
         }}
-        className={cn(
-          "inline-flex h-9 w-9 items-center justify-center rounded-xl",
-          "border border-border bg-card/40 text-foreground",
-          listening && "border-primary/50 bg-primary/10",
-        )}
+        className={cn("inline-flex h-11 w-11 items-center justify-center rounded-xl text-foreground", listening && "bg-primary/10 ring-2 ring-primary")}
         aria-label={t("voice.hold")}
       >
-        <Mic className={cn("h-4 w-4", listening && "text-primary")} />
+        <Mic className={cn("h-5 w-5", listening && "text-primary")} />
       </button>
 
       {toast ? (

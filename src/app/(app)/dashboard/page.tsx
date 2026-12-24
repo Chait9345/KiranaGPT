@@ -1,54 +1,124 @@
+import { BookOpen, Boxes, PackageCheck, ShoppingCart, Store } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
 
-import { DashboardEliteGrid, type ActivityItem } from "@/components/features/DashboardEliteGrid";
-import { getTranslate } from "@/lib/i18n/server";
+import { ToDoList } from "@/components/features/ToDoList";
+import { FormError } from "@/components/ui/field";
+import { getLocale, getTranslate } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
-import { readCustomers, readStock } from "@/lib/shop-data";
-import { creditFacts, stockFacts } from "@/lib/shop-facts";
+import { readShopNow } from "@/lib/read-todo";
+import { billName } from "@/lib/receipt";
+import { readShop } from "@/lib/shop";
+import { readBillsSince, readPaymentsSince } from "@/lib/shop-data";
+import { collectedSince, creditFacts, salesBetween, stockFacts } from "@/lib/shop-facts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { formatIst } from "@/lib/time";
+import { formatIst, istDayStart } from "@/lib/time";
+import { firstOnes } from "@/lib/todo";
+import { cn } from "@/lib/utils";
 
-export default async function DashboardPage() {
-  const supabase = await createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
+const big = "flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl text-base font-semibold";
+const more = "min-h-11 content-center text-sm font-semibold text-primary underline underline-offset-2";
+
+function Tile({ label, value, children, href }: { label: string; value: string; children?: ReactNode; href?: string }) {
+  const inside = <><span className="block text-xs text-muted-foreground">{label}</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{value}</span>{children}</>;
+  const look = "block rounded-2xl border border-border bg-card p-4";
+  return href ? <Link href={href} className={`${look} hover:bg-muted/50`}>{inside}</Link> : <div className={look}>{inside}</div>;
+}
+
+export default async function TodayPage() {
+  const db = await createSupabaseServerClient();
+  const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/sign-in");
 
-  const t = await getTranslate();
-  const [items, customers, recentItems, recentCustomers] = await Promise.all([
-    readStock(supabase, user.id),
-    readCustomers(supabase, user.id),
-    supabase.from("inventory").select("id,item_name,stock_level,price_per_unit,last_updated").eq("owner_id", user.id)
-      .order("last_updated", { ascending: false, nullsFirst: false }).limit(5),
-    supabase.from("khatabook").select("id,customer_name,total_debt,last_transaction_at").eq("owner_id", user.id)
-      .order("last_transaction_at", { ascending: false, nullsFirst: false }).limit(5),
+  const now = new Date();
+  const dayStart = istDayStart(now);
+  const [t, locale, shop, shopNow, bills, payments] = await Promise.all([
+    getTranslate(), getLocale(), readShop(db, user.id), readShopNow(db, user.id, now), readBillsSince(db, user.id, istDayStart(now, 6)), readPaymentsSince(db, user.id, dayStart),
   ]);
-
-  // null means "could not load". The grid says so instead of showing zero.
-  const stock = items && stockFacts(items);
-  const credit = customers && creditFacts(customers);
-
-  const time = (value: unknown) => (value ? new Date(String(value)).getTime() : 0);
-  const activity: ActivityItem[] = [
-    ...(recentItems.data ?? []).map((row) => ({
-      id: `inv-${row.id}`, type: "inventory" as const, title: String(row.item_name),
-      subtitle: t("dashboard.stockAdded", { n: Number(row.stock_level ?? 0) }), amountText: rupees(row.price_per_unit), at: time(row.last_updated),
-    })),
-    ...(recentCustomers.data ?? []).map((row) => ({
-      id: `cust-${row.id}`, type: "customer" as const, title: String(row.customer_name),
-      subtitle: t("ledger.colTotalDebt"), amountText: rupees(row.total_debt), at: time(row.last_transaction_at),
-    })),
-  ].sort((a, b) => b.at - a.at).slice(0, 8).map(({ at, ...row }) => ({ ...row, timestampText: at ? formatIst(at) : "" }));
+  const { items, customers, todos, complete } = shopNow;
+  const sales = bills && salesBetween(bills, dayStart);
+  const collected = payments && collectedSince(payments, dayStart);
+  const isNew = items?.length === 0 && customers?.length === 0;
+  const today = now.toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
+  const missing = "–"; // could not be read, which is not the same as zero
 
   return (
-    <DashboardEliteGrid
-      isNewShop={items?.length === 0 && customers?.length === 0}
-      stock={stock && { value: stock.value, low: stock.low.length }}
-      credit={credit && {
-        outstanding: credit.outstanding,
-        debtors: credit.debtors.length,
-        top: credit.debtors.slice(0, 5).map((c) => ({ id: c.id, name: c.customer_name, debt: c.total_debt })),
-      }}
-      activity={activity}
-    />
+    <div className="mx-auto grid w-full max-w-3xl gap-5">
+      <div>
+        <h1 className="text-xl font-semibold tracking-tight">{shop?.name ?? t("nav.today")}</h1>
+        <p className="text-sm text-muted-foreground">{today}</p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Link href="/pos" className={`${big} bg-primary text-primary-foreground`}><ShoppingCart className="h-7 w-7" aria-hidden="true" />{t("nav.sell")}</Link>
+        <Link href="/receive/new" className={`${big} border-2 border-primary bg-card text-primary`}><PackageCheck className="h-7 w-7" aria-hidden="true" />{t("receive.title")}</Link>
+      </div>
+
+      {!complete || !bills || !payments ? <FormError>{t("today.failed")}</FormError> : null}
+
+      {isNew ? (
+        <section className="grid gap-2">
+          <h2 className="text-sm font-semibold">{t("today.start")}</h2>
+          <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+            {([
+              ["/receive/new", PackageCheck, "today.startReceive", "today.startReceiveHint"], ["/inventory?addItem=1", Boxes, "today.startItem", "today.startItemHint"],
+              ["/ledger?addCustomer=1", BookOpen, "today.startCustomer", "today.startCustomerHint"], ["/settings", Store, "today.startShop", "today.startShopHint"],
+            ] as const).map(([href, Icon, title, hint]) => (
+              <li key={href}>
+                <Link href={href} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-muted/50">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  <span className="min-w-0"><span className="block text-sm font-semibold">{t(title)}</span><span className="block text-xs text-muted-foreground">{t(hint)}</span></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <>
+          <section className="grid gap-2">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold">{t("today.needs")}</h2>
+              {todos.length > 3 ? <Link href="/insights" className={more}>{t("today.allNeeds", { n: todos.length })}</Link> : null}
+            </div>
+            {todos.length ? <ToDoList rows={firstOnes(todos).map((todo) => ({ ...todo, title: t(todo.title.key, todo.title.values), reason: t(todo.reason.key, todo.reason.values) }))} />
+              : complete ? <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">{t("today.nothing")}</p> : null}
+          </section>
+
+          <section className="grid gap-3 sm:grid-cols-2">
+            <Tile label={t("today.sales")} value={sales ? rupees(sales.total) : missing}>
+              {sales ? <span className="mt-1 block text-xs text-muted-foreground">{t("sales.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</span> : null}
+            </Tile>
+            <Tile label={t("today.collected")} value={collected ? rupees(collected.total) : missing}>
+              {collected ? <span className="mt-1 block text-xs text-muted-foreground">{t("today.collectedSplit", { cash: rupees(collected.cash), upi: rupees(collected.upi) })}</span> : null}
+            </Tile>
+            <Tile href="/ledger" label={t("ledger.total")} value={customers ? rupees(creditFacts(customers).outstanding) : missing} />
+            <Tile href="/inventory" label={t("today.stockValue")} value={items ? rupees(stockFacts(items).value) : missing} />
+          </section>
+
+          <section className="grid gap-2">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold">{t("today.latestBills")}</h2>
+              <Link href="/bills" className={more}>{t("bill.backToList")}</Link>
+            </div>
+            {bills?.length ? (
+              <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+                {bills.slice(0, 3).map((bill) => (
+                  <li key={bill.id}>
+                    <Link href={`/bills/${bill.id}`} prefetch={false} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2 hover:bg-muted/50">
+                      <span><span className="block text-sm font-semibold">{billName(bill, t)}</span><span className="block text-xs text-muted-foreground">{formatIst(bill.created_at)}</span></span>
+                      <span className="text-right">
+                        <span className={cn("block text-sm font-semibold tabular-nums", bill.cancelled && "text-muted-foreground line-through")}>{rupees(bill.total_amount)}</span>
+                        <span className={cn("block text-xs text-muted-foreground", bill.cancelled && "font-semibold text-red-700")}>{bill.cancelled ? t("bill.cancelled") : t(`pos.${bill.payment}`)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : bills ? <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">{t("today.noBills")}</p> : null}
+          </section>
+        </>
+      )}
+    </div>
   );
 }
