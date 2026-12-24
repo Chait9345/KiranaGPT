@@ -55,3 +55,18 @@ export function closest<T extends { name: string }>(line: string, products: T[],
     .slice(0, most)
     .map(({ product }) => product);
 }
+
+/** One or two letters read differently, like PWDR and PWDK. Numbers must be exactly the same. */
+export function nearlySame(a: string, b: string): boolean {
+  if (a === b) return true;
+  const digits = (text: string) => text.replace(/\D+/g, " ").trim();
+  const most = Math.min(2, Math.floor(Math.min(a.length, b.length) / 6));
+  if (!most || Math.abs(a.length - b.length) > most || digits(a) !== digits(b)) return false;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length] <= most;
+}

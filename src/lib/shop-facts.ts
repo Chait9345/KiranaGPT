@@ -78,6 +78,20 @@ export function salesBetween(bills: Bill[], from: Date, to?: Date): SalesTotals 
   };
 }
 
+/** What brought in the most money since `from`. Cancelled bills never count. */
+export function bestSellers(bills: Bill[], from: Date, most = 8): BillLine[] {
+  const sold = new Map<string, BillLine>();
+  for (const bill of bills) {
+    if (bill.cancelled || new Date(bill.created_at).getTime() < from.getTime()) continue;
+    for (const line of bill.items) {
+      const key = `${line.item_name}|${line.unit}`;
+      const before = sold.get(key) ?? { ...line, quantity: 0, amount: 0 };
+      sold.set(key, { ...before, quantity: Math.round((before.quantity + line.quantity) * 1000) / 1000, amount: (paise(before.amount) + paise(line.amount)) / 100 });
+    }
+  }
+  return [...sold.values()].sort((a, b) => b.amount - a.amount).slice(0, most);
+}
+
 /** Udhaar paid back. `undo` marks a payment that was taken back again. */
 export type Payment = { created_at: string; amount: number; method: "cash" | "upi"; undo: boolean };
 

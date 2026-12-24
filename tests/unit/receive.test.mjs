@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { billSchema, inOurUnit, readAmounts, readBillDate, readCaseSize, toReadBill, usualCase } from "../../src/lib/bill-reading.ts";
 import { emptyLine, freshFrom, lineFromReading, lineNumbers, lineReady, sharesByDefault, tidyName, totals, withProduct } from "../../src/lib/delivery-form.ts";
 import { createLimiter } from "../../src/lib/limiter.ts";
-import { closest, printedSize, sizesAgree, textKey } from "../../src/lib/match.ts";
+import { closest, nearlySame, printedSize, sizesAgree, textKey } from "../../src/lib/match.ts";
 import { checkCount, shareTotal } from "../../src/lib/reconcile.ts";
 import { toDelivery } from "../../src/lib/deliveries.ts";
 import { firstOnes, onlyKnownNumbers, toDoList } from "../../src/lib/todo.ts";
@@ -80,6 +80,15 @@ test("quantities are split into packs, cases and free, from what is printed", ()
   }
   const sizes = { "1X24": 24, "12x12": 144, "1 BOX = 12 PCS": 12, "24": 24, "24 PCS/CS": 24, "12*70G": 12, "1 JAR = 200 PCS": 200, "1X960": 960, "70G": null, "?": null, "": null, "1X99999": null };
   for (const [printed, size] of Object.entries(sizes)) assert.equal(readCaseSize(printed), size, printed);
+});
+
+test("one or two letters read differently are the same name, but never another number", () => {
+  assert.ok(nearlySame("chamak det pwdr 1kg 1x20", "chamak det pwdk 1kg 1x20"));
+  assert.ok(nearlySame("khilkhil shampoo 6ml", "khlkhl shampoo 6ml"));
+  assert.ok(!nearlySame("chamak det pwdr 1kg 1x20", "chamak det pwdr 1kg 1x24"));
+  assert.ok(!nearlySame("tea 250g", "ten 250g gold"));
+  assert.ok(!nearlySame("soap", "soup")); // too short to be sure
+  assert.ok(!nearlySame("assam tea 250g", "nilgiri tea 250g"));
 });
 
 test("the AI's answer is checked before anyone sees it", () => {

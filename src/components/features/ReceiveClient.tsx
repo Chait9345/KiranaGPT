@@ -187,7 +187,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
   };
   const reading = (
     <>
-      <p role="status" className="text-sm text-muted-foreground empty:hidden">{busy === "reading" ? t("receive.reading") : busy === "matching" ? t("receive.matching") : null}</p>
+      <div role="status" className="text-sm text-muted-foreground empty:hidden">{busy === "reading" ? <Reading /> : busy === "matching" ? t("receive.matching") : null}</div>
       <FormError>{problem ? t(problem === "nothing" ? "receive.nothing" : `error.${problem}`) : null}</FormError>
       {unread && !busy ? <button type="button" onClick={() => read(async () => (await fetch(unread)).blob())} className={secondary}>{t("receive.retry")}</button> : null}
     </>
@@ -204,7 +204,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
           <button type="button" disabled={busy != null} onClick={byHand} className={secondary}><Keyboard className="h-4 w-4 shrink-0" aria-hidden="true" />{t("receive.byHand")}</button>
         </div>
         {reading}
-        <p className="text-xs text-muted-foreground">{t("receive.photoNote")}</p>
+        <p className="text-xs text-muted-foreground">{t("receive.photoTip")} {t("receive.photoNote")}</p>
         <details className="border-t border-border pt-2">
           <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-primary">{t("receive.sample")}</summary>
           <p className="mb-2 text-xs text-muted-foreground">{t("receive.sampleHint")}</p>
@@ -318,6 +318,17 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
       </Dialog>
     </div>
   );
+}
+
+/** Most bills take a few seconds. When the AI is busy it can take most of a minute, and saying so keeps people from giving up. */
+function Reading() {
+  const { t } = useLocale();
+  const [long, setLong] = React.useState(false);
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => setLong(true), 9000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return <p>{t(long ? "receive.readingLong" : "receive.reading")}</p>;
 }
 
 function Row({ label, value }: { label: string; value: string }) {
