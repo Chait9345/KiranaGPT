@@ -34,7 +34,7 @@ for (const width of [320, 360, 412]) {
   test(`@phone nothing hides under the bottom menu at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await signIn(page, "audit");
-    for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant"]) {
+    for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant", "/bills", "/settings", "/ledger/20000000-0000-4000-8000-000000000001"]) {
       await page.goto(screen);
       await page.waitForLoadState("networkidle");
       expect(await coveredAtTheEnd(page), screen).toEqual([]);
@@ -43,3 +43,16 @@ for (const width of [320, 360, 412]) {
     }
   });
 }
+
+test("@phone the total stays in reach while adding items from a long list", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 700 });
+  await signIn(page, "large", "/pos");
+  await page.getByRole("button", { name: /Item 001/ }).click();
+  const bar = page.getByRole("button", { name: /Items: 1 · ₹10/ });
+  await expect(bar).toBeVisible();
+  await bar.click();
+  await expect(bar).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Cash", exact: true })).toBeInViewport();
+  await page.getByRole("button", { name: "Cash", exact: true }).click(); // and nothing covers it
+  await expect(page.getByText(/Sale saved/)).toBeVisible();
+});

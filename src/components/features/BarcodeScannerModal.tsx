@@ -9,15 +9,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { FormError, inputClass } from "@/components/ui/field";
 import { readTypedCode } from "@/lib/barcode";
 import { useBackToClose } from "@/lib/use-back-to-close";
+import { cn } from "@/lib/utils";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Called once per scan. The dialog closes first unless `children` shows what happened. */
   onDetected: (code: string) => void;
-  /** While true the camera waits. Used while a result is on screen. */
+  /** While true the camera waits and `children` takes its place. */
   paused?: boolean;
-  /** What happened with the last code, such as "Added" or "New barcode". */
+  /** What happened with the last code, and what to do next. */
   children?: React.ReactNode;
 };
 
@@ -45,7 +46,7 @@ export function BarcodeScannerModal({ open, onOpenChange, ...rest }: Props) {
       <DialogContent className="max-h-[92dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("scanner.title")}</DialogTitle>
-          <DialogDescription>{t("scanner.hint")}</DialogDescription>
+          <DialogDescription className={rest.paused ? "sr-only" : undefined}>{t("scanner.hint")}</DialogDescription>
         </DialogHeader>
         <Scanner onClose={() => onOpenChange(false)} {...rest} />
       </DialogContent>
@@ -85,7 +86,8 @@ function Scanner({ onClose, onDetected, paused = false, children }: Omit<Props, 
 
   return (
     <div className="mt-3 grid gap-3">
-      <div className="relative min-h-48 overflow-hidden rounded-xl bg-slate-950 text-white">
+      {/* Kept at zero height, not removed, so the camera is ready again at once. */}
+      <div className={cn("relative overflow-hidden rounded-xl bg-slate-950 text-white", paused ? "invisible -mb-3 h-0" : "min-h-48")}>
         <div ref={box} className="w-full [&_video]:!w-full" />
         {camera.status !== "running" ? (
           <div className="absolute inset-0 grid place-items-center p-5 text-center text-sm">
@@ -108,7 +110,7 @@ function Scanner({ onClose, onDetected, paused = false, children }: Omit<Props, 
 
       {children}
 
-      <form noValidate onSubmit={submitTyped} className="grid gap-2">
+      {paused ? null : <form noValidate onSubmit={submitTyped} className="grid gap-2">
         <label htmlFor={typedId} className="text-sm font-medium">{t("scanner.typeLabel")}</label>
         <div className="flex gap-2">
           <input
@@ -122,7 +124,7 @@ function Scanner({ onClose, onDetected, paused = false, children }: Omit<Props, 
           <button type="submit" className="inline-flex h-10 shrink-0 items-center rounded-xl border border-border bg-muted px-4 text-sm font-semibold">{t("scanner.useCode")}</button>
         </div>
         <FormError>{typedError ? t(typedError) : null}</FormError>
-      </form>
+      </form>}
     </div>
   );
 }

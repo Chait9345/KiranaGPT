@@ -1,48 +1,42 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { Minus, Plus, Receipt, ScanBarcode, Trash2 } from "lucide-react";
+import { Minus, Plus, ReceiptText, ScanBarcode, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { BarcodeScannerModal } from "@/components/features/BarcodeScannerModal";
+import { CustomerPicker, toBuyer } from "@/components/features/CustomerPicker";
+import { QuantitySheet } from "@/components/features/QuantitySheet";
 import { SavedSalePanel } from "@/components/features/SavedSalePanel";
+import { SellScanner } from "@/components/features/SellScanner";
 import { useCatalog } from "@/components/features/useCatalog";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { FormError } from "@/components/ui/field";
-import { lookup } from "@/lib/actions/catalog";
-import { checkoutPos, type CheckoutError, type SavedSale } from "@/lib/actions/pos";
-import type { Page, Row } from "@/lib/catalog";
+import { checkoutPos, findSale, type CheckoutError } from "@/lib/actions/pos";
+import type { PaymentMethod, SavedBill } from "@/lib/bills";
+import { toProduct, type Page, type Product, type Row } from "@/lib/catalog";
 import { lineAmount, rupees, sumRupees } from "@/lib/money";
+import { quantityText, smallUnit } from "@/lib/quantity";
+import { settleSale, startNextSale, updateSaleDraft, useSaleDraft, type CartLine } from "@/lib/sale-draft";
+import type { Shop } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
-function toNumber(v: unknown) {
-  const n = typeof v === "number" ? v : Number(v ?? 0);
-  return Number.isFinite(n) ? n : 0;
-}
-
-function product(r: Row) {
-  return {
-    id: r.id, name: String(r.item_name ?? "Item"), unit: String(r.unit_type ?? ""),
-    price: toNumber(r.price_per_unit), stock: toNumber(r.stock_level),
-  };
-}
-
-function customerOption(r: Row) {
-  return {
-    id: r.id, name: String(r.customer_name ?? "Customer"), phone: String(r.phone_number ?? ""),
-    debt: toNumber(r.total_debt), limit: toNumber(r.credit_limit ?? 2000),
-  };
-}
-
-type Product = ReturnType<typeof product>;
-type Buyer = ReturnType<typeof customerOption>;
-type CartLine = Product & { quantity: number };
-
-const pickerLabel = (c: Buyer) => c.name + (c.phone ? ` (${c.phone})` : "");
 const textButton = "font-semibold text-primary underline underline-offset-2";
+const step = "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-muted text-foreground disabled:opacity-50";
 
-export function PosClient({ items, customers, initialCustomer, initialQuery, missingCustomer }: {
+/** Puts the newest prices and stock on the cart, and marks what is different. */
+function withFreshStock(lines: CartLine[], rows: Row[]): CartLine[] {
+  const fresh = new Map(rows.map((row) => [row.id, toProduct(row)]));
+  return lines.map((line) => {
+    const now = fresh.get(line.id);
+    if (!now) return { ...line, stock: 0, changed: "gone" };
+    return { ...now, quantity: line.quantity, changed: now.price !== line.price ? "price" : now.stock < line.quantity ? "stock" : undefined };
+  });
+}
+
+export function PosClient({ owner, shop, items, customers, initialCustomer, initialQuery, missingCustomer }: {
+  owner: string;
+  shop: Shop | null;
   items: Page;
   customers: Page;
   initialCustomer?: Row;
@@ -51,139 +45,162 @@ export function PosClient({ items, customers, initialCustomer, initialQuery, mis
 }) {
   const router = useRouter();
   const { t } = useLocale();
-  const [buyer, setBuyer] = React.useState<Buyer | null>(initialCustomer ? customerOption(initialCustomer) : null);
-  const [cart, setCart] = React.useState<CartLine[]>([]);
+  const { lines: cart, buyer, requestId, unsure } = useSaleDraft(owner);
   const [busy, setBusy] = React.useState(false);
-  const [sale, setSale] = React.useState<SavedSale | null>(null);
+  const [saved, setSaved] = React.useState<{ bill: SavedBill; earlier: boolean } | null>(null);
   const [error, setError] = React.useState<CheckoutError | null>(null);
   const [itemQuery, setItemQuery] = React.useState(initialQuery);
-  const [buyerQuery, setBuyerQuery] = React.useState(buyer ? pickerLabel(buyer) : "");
-  const [pickerOpen, setPickerOpen] = React.useState(false);
+  const [udhaarOpen, setUdhaarOpen] = React.useState(Boolean(initialCustomer) || missingCustomer);
   const [scannerOpen, setScannerOpen] = React.useState(false);
-  const [notice, setNotice] = React.useState("");
+  const [sizing, setSizing] = React.useState<Product | null>(null);
 
   const stock = useCatalog("inventory", itemQuery, items);
-  const people = useCatalog("khatabook", buyer ? "" : buyerQuery, customers);
-  const products = stock.rows.map(product);
-  const buyers = people.rows.map(customerOption);
-
+  const products = stock.rows.map(toProduct);
   const total = sumRupees(cart.map((l) => lineAmount(l.price, l.quantity)));
-  const overLimit = buyer != null && buyer.debt + total > buyer.limit;
   const inCart = (id: string) => cart.find((l) => l.id === id)?.quantity ?? 0;
+  const blocked = cart.some((l) => l.changed === "gone" || l.quantity > l.stock);
+  const overLimit = buyer !== null && buyer.debt + total > buyer.limit;
 
-  function addToCart(item: Product) {
-    setSale(null);
+  // Opened from a customer's page: that customer is chosen once.
+  const chosen = React.useRef(false);
+  React.useEffect(() => {
+    if (chosen.current || !initialCustomer) return;
+    chosen.current = true;
+    updateSaleDraft(owner, () => ({ buyer: toBuyer(initialCustomer) }));
+  }, [owner, initialCustomer]);
+
+  // A sale had no answer. Ask what happened, also after a refresh, and keep
+  // asking until the connection is back.
+  React.useEffect(() => {
+    if (!unsure || busy) return;
+    let active = true;
+    async function ask() {
+      const found = await findSale(requestId).catch(() => null);
+      if (!active || !found?.ok) return;
+      if (!found.bill) return updateSaleDraft(owner, () => ({ unsure: false }));
+      setSaved({ bill: found.bill, earlier: true });
+      setError(null);
+      settleSale(owner, found.bill);
+    }
+    void ask();
+    const timer = window.setInterval(ask, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [unsure, busy, requestId, owner]);
+
+  function setQuantity(item: Product, quantity: number) {
     setError(null);
-    setCart((lines) => {
-      const at = lines.findIndex((l) => l.id === item.id);
-      if (at < 0) return [...lines, { ...item, quantity: 1 }];
-      if (lines[at].quantity >= item.stock) return lines;
-      return lines.map((l, i) => (i === at ? { ...l, quantity: l.quantity + 1 } : l));
+    setSaved(null);
+    updateSaleDraft(owner, ({ lines }) => {
+      const kept = lines.filter((l) => l.id !== item.id || quantity > 0);
+      if (kept.some((l) => l.id === item.id)) return { lines: kept.map((l) => (l.id === item.id ? { ...l, quantity } : l)) };
+      return { lines: quantity > 0 ? [...kept, { ...item, quantity }] : kept };
     });
   }
 
-  function setQuantity(id: string, quantity: number) {
-    setError(null);
-    setCart((lines) => lines.map((l) => (l.id === id ? { ...l, quantity } : l)).filter((l) => l.quantity > 0));
+  function tap(item: Product) {
+    if (smallUnit(item.unit)) setSizing(item);
+    else if (inCart(item.id) < item.stock) setQuantity(item, inCart(item.id) + 1);
   }
 
-  async function handleBarcode(code: string) {
-    const page = await lookup("inventory", code, null, "barcode").catch(() => null);
-    if (!page?.ok) return setNotice(t("pos.scan.failed"));
-    if (page.rows.length !== 1) {
-      setItemQuery(code);
-      return setNotice(page.rows.length ? t("pos.scan.many") : t("pos.scan.unknown"));
-    }
-    const match = product(page.rows[0]);
-    if (match.stock <= inCart(match.id)) return setNotice(t("pos.scan.noMore", { name: match.name }));
-    addToCart(match);
-    setNotice(t("pos.scan.added", { name: match.name }));
-  }
-
-  async function checkout(payment: "paid" | "pending") {
-    if (busy || !cart.length || (payment === "pending" && !buyer)) return;
+  async function checkout(payment: PaymentMethod) {
+    if (busy || !cart.length || blocked || (payment === "udhaar" && !buyer)) return;
     setBusy(true);
     setError(null);
-    setSale(null);
+    setSaved(null);
     const result = await checkoutPos({
-      items: cart.map((l) => ({ inventory_id: l.id, quantity: l.quantity, price_per_unit: l.price })),
-      payment_status: payment,
-      customer_id: payment === "pending" ? buyer!.id : null,
-    }).catch(() => ({ ok: false as const, error: "unknown" as const }));
+      requestId, payment, customerId: payment === "udhaar" ? buyer!.id : null,
+      items: cart.map((l) => ({ id: l.id, quantity: l.quantity, price: l.price })),
+    }).catch(() => null);
     setBusy(false);
 
-    if (result.ok) {
-      setSale(result.sale);
-      setCart([]);
-      setBuyer(null);
-      setBuyerQuery("");
-      setNotice("");
+    if (result?.ok) {
+      setSaved({ bill: result.bill, earlier: false });
+      setUdhaarOpen(false);
+      startNextSale(owner);
+    } else if (result?.error === "used" && result.bill) {
+      // An earlier tap did go through, and the cart was changed after it.
+      setSaved({ bill: result.bill, earlier: true });
+      settleSale(owner, result.bill);
     } else {
-      setError(result.error);
+      setError(result?.error ?? "unknown");
+      const rows = result?.items;
+      updateSaleDraft(owner, ({ lines }) => ({
+        unsure: !result || result.error === "unknown",
+        lines: rows ? withFreshStock(lines, rows) : lines,
+      }));
     }
     // Show the new stock, prices and balances either way. Without a connection a
-    // refresh would leave this page and lose the cart.
+    // refresh would leave this page.
     if (navigator.onLine) router.refresh();
   }
 
+  const payRef = React.useRef<HTMLDivElement>(null);
+  const payInView = useInView(payRef);
+  const payButton = "inline-flex min-h-13 flex-col items-center justify-center rounded-xl px-2 py-2 text-sm font-semibold disabled:opacity-50";
+
   return (
     <div className="grid gap-4">
-      <div className="rounded-2xl border border-border bg-card p-4">
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="truncate text-base font-semibold tracking-tight">{t("pos.title")}</h1>
-          <button
-            type="button"
-            onClick={() => setScannerOpen(true)}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-muted px-3 text-sm font-medium text-foreground transition hover:bg-muted/70"
-          >
-            <ScanBarcode className="h-4 w-4" aria-hidden="true" />
-            {t("pos.scanBarcode")}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-semibold tracking-tight">{t("pos.title")}</h1>
+        <div className="flex gap-2">
+          <Link href="/bills" className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-semibold">
+            <ReceiptText className="h-4 w-4" aria-hidden="true" />{t("bill.list")}
+          </Link>
+          <button type="button" onClick={() => setScannerOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-semibold">
+            <ScanBarcode className="h-4 w-4" aria-hidden="true" />{t("pos.scanBarcode")}
           </button>
-        </div>
-        <div role="status">
-          {notice ? <div className="mt-3 rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary">{notice}</div> : null}
         </div>
       </div>
 
-      <BarcodeScannerModal open={scannerOpen} onOpenChange={setScannerOpen} onDetected={handleBarcode} />
+      <SellScanner
+        open={scannerOpen} onOpenChange={setScannerOpen} stock={items} inCart={inCart}
+        onAdd={(item) => setQuantity(item, inCart(item.id) + 1)}
+        onWeigh={(item) => { setScannerOpen(false); setSizing(item); }}
+        onStockChange={() => router.refresh()}
+      />
+      {sizing ? (
+        <QuantitySheet
+          item={sizing} quantity={inCart(sizing.id)} onClose={() => setSizing(null)}
+          onSave={(quantity) => { setQuantity(sizing, quantity); setSizing(null); }}
+        />
+      ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section aria-label={t("pos.products")} className="rounded-2xl border border-border bg-background/40 p-4">
-          <h2 className="mb-3 text-sm font-semibold">{t("pos.products")}</h2>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <section aria-label={t("pos.products")} className="rounded-2xl border border-border bg-card p-4">
           <input
             type="search"
             value={itemQuery}
-            onChange={(e) => { setNotice(""); setItemQuery(e.target.value); }}
+            onChange={(e) => setItemQuery(e.target.value)}
             placeholder={t("pos.searchProducts")}
             aria-label={t("pos.searchProducts")}
-            className="mb-3 h-11 w-full rounded-xl border border-border bg-background px-3 text-base sm:text-sm"
+            className="mb-3 h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
           />
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {products.map((item) => {
               const soldOut = item.stock <= 0;
               const noPrice = item.price <= 0;
+              const taken = inCart(item.id);
               return (
                 <button
                   key={item.id}
                   type="button"
-                  disabled={busy || noPrice || item.stock <= inCart(item.id)}
-                  onClick={() => addToCart(item)}
-                  className="rounded-2xl border border-border bg-card p-3 text-left transition hover:bg-muted disabled:opacity-60"
+                  disabled={busy || noPrice || soldOut || (!smallUnit(item.unit) && taken >= item.stock)}
+                  onClick={() => tap(item)}
+                  className={cn("rounded-xl border border-border bg-background p-3 text-left transition hover:bg-muted disabled:opacity-60", taken > 0 && "border-primary ring-1 ring-primary")}
                 >
-                  <div className="line-clamp-2 text-sm font-semibold">{item.name}</div>
-                  <div className="mt-1 text-xs text-muted-foreground">
-                    {rupees(item.price)}{item.unit ? ` / ${item.unit}` : ""}
-                  </div>
-                  <div className={cn("mt-2 text-xs text-muted-foreground", (soldOut || noPrice) && "font-semibold text-red-700")}>
-                    {soldOut ? t("pos.outOfStock") : noPrice ? t("pos.noPrice") : t("pos.stockLeft", { n: item.stock })}
-                  </div>
+                  <span className="line-clamp-2 text-sm font-semibold">{item.name}</span>
+                  <span className="mt-1 block text-sm tabular-nums">{rupees(item.price)}{item.unit ? ` / ${item.unit}` : ""}</span>
+                  <span className={cn("mt-1 block text-xs text-muted-foreground", (soldOut || noPrice) && "font-semibold text-red-700", taken > 0 && "font-semibold text-primary")}>
+                    {taken > 0 ? t("sellScan.inCart", { n: quantityText(taken, item.unit) })
+                      : soldOut ? t("pos.outOfStock") : noPrice ? t("pos.noPrice") : t("pos.stockLeft", { n: quantityText(item.stock, item.unit) })}
+                  </span>
                 </button>
               );
             })}
           </div>
 
-          <div className="mt-3 text-sm text-muted-foreground">
+          <div className="mt-3 text-sm text-muted-foreground empty:hidden">
             {stock.loading ? <p role="status">{t("pos.loadingProducts")}</p> : null}
             {stock.failed ? <p role="alert">{t("pos.stockFailed")} <button type="button" className={textButton} onClick={stock.retry}>{t("pos.retryStock")}</button></p> : null}
             {stock.next ? <button type="button" className={textButton} onClick={stock.more}>{t("pos.moreProducts")}</button> : null}
@@ -195,146 +212,116 @@ export function PosClient({ items, customers, initialCustomer, initialQuery, mis
           </div>
         </section>
 
-        <section aria-label={t("pos.cart")} className="rounded-2xl border border-border bg-background/40 p-4">
+        <section aria-label={t("pos.cart")} className="scroll-mt-20 rounded-2xl border border-border bg-card p-4">
           <div className="flex h-9 items-center justify-between gap-3">
             <h2 className="text-sm font-semibold">{t("pos.cart")}</h2>
             {cart.length ? (
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => { setCart([]); setError(null); }}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-border bg-muted px-3 text-sm text-muted-foreground transition hover:bg-muted/70"
+                onClick={() => { updateSaleDraft(owner, () => ({ lines: [], cleared: true })); setError(null); }}
+                className="inline-flex h-9 items-center gap-2 rounded-xl px-2 text-sm font-medium text-muted-foreground"
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                {t("pos.clearCart")}
+                <Trash2 className="h-4 w-4" aria-hidden="true" />{t("pos.clearCart")}
               </button>
             ) : null}
           </div>
 
-          {sale ? <SavedSalePanel sale={sale} onNewSale={() => setSale(null)} /> : null}
+          {saved ? <SavedSalePanel bill={saved.bill} earlier={saved.earlier} shop={shop} onNewSale={() => setSaved(null)} /> : null}
+          {saved?.earlier && cart.length ? <p className="mt-3 text-sm font-medium">{t("sale.stillInCart")}</p> : null}
 
-          <div className="mt-3 grid gap-2">
-            <AnimatePresence initial={false}>
-              {cart.map((l) => (
-                <motion.div
-                  key={l.id}
-                  layout
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.14 }}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3"
-                >
+          <ul className="mt-2 divide-y divide-border">
+            {cart.map((l) => (
+              <li key={l.id} className="py-3">
+                <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="line-clamp-2 text-sm font-semibold">{l.name}</div>
-                    <div className="text-xs text-muted-foreground">
-                      {rupees(l.price)}{l.unit ? ` / ${l.unit}` : ""} · {rupees(lineAmount(l.price, l.quantity))}
-                    </div>
+                    <p className="line-clamp-2 text-sm font-semibold">{l.name}</p>
+                    <p className="text-xs text-muted-foreground">{rupees(l.price)}{l.unit ? ` / ${l.unit}` : ""}</p>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => setQuantity(l.id, l.quantity - 1)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-muted text-foreground"
-                      aria-label={t("pos.decrease", { name: l.name })}
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <div className="w-8 text-center text-sm font-semibold tabular-nums">{l.quantity}</div>
-                    <button
-                      type="button"
-                      disabled={busy || l.quantity >= l.stock}
-                      onClick={() => setQuantity(l.id, l.quantity + 1)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-muted text-foreground disabled:opacity-50"
-                      aria-label={t("pos.increase", { name: l.name })}
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums">{rupees(lineAmount(l.price, l.quantity))}</p>
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  {smallUnit(l.unit) ? null : (
+                    <button type="button" disabled={busy} onClick={() => setQuantity(l, l.quantity - 1)} aria-label={t("pos.decrease", { name: l.name })} className={step}><Minus className="h-4 w-4" /></button>
+                  )}
+                  <button type="button" disabled={busy || l.changed === "gone"} onClick={() => setSizing(l)} aria-label={t("pos.changeQuantity", { name: l.name })} className="h-11 min-w-14 rounded-xl border border-border bg-background px-3 text-sm font-semibold tabular-nums">
+                    {smallUnit(l.unit) ? quantityText(l.quantity, l.unit) : l.quantity}
+                  </button>
+                  {smallUnit(l.unit) ? null : (
+                    <button type="button" disabled={busy || l.quantity >= l.stock} onClick={() => setQuantity(l, l.quantity + 1)} aria-label={t("pos.increase", { name: l.name })} className={step}><Plus className="h-4 w-4" /></button>
+                  )}
+                  <button type="button" disabled={busy} onClick={() => setQuantity(l, 0)} aria-label={t("pos.remove", { name: l.name })} className={`${step} ml-auto`}><Trash2 className="h-4 w-4" /></button>
+                </div>
+                {l.changed === "gone" ? <Changed>{t("pos.gone")}</Changed>
+                  : l.quantity > l.stock ? <Changed>{t("qty.onlyLeft", { n: quantityText(l.stock, l.unit) })}</Changed>
+                    : l.changed === "price" ? <Changed>{t("pos.priceChanged", { amount: rupees(l.price) })}</Changed> : null}
+              </li>
+            ))}
+          </ul>
+          {!cart.length ? <p className="rounded-xl bg-muted p-6 text-center text-sm text-muted-foreground">{t("pos.emptyCart")}</p> : null}
 
-            {!cart.length ? (
-              <div className="rounded-2xl border border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">{t("pos.emptyCart")}</div>
-            ) : null}
-          </div>
-
-          <div className="mt-4 rounded-2xl border border-border bg-muted/40 p-4">
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-muted-foreground">{t("pos.total")}</div>
-              <div className="text-xl font-semibold tabular-nums">{rupees(total)}</div>
+          <div ref={payRef} className="mt-2 scroll-mb-[calc(var(--menu-height)+1rem)] border-t border-border pt-4">
+            <div className="flex items-baseline justify-between">
+              <span className="text-sm text-muted-foreground">{t("pos.total")}</span>
+              <span className="text-2xl font-semibold tabular-nums">{rupees(total)}</span>
             </div>
 
-            <div className="mt-3 grid gap-2">
-              <div className="relative">
-                <input
-                  value={buyerQuery}
-                  onChange={(e) => { setBuyerQuery(e.target.value); setPickerOpen(true); setBuyer(null); }}
-                  onFocus={() => setPickerOpen(true)}
-                  onBlur={() => window.setTimeout(() => setPickerOpen(false), 120)}
-                  placeholder={t("pos.searchCustomer")}
-                  aria-label={t("pos.searchCustomer")}
-                  className="h-11 w-full rounded-xl border border-border bg-background px-3 text-base sm:text-sm"
-                />
+            <div role="group" aria-label={t("pos.payment")} className="mt-3 grid grid-cols-3 gap-2">
+              <button type="button" disabled={!cart.length || busy || blocked} onClick={() => checkout("cash")} className={`${payButton} bg-primary text-primary-foreground`}>
+                {busy ? t("common.saving") : t("pos.cash")}
+              </button>
+              <button type="button" disabled={!cart.length || busy || blocked} onClick={() => checkout("upi")} className={`${payButton} bg-primary text-primary-foreground`}>
+                {busy ? t("common.saving") : t("pos.upi")}
+              </button>
+              <button type="button" disabled={busy} aria-expanded={udhaarOpen} onClick={() => setUdhaarOpen((open) => !open)} className={`${payButton} border-2 border-primary bg-card text-primary`}>
+                {t("pos.udhaar")}
+              </button>
+            </div>
 
-                {missingCustomer && !buyer && !buyerQuery ? <p role="alert" className="mt-2 text-sm text-red-700">{t("pos.customerMissing")}</p> : null}
-                {people.failed ? (
-                  <p role="alert" className="mt-2 text-sm">
-                    {t("pos.customersFailed")}{" "}
-                    <button type="button" className={textButton} onMouseDown={(e) => e.preventDefault()} onClick={people.retry}>{t("pos.retryCustomers")}</button>
-                  </p>
+            {udhaarOpen ? (
+              <div className="mt-3 grid gap-2">
+                <CustomerPicker customers={customers} buyer={buyer} missing={missingCustomer} onChange={(next) => { setError(null); updateSaleDraft(owner, () => ({ buyer: next })); }} />
+                {buyer && cart.length ? (
+                  <p className="text-sm text-muted-foreground">{t("pos.newBalance", { amount: rupees(sumRupees([buyer.debt, total])), limit: rupees(buyer.limit) })}</p>
                 ) : null}
-                {pickerOpen && !people.failed ? (
-                  <div className="absolute inset-x-0 top-[calc(100%+6px)] z-20 max-h-64 overflow-auto rounded-2xl border border-border bg-background p-2 shadow-xl">
-                    {buyers.map((c) => (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={() => { setBuyer(c); setBuyerQuery(pickerLabel(c)); setPickerOpen(false); setError(null); }}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-sm hover:bg-muted/40"
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate font-medium">{c.name}</div>
-                          <div className="text-xs text-muted-foreground">{c.phone ? `${c.phone} · ` : ""}{t("pos.owes", { amount: rupees(c.debt) })}</div>
-                        </div>
-                        <div className="shrink-0 text-xs text-muted-foreground">{t("pos.limit", { amount: rupees(c.limit) })}</div>
-                      </button>
-                    ))}
-                    {people.loading ? <p role="status" className="px-3 py-2 text-sm text-muted-foreground">{t("pos.loadingCustomers")}</p> : null}
-                    {people.next ? <button type="button" className={cn(textButton, "px-3 py-2 text-sm")} onMouseDown={(e) => e.preventDefault()} onClick={people.more}>{t("pos.moreCustomers")}</button> : null}
-                    {!people.loading && !buyers.length ? <p className="px-3 py-2 text-sm text-muted-foreground">{t("pos.noCustomers")}</p> : null}
-                  </div>
-                ) : null}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={!cart.length || busy}
-                  onClick={() => checkout("paid")}
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-                >
-                  <Receipt className="h-4 w-4" aria-hidden="true" />
-                  {busy ? t("common.saving") : t("pos.cashPaid")}
-                </button>
-                <button
-                  type="button"
-                  disabled={!cart.length || busy || !buyer || overLimit}
-                  onClick={() => checkout("pending")}
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-primary bg-card px-4 text-sm font-semibold text-primary disabled:opacity-60"
-                >
-                  {t("pos.addToUdhaar")}
+                <button type="button" disabled={!cart.length || busy || blocked || !buyer || overLimit} onClick={() => checkout("udhaar")} className={`${payButton} bg-primary text-primary-foreground`}>
+                  {busy ? t("common.saving") : t("pos.addToUdhaar")}
                 </button>
               </div>
+            ) : null}
 
-              <FormError>{error ? t(`pos.error.${error}`) : overLimit ? t("pos.limitReached") : null}</FormError>
+            <div className="mt-2">
+              <FormError>{error ? t(`pos.error.${error}`) : udhaarOpen && cart.length && overLimit ? t("pos.limitReached") : null}</FormError>
             </div>
           </div>
         </section>
       </div>
+
+      {cart.length && !payInView ? (
+        <button
+          type="button" data-floating onClick={() => payRef.current?.scrollIntoView({ block: "end", behavior: "smooth" })}
+          className="fixed inset-x-4 bottom-[calc(var(--menu-height)+0.25rem)] z-40 flex min-h-13 items-center justify-between rounded-xl bg-foreground px-4 text-sm font-semibold text-background shadow-lg lg:hidden"
+        >
+          <span className="tabular-nums">{t("pos.cartSummary", { n: cart.length, amount: rupees(total) })}</span>
+          <span>{t("pos.review")}</span>
+        </button>
+      ) : null}
     </div>
   );
+}
+
+function Changed({ children }: { children: React.ReactNode }) {
+  return <p role="alert" className="mt-2 text-sm font-medium text-amber-800">{children}</p>;
+}
+
+function useInView(ref: React.RefObject<HTMLElement | null>) {
+  const [inView, setInView] = React.useState(true);
+  React.useEffect(() => {
+    if (!ref.current) return;
+    // Not in view while it is still behind the bottom menu.
+    const watcher = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "0px 0px -200px 0px" });
+    watcher.observe(ref.current);
+    return () => watcher.disconnect();
+  }, [ref]);
+  return inView;
 }

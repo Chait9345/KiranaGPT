@@ -9,6 +9,8 @@ function sell(s, owner, items, { status = "paid", customer = null } = {}) {
     .then((r) => r.rows[0].bill);
 }
 
+const stockOf = async (db, id) => Number((await db.one("select stock_level from public.inventory where id = $1", [id])).stock_level);
+
 /** Everything a sale may change, so a refused sale can be proven to change nothing. */
 async function snapshot(db) {
   const { rows } = await db.query(`
@@ -24,6 +26,8 @@ async function refusedWithoutChange(db, work, message) {
   assert.deepEqual(await snapshot(db), before, "a refused sale must not change stock, udhaar or bills");
 }
 
+// These use the call without a request id, which phones with the previous version
+// of the app still make. bills.test.mjs covers the new call.
 test("checkout", async (t) => {
   const db = await freshDatabase();
   t.after(() => db.close());
@@ -41,8 +45,8 @@ test("checkout", async (t) => {
     assert.equal(Number(saved.total_amount), 190.5);
     assert.equal(saved.items.length, 2);
     assert.deepEqual(saved.items.map((l) => l.item_name).sort(), ["Oil 1 L", "Soap"]);
-    assert.equal((await db.one("select stock_level from public.inventory where id = $1", [soap])).stock_level, 3);
-    assert.equal((await db.one("select stock_level from public.inventory where id = $1", [oil])).stock_level, 2);
+    assert.equal(await stockOf(db, soap), 3);
+    assert.equal(await stockOf(db, oil), 2);
   });
 
   await t.test("udhaar sale adds the exact total to the right customer", async () => {
@@ -65,7 +69,7 @@ test("checkout", async (t) => {
     await first.commit();
     await refused;
     await second.rollback();
-    assert.equal((await db.one("select stock_level from public.inventory where id = $1", [item])).stock_level, 0);
+    assert.equal(await stockOf(db, item), 0);
     const { count } = await db.one("select count(*)::int as count from public.transactions where items @> $1", [JSON.stringify([{ inventory_id: item }])]);
     assert.equal(count, 1);
   });
@@ -75,8 +79,8 @@ test("checkout", async (t) => {
     const b = await addItem(db, shopA, { item_name: "B", stock_level: 100 });
     const rounds = Array.from({ length: 24 }, (_, i) => i % 2 ? [line(a, 1, 10), line(b, 1, 10)] : [line(b, 1, 10), line(a, 1, 10)]);
     await Promise.all(rounds.map((items) => db.as(shopA, (s) => sell(s, shopA, items))));
-    assert.equal((await db.one("select stock_level from public.inventory where id = $1", [a])).stock_level, 76);
-    assert.equal((await db.one("select stock_level from public.inventory where id = $1", [b])).stock_level, 76);
+    assert.equal(await stockOf(db, a), 76);
+    assert.equal(await stockOf(db, b), 76);
   });
 
   await t.test("one bad line cancels the whole cart", async () => {
@@ -105,10 +109,10 @@ test("checkout", async (t) => {
     const item = await addItem(db, shopA, { stock_level: 3 });
     await refusedWithoutChange(db, () => db.as(shopA, (s) => sell(s, shopA, [line(item, 2, 10), line(item, 2, 10)])), /Insufficient stock/);
     await db.as(shopA, (s) => sell(s, shopA, [line(item, 1, 10), line(item, 2, 10)]));
-    assert.equal((await db.one("select stock_level from public.inventory where id = $1", [item])).stock_level, 0);
+    assert.equal(await stockOf(db, item), 0);
   });
 
-  await t.test("zero, negative, fractional, text and missing quantities are refused", async () => {
+  await t.test("zero, negative, part-piece, text and missing quantities are refused", async () => {
     const item = await addItem(db, shopA);
     for (const quantity of [0, -1, 1.5, "2", null]) {
       await refusedWithoutChange(db, () => db.as(shopA, (s) => sell(s, shopA, [line(item, quantity, 10)])), /Check quantities/);

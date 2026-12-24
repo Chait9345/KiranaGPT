@@ -13,6 +13,12 @@ export function whatsappNumber(raw: unknown): string {
   return "";
 }
 
+/** Only the last four digits, for lists that others at the counter may see. */
+export function maskedPhone(raw: unknown): string {
+  const digits = String(raw ?? "").replace(/\D/g, "");
+  return digits ? `•••• ${digits.slice(-4)}` : "";
+}
+
 /** Opens a chat with this number, or WhatsApp's own contact picker without one. */
 export function whatsappLink(message: string, phone?: unknown): string {
   return `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(message)}`;

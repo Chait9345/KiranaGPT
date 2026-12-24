@@ -1,9 +1,12 @@
 // Reads numbers typed into forms. An empty box is a mistake to point out, never
 // a silent zero: saving zero would wipe the item's stock.
 
+import { readTypedCode } from "./barcode.ts";
+import { readQuantity, smallUnit } from "./quantity.ts";
+
 export type FormError =
-  | "nameMissing" | "stockMissing" | "stockWhole" | "stockTooBig"
-  | "priceMissing" | "priceInvalid" | "amountInvalid" | "limitInvalid" | "phoneInvalid";
+  | "nameMissing" | "stockMissing" | "stockWhole" | "stockLoose" | "stockTooBig" | "upiInvalid"
+  | "priceMissing" | "priceInvalid" | "amountInvalid" | "limitInvalid" | "phoneInvalid" | "barcodeInvalid";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: FormError };
 
@@ -18,25 +21,35 @@ function money(raw: string, missing: FormError, invalid: FormError): Parsed<numb
   return { ok: true, value: Math.round(value * 100) / 100 };
 }
 
+/** Zero is fine here: it means none left. Loose goods may have grams, like 12.5 kg. */
+function parseStock(raw: string, unit: string): Parsed<number> {
+  if (!raw) return { ok: false, error: "stockMissing" };
+  if (plain.test(raw) && Number(raw) > 1_000_000) return { ok: false, error: "stockTooBig" };
+  const amount = plain.test(raw) && Number(raw) === 0 ? 0 : readQuantity(raw, unit);
+  return amount === null ? { ok: false, error: smallUnit(unit) ? "stockLoose" : "stockWhole" } : { ok: true, value: amount };
+}
+
 export type ItemForm = { item_name: string; stock_level: number; unit_type: string; price_per_unit: number; barcode: string | null };
 
 export function parseItemForm(form: FormData): Parsed<ItemForm> {
   const item_name = text(form, "item_name").slice(0, 160);
   if (!item_name) return { ok: false, error: "nameMissing" };
 
-  const stock = text(form, "stock_level");
-  if (!stock) return { ok: false, error: "stockMissing" };
-  if (!/^\d+$/.test(stock)) return { ok: false, error: "stockWhole" };
-  if (Number(stock) > 1_000_000) return { ok: false, error: "stockTooBig" };
+  const unit_type = text(form, "unit_type").slice(0, 20);
+  const stock = parseStock(text(form, "stock_level"), unit_type);
+  if (!stock.ok) return stock;
 
   const price = money(text(form, "price_per_unit"), "priceMissing", "priceInvalid");
   if (!price.ok) return price;
 
+  const barcode = text(form, "barcode");
+  if (barcode && !readTypedCode(barcode)) return { ok: false, error: "barcodeInvalid" };
+
   return {
     ok: true,
     value: {
-      item_name, stock_level: Number(stock), unit_type: text(form, "unit_type").slice(0, 20),
-      price_per_unit: price.value, barcode: text(form, "barcode").slice(0, 64) || null,
+      item_name, stock_level: stock.value, unit_type,
+      price_per_unit: price.value, barcode: readTypedCode(barcode)?.code ?? null,
     },
   };
 }
@@ -64,4 +77,17 @@ export function parseCustomerEdit(form: FormData): Parsed<{ customer_name: strin
   if (!person.ok) return person;
   const limit = money(text(form, "credit_limit"), "limitInvalid", "limitInvalid");
   return limit.ok ? { ok: true, value: { ...person.value, credit_limit: limit.value } } : limit;
+}
+
+export type ShopForm = { name: string; address: string | null; phone: string | null; upi_id: string | null };
+
+export function parseShop(form: FormData): Parsed<ShopForm> {
+  const person = parsePerson(form);
+  if (!person.ok) return person;
+  const upi = text(form, "upi_id");
+  if (upi && !/^[\w.-]{2,}@[A-Za-z][A-Za-z0-9]+$/.test(upi)) return { ok: false, error: "upiInvalid" };
+  return {
+    ok: true,
+    value: { name: person.value.customer_name.slice(0, 80), phone: person.value.phone_number.slice(0, 20) || null, address: text(form, "address").slice(0, 200) || null, upi_id: upi.slice(0, 100) || null },
+  };
 }

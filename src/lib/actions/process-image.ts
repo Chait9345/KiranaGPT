@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { aiErrorCode, askAI, extractJson, type AiErrorCode } from "@/lib/ai";
 import { requireAiAccess } from "@/lib/ai-access";
+import { readQuantity } from "@/lib/quantity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** `null` means the bill does not show it clearly. It is never turned into zero. */
@@ -83,7 +84,7 @@ export async function confirmInventoryItems(items: ScannedItem[]): Promise<Confi
   const rows = (Array.isArray(items) ? items : []).slice(0, 100);
   const complete = rows.length > 0 && rows.every((row) =>
     typeof row?.item_name === "string" && row.item_name.trim() &&
-    Number.isInteger(row.stock_level) && (row.stock_level as number) >= 0 &&
+    (row.stock_level === 0 || readQuantity(String(row.stock_level), String(row.unit_type ?? "")) !== null) &&
     typeof row.price_per_unit === "number" && Number.isFinite(row.price_per_unit) && row.price_per_unit >= 0);
   if (!complete) return { ok: false, error: "incomplete" };
 

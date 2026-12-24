@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 
+import { readTypedCode } from "@/lib/barcode";
+import { stockFields, type Row } from "@/lib/catalog";
 import { parseItemForm, type FormError } from "@/lib/forms";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type ItemState = { ok: boolean; error?: FormError | "signin" | "notSaved" };
+export type ItemState = { ok: boolean; error?: FormError | "signin" | "notSaved"; item?: Row };
 
 function refreshStockScreens() {
   for (const path of ["/dashboard", "/pos", "/inventory", "/insights"]) revalidatePath(path);
@@ -19,13 +21,33 @@ export async function quickAddInventoryItem(_previous: ItemState, formData: Form
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "signin" };
 
-  const { error } = await supabase.from("inventory").insert({ owner_id: user.id, ...item.value });
+  const { data, error } = await supabase.from("inventory").insert({ owner_id: user.id, ...item.value })
+    .select(stockFields).single<Row>();
   if (error) {
     console.error("Item not added", error.code);
     return { ok: false, error: "notSaved" };
   }
   refreshStockScreens();
-  return { ok: true };
+  return { ok: true, item: data };
+}
+
+/** Remembers which product a barcode belongs to. The owner picks the product; names are never matched for them. */
+export async function linkBarcode(id: string, barcode: string): Promise<ItemState> {
+  const code = readTypedCode(barcode);
+  if (!code) return { ok: false, error: "notSaved" };
+
+  const supabase = await createSupabaseServerClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "signin" };
+
+  const { data, error } = await supabase.from("inventory").update({ barcode: code.code })
+    .eq("id", String(id)).eq("owner_id", user.id).select(stockFields).maybeSingle<Row>();
+  if (error || !data) {
+    console.error("Barcode not linked", error?.code);
+    return { ok: false, error: "notSaved" };
+  }
+  refreshStockScreens();
+  return { ok: true, item: data };
 }
 
 export async function updateInventoryItem(_previous: ItemState, formData: FormData): Promise<ItemState> {

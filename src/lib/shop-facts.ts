@@ -7,10 +7,11 @@ export const LOW_STOCK_BELOW = 5;
 export const isLowStock = (stock: number) => stock < LOW_STOCK_BELOW;
 
 export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string };
-export type Customer = { id: string; customer_name: string; total_debt: number; credit_limit: number; last_transaction_at: string | null };
-export type BillLine = { item_name: string; quantity: number; amount: number };
+export type Customer = { id: string; customer_name: string; phone: string; total_debt: number; credit_limit: number; last_transaction_at: string | null };
+export type BillLine = { item_name: string; unit: string; quantity: number; amount: number };
 export type Bill = {
-  id: string; created_at: string; payment_status: string; total_amount: number; customer_id: string | null; items: BillLine[];
+  id: string; no: number | null; created_at: string; payment: "cash" | "upi" | "udhaar"; total_amount: number; customer_id: string | null; items: BillLine[];
+  cancelled: boolean;
 };
 
 const num = (value: unknown) => {
@@ -28,7 +29,7 @@ export function toStockItem(row: Record<string, unknown>): StockItem {
 
 export function toCustomer(row: Record<string, unknown>): Customer {
   return {
-    id: String(row.id), customer_name: String(row.customer_name ?? ""), total_debt: num(row.total_debt),
+    id: String(row.id), customer_name: String(row.customer_name ?? ""), phone: String(row.phone_number ?? ""), total_debt: num(row.total_debt),
     credit_limit: num(row.credit_limit ?? 2000), last_transaction_at: row.last_transaction_at ? String(row.last_transaction_at) : null,
   };
 }
@@ -36,9 +37,11 @@ export function toCustomer(row: Record<string, unknown>): Customer {
 export function toBill(row: Record<string, unknown>): Bill {
   const lines = Array.isArray(row.items) ? (row.items as Array<Record<string, unknown>>) : [];
   return {
-    id: String(row.id), created_at: String(row.created_at ?? ""), payment_status: String(row.payment_status ?? ""),
+    id: String(row.id), no: row.bill_no == null ? null : num(row.bill_no), created_at: String(row.created_at ?? ""),
+    payment: row.payment_status === "pending" ? "udhaar" : row.payment_method === "upi" ? "upi" : "cash",
+    cancelled: [row.bill_cancellations].flat().some(Boolean),
     total_amount: num(row.total_amount), customer_id: row.customer_id ? String(row.customer_id) : null,
-    items: lines.map((l) => ({ item_name: String(l?.item_name ?? ""), quantity: num(l?.quantity), amount: num(l?.amount) })),
+    items: lines.map((l) => ({ item_name: String(l?.item_name ?? ""), unit: String(l?.unit_type ?? ""), quantity: num(l?.quantity), amount: num(l?.amount) })),
   };
 }
 
@@ -56,11 +59,12 @@ export function creditFacts(customers: Customer[]) {
   return { outstanding: customers.reduce((sum, c) => sum + paise(c.total_debt), 0) / 100, debtors };
 }
 
-export type SalesTotals = { bills: number; total: number; cash: number; udhaar: number };
+export type SalesTotals = { bills: number; total: number; cash: number; upi: number; udhaar: number };
 
-/** Totals for bills from `from` (included) up to `to` (not included). */
+/** Totals for bills from `from` (included) up to `to` (not included). Cancelled bills never count. */
 export function salesBetween(bills: Bill[], from: Date, to?: Date): SalesTotals {
   const inRange = bills.filter((b) => {
+    if (b.cancelled) return false;
     const time = new Date(b.created_at).getTime();
     return time >= from.getTime() && (!to || time < to.getTime());
   });
@@ -68,13 +72,14 @@ export function salesBetween(bills: Bill[], from: Date, to?: Date): SalesTotals 
   return {
     bills: inRange.length,
     total: add(inRange),
-    cash: add(inRange.filter((b) => b.payment_status === "paid")),
-    udhaar: add(inRange.filter((b) => b.payment_status === "pending")),
+    cash: add(inRange.filter((b) => b.payment === "cash")),
+    upi: add(inRange.filter((b) => b.payment === "upi")),
+    udhaar: add(inRange.filter((b) => b.payment === "udhaar")),
   };
 }
 
 /** Money for the AI is written out, so it copies "₹62.50" instead of retyping 62.5. */
-export const salesInWords = (s: SalesTotals) => ({ bills: s.bills, total: rupees(s.total), cash: rupees(s.cash), udhaar: rupees(s.udhaar) });
+export const salesInWords = (s: SalesTotals) => ({ bills: s.bills, total: rupees(s.total), cash: rupees(s.cash), upi: rupees(s.upi), udhaar: rupees(s.udhaar) });
 
 /** Owes a lot and has had no udhaar activity for a while: worth a polite reminder. */
 export function overdue(customers: Customer[], now: Date, minimum = 1000, quietDays = 7): Customer[] {

@@ -1,10 +1,13 @@
+import { toThousandths } from "./quantity.ts";
+
 /** Rupees to whole paise, so totals never pick up floating-point dust. */
 export function toPaise(rupeesValue: number): number {
   return Math.round(rupeesValue * 100);
 }
 
+/** One bill line, to the nearest paisa. Works in paise and grams, and matches the database. */
 export function lineAmount(price: number, quantity: number): number {
-  return Math.round(price * quantity * 100) / 100;
+  return Math.round((toPaise(price) * toThousandths(quantity)) / 1000) / 100;
 }
 
 export function sumRupees(values: number[]): number {

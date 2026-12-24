@@ -4,20 +4,23 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
-import { BarChart3, BookOpen, Boxes, LayoutDashboard, LogOut, Menu, MessageCircle, Receipt } from "lucide-react";
+import { BarChart3, BookOpen, Boxes, LayoutDashboard, LogOut, Menu, MessageCircle, Receipt, ReceiptText, Store } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { signOut } from "@/lib/actions/auth";
+import { forgetSaleDraft } from "@/lib/sale-draft";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 
 const nav: Array<{ href: string; key: TranslationKey; icon: typeof Menu }> = [
   { href: "/dashboard", key: "nav.dashboard", icon: LayoutDashboard },
   { href: "/pos", key: "nav.quickSell", icon: Receipt },
+  { href: "/bills", key: "bill.list", icon: ReceiptText },
   { href: "/inventory", key: "nav.stockManager", icon: Boxes },
   { href: "/ledger", key: "nav.udhaarBook", icon: BookOpen },
   { href: "/insights", key: "nav.dimaagAi", icon: BarChart3 },
   { href: "/assistant", key: "nav.askKiranaGpt", icon: MessageCircle },
+  { href: "/settings", key: "shop.title", icon: Store },
 ];
 
 export function AppSidebar({
@@ -113,7 +116,7 @@ export function AppSidebar({
           );
         })}
 
-        <form action={signOut} className="mt-2">
+        <form action={signOut} onSubmit={forgetSaleDraft} className="mt-2">
           <button
             type="submit"
             aria-label={t("nav.signOut")}

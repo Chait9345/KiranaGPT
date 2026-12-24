@@ -4,7 +4,6 @@ import { GeistSans } from "geist/font/sans";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import "./globals.css";
 
-import { EliteWelcomeOverlay } from "@/components/shell/EliteWelcomeOverlay";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { getLocale } from "@/lib/i18n/server";
 
@@ -53,7 +52,6 @@ export default async function RootLayout({
             half-filled cart, and store visited pages on a phone that may be shared. */}
         <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false} cacheOnNavigation={false}>
           <LocaleProvider initialLocale={locale}>
-            <EliteWelcomeOverlay />
             {children}
           </LocaleProvider>
         </SerwistProvider>
