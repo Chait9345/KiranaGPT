@@ -88,9 +88,9 @@ test.describe("screens that read sales", () => {
     await page.goto("/insights");
     const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
     const prompt = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).join("\n");
-    expect(prompt).toContain('"total":140');
-    expect(prompt).toContain('"cash":50');
-    expect(prompt).toContain('"udhaar":90');
+    expect(prompt).toContain('"total":"₹140"');
+    expect(prompt).toContain('"cash":"₹50"');
+    expect(prompt).toContain('"udhaar":"₹90"');
   });
 
   test("the assistant gets the sales and never gets phone numbers", async ({ page }) => {
@@ -100,7 +100,7 @@ test.describe("screens that read sales", () => {
     await expect(page.getByText("You sold ₹140 today.")).toBeVisible();
     const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
     const prompt = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).join("\n");
-    expect(prompt).toContain('"total":140');
+    expect(prompt).toContain('"total":"₹140"');
     expect(prompt).toContain("Soap");
     expect(prompt).not.toContain("0000000001");
     expect(prompt).not.toContain(users.audit.id);

@@ -81,7 +81,7 @@ export function ShopAssistantChat() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-9.5rem)] flex-col overflow-hidden rounded-2xl border border-border bg-card md:h-[calc(100dvh-8rem)]">
+    <div className="flex h-[calc(100dvh-6.125rem-var(--menu-height))] min-h-72 flex-col overflow-hidden rounded-2xl border border-border bg-card">
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-4">
         {messages.length === 0 ? (
           <div className="grid h-full place-items-center px-4 text-center">

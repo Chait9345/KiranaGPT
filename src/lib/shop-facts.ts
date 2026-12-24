@@ -1,6 +1,8 @@
 // The shop's numbers, worked out in one place. Dashboard, Stock, Dimaag and the
 // assistant all use these, so they can never disagree with each other.
 
+import { rupees } from "./money.ts";
+
 export const LOW_STOCK_BELOW = 5;
 export const isLowStock = (stock: number) => stock < LOW_STOCK_BELOW;
 
@@ -70,6 +72,9 @@ export function salesBetween(bills: Bill[], from: Date, to?: Date): SalesTotals 
     udhaar: add(inRange.filter((b) => b.payment_status === "pending")),
   };
 }
+
+/** Money for the AI is written out, so it copies "₹62.50" instead of retyping 62.5. */
+export const salesInWords = (s: SalesTotals) => ({ bills: s.bills, total: rupees(s.total), cash: rupees(s.cash), udhaar: rupees(s.udhaar) });
 
 /** Owes a lot and has had no udhaar activity for a while: worth a polite reminder. */
 export function overdue(customers: Customer[], now: Date, minimum = 1000, quietDays = 7): Customer[] {
