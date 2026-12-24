@@ -18,7 +18,7 @@ for (const { photo, about, ...expected } of list) {
   const image = `data:image/jpeg;base64,${(await readFile(photo)).toString("base64")}`;
   const started = Date.now();
   try {
-    const read = toReadBill(extractJson(await askAI({ system: billPrompt, text: "Copy this bill.", image, json: { name: "supplier_bill", schema: billSchema }, maxTokens: 8000, timeoutMs: 45_000 })));
+    const read = toReadBill(extractJson(await askAI({ system: billPrompt, text: "Copy this bill.", image, json: { name: "supplier_bill", schema: billSchema }, maxTokens: 6000, timeoutMs: 50_000 })));
     const results = scoreBill(expected, read);
     all.push(...results);
     const { fields, right, empty, wrong } = summary(results);

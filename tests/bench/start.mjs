@@ -154,6 +154,7 @@ createServer(async (req, res) => {
       const body = JSON.parse((await read(req)).toString());
       calls.push({ ai: body });
       const reply = aiReplies.length > 1 ? aiReplies.shift() : aiReplies[0] ?? { content: '{"items":[],"insights":[]}' };
+      if (reply.retryAfter) res.setHeader("retry-after", String(reply.retryAfter));
       if (reply.status) return json(res, reply.status, { error: { message: reply.error ?? "bench AI failure" } });
       return json(res, 200, { id: "bench", model: body.model, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content) } }] });
     }

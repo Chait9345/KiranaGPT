@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { billSchema, inOurUnit, readBillDate, readFields, toReadBill, usualCase } from "../../src/lib/bill-reading.ts";
+import { billSchema, inOurUnit, readAmounts, readBillDate, readCaseSize, toReadBill, usualCase } from "../../src/lib/bill-reading.ts";
 import { emptyLine, freshFrom, lineFromReading, lineNumbers, lineReady, sharesByDefault, tidyName, totals, withProduct } from "../../src/lib/delivery-form.ts";
 import { createLimiter } from "../../src/lib/limiter.ts";
 import { closest, printedSize, sizesAgree, textKey } from "../../src/lib/match.ts";
@@ -10,7 +10,7 @@ import { firstOnes, onlyKnownNumbers, toDoList } from "../../src/lib/todo.ts";
 
 const today = new Date("2026-12-24T12:00:00+05:30");
 const product = (name, unit = "pcs", price = 10) => ({ id: name, name, unit, price, stock: 0, barcode: "" });
-const reading = (fields) => toReadBill({ lines: [{ text: "BISCUIT 100G", ...fields }] }, today).lines[0];
+const reading = (b_quantity, f_amount = null, more = {}) => toReadBill({ d_items: [{ a_item: "BISCUIT 100G", b_quantity, f_amount, ...more }] }, today).lines[0];
 
 test("the count is compared with paid and free packs, and the cost uses good packs only", () => {
   const count = { paid: 10, free: 2, counted: 10, damaged: 0, cost: 90 };
@@ -66,23 +66,49 @@ test("close names are suggested, with their size, and strangers are not", () => 
   assert.deepEqual(first(""), []);
 });
 
+test("quantities are split into packs, cases and free, from what is printed", () => {
+  const cases = {
+    "12": [12, "", null, "", null], "12 PCS": [12, "PCS", null, "", null], "50 KG": [50, "KG", null, "", null], "1,200 Pcs.": [1200, "Pcs", null, "", null],
+    "5 DOZ": [null, "", 5, "DOZ", null], "2 Cs 0 Pcs": [null, "", 2, "Cs", null], "0 Cs 24 Pcs": [24, "Pcs", null, "", null], "1 Cs 5 Pcs": [5, "Pcs", 1, "Cs", null],
+    "10+2": [10, "", null, "", 2], "10+2 PCS": [10, "PCS", null, "", 2], "10 PCS + 2 PCS": [10, "PCS", null, "", 2], "2+1 CS": [null, "", 2, "CS", 1], "1 CS + 6 PCS": [6, "PCS", 1, "CS", null],
+    "5 थैली": [null, "", 5, "थैली", null], "५० किलो": [50, "किलो", null, "", null], "2.5 kg": [2.5, "kg", null, "", null],
+    "": [null, "", null, "", null], "?": [null, "", null, "", null], "1? PCS": [null, "", null, "", null], "PCS": [null, "", null, "", null], "0": [0, "", null, "", null],
+  };
+  for (const [printed, [packs, pack_unit, inCases, case_unit, free]] of Object.entries(cases)) {
+    const bare = printed.replace(/[०-९]/g, (d) => d.charCodeAt(0) - 0x966);
+    assert.deepEqual(readAmounts(bare), { packs, pack_unit, cases: inCases, case_unit, free }, printed);
+  }
+  const sizes = { "1X24": 24, "12x12": 144, "1 BOX = 12 PCS": 12, "24": 24, "24 PCS/CS": 24, "12*70G": 12, "1 JAR = 200 PCS": 200, "1X960": 960, "70G": null, "?": null, "": null, "1X99999": null };
+  for (const [printed, size] of Object.entries(sizes)) assert.equal(readCaseSize(printed), size, printed);
+});
+
 test("the AI's answer is checked before anyone sees it", () => {
   const bill = toReadBill({
-    supplier: "  SHARMA   AGENCIES ", bill_no: "INV/77", bill_date: "24/12/26", total: "1,458.00",
-    lines: [
-      { text: "BISCUIT", packs: "10", free_packs: 2, amount: "₹90.00", rate: 9, unclear: ["mrp", "delete_everything"] },
-      { text: "", packs: null }, null, "text", { text: "SOAP", packs: -4, amount: 1e12, unclear: "packs" },
+    a_supplier: "  SHARMA   AGENCIES ", b_bill_no: "INV/77", c_date: "24/12/26", e_total: "₹ 1,458.00",
+    d_items: [
+      { a_item: "BISCUIT 70G 1X24", b_quantity: "2 Cs 0 Pcs", c_free: "4", f_amount: "₹90.00", e_rate: 8.1, g_mrp: "10.00/-", x_delete: "everything" },
+      { a_item: "", b_quantity: null }, null, "text", { a_item: "SOAP", b_quantity: -4, f_amount: "1e12", e_rate: {} }, { a_item: "SALT", b_quantity: "?", c_free: "1?", f_amount: "3?4" },
+      { a_item: "Namkeen (FREE)", b_quantity: "2 PCS", f_amount: null }, { a_item: "Sugar Free Gold", b_quantity: "2 PCS", f_amount: "210.00" },
     ],
   }, today);
   assert.deepEqual([bill.supplier, bill.billNo, bill.billDate, bill.total], ["SHARMA AGENCIES", "INV/77", "2026-12-24", 1458]);
-  assert.equal(bill.lines.length, 2);
-  assert.deepEqual([bill.lines[0].packs, bill.lines[0].free_packs, bill.lines[0].amount, bill.lines[0].unclear], [10, 2, 90, ["mrp"]]);
-  assert.deepEqual([bill.lines[1].packs, bill.lines[1].amount, bill.lines[1].unclear], [null, null, []]);
-  for (const nonsense of [null, undefined, "no", [], { lines: "x" }, { lines: [[]] }]) assert.deepEqual(toReadBill(nonsense, today).lines, []);
-  // Strict mode needs every field listed as required, with nothing else allowed.
-  const line = billSchema.properties.lines.items;
-  assert.deepEqual(line.required, Object.keys(line.properties));
-  assert.ok(readFields.every((field) => field in line.properties) && line.additionalProperties === false);
+  const [biscuit, soap, salt, free, gold] = bill.lines;
+  assert.equal(bill.lines.length, 5);
+  assert.deepEqual([biscuit.cases, biscuit.per_case, biscuit.packs, biscuit.free_packs, biscuit.amount, biscuit.rate, biscuit.mrp, biscuit.unclear], [2, 24, null, 4, 90, 8.1, 10, []]); // the case size is in the name
+  assert.deepEqual(biscuit.printed, { quantity: "2 Cs 0 Pcs", free: "4", one_case: "", amount: "₹90.00" });
+  assert.deepEqual([soap.packs, soap.amount], [4, null]); // a minus sign is never a count
+  assert.deepEqual([salt.packs, salt.free_packs, salt.amount, salt.unclear], [null, null, null, ["packs", "free_packs", "amount"]]);
+  assert.deepEqual([free.packs, free.free_packs, free.unclear], [null, 2, []]); // free goods on their own row
+  assert.deepEqual([gold.packs, gold.free_packs], [2, null]);
+  for (const nonsense of [null, undefined, "no", [], { d_items: "x" }, { d_items: [[]] }, { lines: [{ a_item: "x" }] }]) assert.deepEqual(toReadBill(nonsense, today).lines, []);
+  assert.deepEqual(reading(null, "324").unclear, ["packs"]); // an item always has a quantity, so a missing one was not readable
+  // Strict mode needs every field listed as required, with nothing else allowed. The keys stay in reading order.
+  for (const part of [billSchema, billSchema.properties.d_items.items]) {
+    const keys = Object.keys(part.properties);
+    assert.deepEqual(part.required, keys);
+    assert.deepEqual([...keys].sort(), keys);
+    assert.equal(part.additionalProperties, false);
+  }
 });
 
 test("bill dates are read day first, and unlikely ones are left empty", () => {
@@ -93,12 +119,12 @@ test("bill dates are read day first, and unlikely ones are left empty", () => {
 });
 
 test("a quantity and rate that are nowhere near the amount are pointed out", () => {
-  assert.equal(reading({ packs: 10, rate: 9, amount: 90 }).odd, false);
-  assert.equal(reading({ packs: 10, rate: 9, amount: 106.2 }).odd, false); // with 18% tax
-  assert.equal(reading({ packs: 100, rate: 9, amount: 90 }).odd, true);
-  assert.equal(reading({ cases: 2, per_case: 24, rate: 5, amount: 240 }).odd, false); // rate for one pack
-  assert.equal(reading({ cases: 2, per_case: 24, rate: 120, amount: 240 }).odd, false); // rate for one case
-  assert.equal(reading({ packs: 10, amount: 90 }).odd, false);
+  assert.equal(reading("10", "90", { e_rate: "9" }).odd, false);
+  assert.equal(reading("10", "106.20", { e_rate: "9" }).odd, false); // with 18% tax
+  assert.equal(reading("100", "90", { e_rate: "9" }).odd, true);
+  assert.equal(reading("2 CS", "240", { d_in_one_case: "1X24", e_rate: "5" }).odd, false); // rate for one pack
+  assert.equal(reading("2 CS", "240", { d_in_one_case: "1X24", e_rate: "120" }).odd, false); // rate for one case
+  assert.equal(reading("10", "90").odd, false);
 });
 
 test("the bill's units become the shop's units, or are left for the owner", () => {
@@ -109,7 +135,7 @@ test("the bill's units become the shop's units, or are left for the owner", () =
 });
 
 test("a line from the bill: what is clear is filled in, the count never is", () => {
-  const line = lineFromReading(reading({ packs: 10, free_packs: 2, amount: 90, unclear: [] }), "a");
+  const line = lineFromReading(reading("10", "90", { c_free: "2" }), "a");
   assert.deepEqual([line.packs, line.freePacks, line.cases, line.amount, line.counted, line.product], ["10", "2", "", "90", "", null]);
   const chosen = withProduct(line, product("Biscuit 100 g"));
   assert.equal(lineReady(chosen), false); // not counted yet
@@ -120,17 +146,17 @@ test("a line from the bill: what is clear is filled in, the count never is", () 
 });
 
 test("cases are turned into packs, with a size that is printed, remembered or asked for", () => {
-  const read = reading({ cases: 2, case_unit: "CTN", packs: 6, free_cases: 1, amount: 780 });
+  const read = reading("2 CTN 6 PCS", "780", { c_free: "1 CTN" });
   const line = withProduct(lineFromReading(read, "a"), product("Salt 1 kg"));
   assert.deepEqual(lineNumbers({ ...line, counted: "1" }).problems, { perCase: "empty" });
   assert.deepEqual(lineNumbers({ ...line, counted: "66", perCase: "20" }), { paid: 46, free: 20, counted: 66, damaged: 0, amount: 780, perCase: 20, problems: {} });
   assert.equal(withProduct(lineFromReading(read, "a"), product("Salt 1 kg"), { perCase: 24, remembered: true }).perCase, "24");
-  assert.equal(lineFromReading(reading({ cases: 5, case_unit: "DOZ" }), "a").perCase, "12");
-  assert.equal(withProduct(lineFromReading(reading({ cases: 5, case_unit: "Box" }), "a"), product("Matches", "box")).perCase, "1");
+  assert.equal(lineFromReading(reading("5 DOZ"), "a").perCase, "12");
+  assert.equal(withProduct(lineFromReading(reading("5 Box"), "a"), product("Matches", "box")).perCase, "1");
 });
 
 test("another unit: kg on the bill, and choosing a second product starts from the bill again", () => {
-  const line = lineFromReading(reading({ packs: 500, pack_unit: "GM", amount: 60 }), "a");
+  const line = lineFromReading(reading("500 GM", "60"), "a");
   const loose = withProduct(line, product("Jeera", "kg"));
   assert.equal(loose.packs, "0.5");
   const pieces = withProduct(loose, product("Jeera 500 g packet", "pcs"));
@@ -160,11 +186,11 @@ test("a new product starts with a readable name, its unit and the printed MRP", 
   assert.equal(tidyName("GLUCO BISCUIT 100G"), "Gluco Biscuit 100g");
   assert.equal(tidyName("Parle-G 70g"), "Parle-G 70g");
   assert.equal(tidyName("पारले 70G"), "पारले 70g");
-  assert.deepEqual(freshFrom({ text: "TEA 250G", read: reading({ mrp: 140, pack_unit: "NOS" }) }), { name: "Tea 250g", unit: "pcs", price: "140" });
-  assert.deepEqual(freshFrom({ text: "SUGAR", read: reading({ pack_unit: "KG" }) }), { name: "Sugar", unit: "kg", price: "" });
-  assert.equal(sharesByDefault({ lines: [reading({ amount: 100 })], total: 105 }), true);
-  assert.equal(sharesByDefault({ lines: [reading({ amount: 100 })], total: 1050 }), false);
-  assert.equal(sharesByDefault({ lines: [reading({})], total: 105 }), false);
+  assert.deepEqual(freshFrom({ text: "TEA 250G", read: reading("6 NOS", "708", { g_mrp: "140.00" }) }), { name: "Tea 250g", unit: "pcs", price: "140" });
+  assert.deepEqual(freshFrom({ text: "SUGAR", read: reading("50 KG") }), { name: "Sugar", unit: "kg", price: "" });
+  assert.equal(sharesByDefault({ lines: [reading("1", "100")], total: 105 }), true);
+  assert.equal(sharesByDefault({ lines: [reading("1", "100")], total: 1050 }), false);
+  assert.equal(sharesByDefault({ lines: [reading("1")], total: 105 }), false);
 });
 
 test("what needs the owner: real things, most urgent kind first, each with its own page", () => {

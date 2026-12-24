@@ -37,9 +37,7 @@ const blank: Omit<DraftLine, "key"> = {
 };
 export const emptyLine = (key: string): DraftLine => ({ ...blank, key });
 
-const boxOf: Partial<Record<ReadField, Box>> = {
-  packs: "packs", cases: "cases", per_case: "perCase", free_packs: "freePacks", free_cases: "freeCases", amount: "amount",
-};
+const boxOf: Record<ReadField, Box> = { packs: "packs", per_case: "perCase", free_packs: "freePacks", amount: "amount" };
 const show = (value: number | null) => (value === null ? "" : String(value));
 /** A printed zero for cases or free packs says nothing, so it is left out. */
 const showAny = (value: number | null) => (value ? String(value) : "");
@@ -50,7 +48,7 @@ export function lineFromReading(read: ReadLine, key: string): DraftLine {
     packs: read.cases || read.free_packs ? showAny(read.packs) : show(read.packs),
     cases: showAny(read.cases), perCase: read.cases || read.free_cases ? show(read.per_case ?? usualCase(read.case_unit)) : "",
     freePacks: showAny(read.free_packs), freeCases: showAny(read.free_cases), amount: show(read.amount),
-    unclear: read.unclear.flatMap((field) => boxOf[field] ?? []),
+    unclear: read.unclear.map((field) => boxOf[field]),
   };
 }
 
@@ -87,7 +85,7 @@ export function withProduct(line: DraftLine, product: Product, known: { perCase?
 }
 
 export const lineUnit = (line: DraftLine) => (line.product?.unit ?? line.fresh?.unit ?? "").trim();
-export const countsCases = (line: DraftLine) => [line.cases, line.freeCases].some((box) => Number(box) > 0) || line.unclear.some((box) => box === "cases" || box === "freeCases");
+export const countsCases = (line: DraftLine) => line.cases !== "" || line.freeCases !== "";
 
 export type LineNumbers = {
   paid: number; free: number; counted: number; damaged: number; amount: number | null;
