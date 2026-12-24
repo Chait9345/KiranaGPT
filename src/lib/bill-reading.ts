@@ -185,7 +185,9 @@ export function toReadBill(answer: unknown, today: Date = new Date()): ReadBill 
   const bill = (answer ?? {}) as Record<string, unknown>;
   const rows = Array.isArray(bill.d_items) ? (bill.d_items as Array<Record<string, unknown> | null>) : [];
   return {
-    supplier: text(bill.a_supplier, 120), billNo: text(bill.b_bill_no, 40).replace(/^\?+$/, ""),
+    supplier: text(bill.a_supplier, 120),
+    // "BILL 908" and "Invoice No: SD-1042", but INV/77 is part of the number.
+    billNo: text(bill.b_bill_no, 40).replace(/^\?+$/, "").replace(/^(?:tax\s+)?(?:invoice|bill)\s*(?:no|number)?[\s.:#-]+(?=\S*\d)/i, ""),
     billDate: readBillDate(text(bill.c_date, 40), today), total: amountOf(text(bill.e_total, 20)),
     lines: rows.slice(0, MAX_LINES).map(toReadLine).filter((line) => line.text || line.packs || line.cases || line.amount),
   };

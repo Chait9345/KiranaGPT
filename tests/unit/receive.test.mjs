@@ -92,6 +92,7 @@ test("the AI's answer is checked before anyone sees it", () => {
     ],
   }, today);
   assert.deepEqual([bill.supplier, bill.billNo, bill.billDate, bill.total], ["SHARMA AGENCIES", "INV/77", "2026-12-24", 1458]);
+  for (const [printed, no] of Object.entries({ "BILL 908": "908", "Invoice No: SD-1042": "SD-1042", "Bill No. 12/A": "12/A", "INV/77": "INV/77", "SSA/26-27/3381": "SSA/26-27/3381", "?": "", BILL: "BILL" })) assert.equal(toReadBill({ b_bill_no: printed }).billNo, no, printed);
   const [biscuit, soap, salt, free, gold] = bill.lines;
   assert.equal(bill.lines.length, 5);
   assert.deepEqual([biscuit.cases, biscuit.per_case, biscuit.packs, biscuit.free_packs, biscuit.amount, biscuit.rate, biscuit.mrp, biscuit.unclear], [2, 24, null, 4, 90, 8.1, 10, []]); // the case size is in the name
