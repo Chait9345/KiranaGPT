@@ -1,21 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { GeistMono } from "geist/font/mono";
+import { GeistSans } from "geist/font/sans";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import "./globals.css";
 
 import { EliteWelcomeOverlay } from "@/components/shell/EliteWelcomeOverlay";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
 import { getLocale } from "@/lib/i18n/server";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   title: "KiranaGPT",
@@ -56,9 +47,11 @@ export default async function RootLayout({
         content="width=device-width, initial-scale=1, viewport-fit=cover"
         />
         </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} min-h-dvh bg-background text-foreground antialiased`}
+      <body className={`${GeistSans.variable} ${GeistMono.variable} min-h-dvh bg-background text-foreground antialiased`}
       >
-        <SerwistProvider swUrl="/serwist/sw.js">
+        {/* Its defaults reload the page when the internet returns, which would empty a
+            half-filled cart, and store visited pages on a phone that may be shared. */}
+        <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false} cacheOnNavigation={false}>
           <LocaleProvider initialLocale={locale}>
             <EliteWelcomeOverlay />
             {children}
