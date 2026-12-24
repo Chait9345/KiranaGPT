@@ -13,6 +13,7 @@ async function coveredAtTheEnd(page: Page) {
   return page.evaluate(() => {
     const covered: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("main a, main button, main input, main textarea, main select, main label")) {
+      if (!el.checkVisibility()) continue; // inside a part that is folded away
       const box = el.getBoundingClientRect();
       if (box.width < 4 || box.height < 4 || box.bottom > innerHeight || box.top < 0) continue;
       // Corners as well as the middle: half a button hidden is still a problem.

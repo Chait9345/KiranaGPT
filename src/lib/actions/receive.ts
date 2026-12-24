@@ -9,7 +9,7 @@ import type { Product } from "@/lib/catalog";
 import type { FixKind } from "@/lib/deliveries";
 import { totals } from "@/lib/delivery-form";
 import { closest, sizesAgree, textKey } from "@/lib/match";
-import { isId } from "@/lib/read-bill";
+import { isId } from "@/lib/ids";
 import { readStock } from "@/lib/shop-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 

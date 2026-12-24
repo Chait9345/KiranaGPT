@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 
 import { toSavedBill, type PaymentMethod, type SavedBill } from "@/lib/bills";
 import { stockFields, type Row } from "@/lib/catalog";
-import { getBill, isId } from "@/lib/read-bill";
+import { isId } from "@/lib/ids";
+import { getBill } from "@/lib/read-bill";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type CheckoutError =

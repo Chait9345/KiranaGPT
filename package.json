@@ -12,6 +12,7 @@
     "test:db": "node --test --test-timeout=60000 \"tests/db/*.test.mjs\"",
     "build:bench": "node tests/bench/build.mjs",
     "test:e2e": "playwright test",
+    "eval:bills": "node tests/eval/bills.mjs",
     "check": "npm run lint && npm run typecheck && npm test && npm run test:db"
   },
   "dependencies": {

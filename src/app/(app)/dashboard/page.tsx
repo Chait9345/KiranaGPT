@@ -21,8 +21,9 @@ const big = "flex min-h-24 flex-col items-center justify-center gap-2 rounded-2x
 const more = "min-h-11 content-center text-sm font-semibold text-primary underline underline-offset-2";
 
 function Tile({ label, value, children, href }: { label: string; value: string; children?: ReactNode; href?: string }) {
+  // Half width on phones when there is only one number to show.
   const inside = <><span className="block text-xs text-muted-foreground">{label}</span><span className="mt-1 block text-2xl font-semibold tabular-nums">{value}</span>{children}</>;
-  const look = "block rounded-2xl border border-border bg-card p-4";
+  const look = cn("block rounded-2xl border border-border bg-card p-4", children !== undefined && "col-span-2 sm:col-span-1");
   return href ? <Link href={href} className={`${look} hover:bg-muted/50`}>{inside}</Link> : <div className={look}>{inside}</div>;
 }
 
@@ -85,7 +86,7 @@ export default async function TodayPage() {
               : complete ? <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">{t("today.nothing")}</p> : null}
           </section>
 
-          <section className="grid gap-3 sm:grid-cols-2">
+          <section className="grid grid-cols-2 gap-3">
             <Tile label={t("today.sales")} value={sales ? rupees(sales.total) : missing}>
               {sales ? <span className="mt-1 block text-xs text-muted-foreground">{t("sales.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</span> : null}
             </Tile>

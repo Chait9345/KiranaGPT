@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { isId } from "@/lib/read-bill";
-import { checkCount, type Check, type Settled } from "@/lib/reconcile";
+import { isId } from "./ids.ts";
+import { checkCount, type Check, type Settled } from "./reconcile.ts";
 
 export type FixKind = "replaced" | "credit" | "closed";
 export type SavedFix = { id: string; at: string; kind: FixKind; quantity: number; amount: number | null; undone: boolean };
@@ -57,7 +57,7 @@ function toLine(row: Data): SavedLine {
   };
 }
 
-function toDelivery(row: Data): Delivery {
+export function toDelivery(row: Data): Delivery {
   return {
     id: String(row.id), savedAt: String(row.created_at ?? ""), supplier: String(row.supplier_name ?? ""),
     billNo: String(row.bill_no ?? ""), billDate: row.bill_date ? String(row.bill_date) : null, total: orNull(row.bill_total),

@@ -14,7 +14,7 @@ test("offline: a clear message, and no shop data stored on the phone", async ({ 
 
   // Only the app's own files may be on the phone, and none may contain shop data.
   const stored = await page.evaluate(async () => {
-    const appFile = /^\/(_next\/static|icons|samples)\/|^\/(offline|logo\.png|favicon\.ico|manifest\.json)$/;
+    const appFile = /^\/(_next\/static|icons)\/|^\/(offline|logo\.png|favicon\.ico|manifest\.json)$/;
     const found: string[] = [];
     for (const name of await caches.keys()) {
       const cache = await caches.open(name);

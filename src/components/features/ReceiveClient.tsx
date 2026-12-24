@@ -20,7 +20,8 @@ import { shrinkPhoto } from "@/lib/photo";
 import { formatIst } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
-const SAMPLE = "/samples/supplier-bill.jpg";
+/** Made-up bills, marked SAMPLE, for trying this without a delivery. */
+const samples = [1, 2, 3, 4] as const;
 
 const button = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-center text-sm font-semibold disabled:opacity-60";
 const primary = `${button} bg-primary text-primary-foreground`;
@@ -131,10 +132,11 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
   const numbers = draft.lines.map(lineNumbers);
   const sum = totals(numbers.map((n) => n.amount), rupeesIn(draft.total), draft.share);
   const ready = draft.lines.filter(lineReady).length;
+  const waiting = ready < draft.lines.length || (draft.earlier !== null && !draft.again);
 
   async function save() {
     setFailed(null);
-    if (ready < draft.lines.length || (draft.earlier && !draft.again)) {
+    if (waiting) {
       setStrict(true);
       // Goes to the first thing that still needs the owner, once it is marked.
       requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -203,7 +205,20 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
         </div>
         {reading}
         <p className="text-xs text-muted-foreground">{t("receive.photoNote")}</p>
-        <button type="button" disabled={busy != null} onClick={() => read(async () => { const r = await fetch(SAMPLE); return r.ok ? r.blob() : null; })} className="min-h-11 text-sm font-semibold text-primary underline underline-offset-2 disabled:opacity-60">{t("receive.sample")}</button>
+        <details className="border-t border-border pt-2">
+          <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold text-primary">{t("receive.sample")}</summary>
+          <p className="mb-2 text-xs text-muted-foreground">{t("receive.sampleHint")}</p>
+          <div className="grid grid-cols-2 gap-2">
+            {samples.map((n) => (
+              <button key={n} type="button" disabled={busy != null} onClick={() => read(async () => { const r = await fetch(`/samples/bill-${n}.jpg`); return r.ok ? r.blob() : null; })} className="overflow-hidden rounded-xl border border-border bg-background text-left text-xs font-semibold disabled:opacity-60">
+                {/* Small, already compressed, and only loaded when this part is opened. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/samples/bill-${n}.jpg`} alt="" loading="lazy" className="h-24 w-full object-cover object-top" />
+                <span className="block px-2 py-2">{t(`receive.sample${n}`)}</span>
+              </button>
+            ))}
+          </div>
+        </details>
       </section>
     );
   }
@@ -225,7 +240,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
       <section className="grid gap-3 rounded-2xl border border-border bg-card p-4">
         {header("supplier", t("receive.supplier"), { list: "known-suppliers" })}
         <datalist id="known-suppliers">{suppliers.map((name) => <option key={name} value={name} />)}</datalist>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[350px]:grid-cols-2">
           {header("billNo", t("receive.billNo"))}
           {header("billDate", t("receive.billDate"), { type: "date" })}
         </div>
@@ -276,7 +291,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
       </section>
 
       <div className="grid gap-2">
-        <FormError>{failed ? t(failed === "noAnswer" ? "receive.noAnswer" : failed === "matchFailed" ? "receive.matchFailed" : `receive.error.${failed}`) : null}</FormError>
+        <FormError>{failed && (failed !== "incomplete" || waiting) ? t(failed === "noAnswer" ? "receive.noAnswer" : failed === "matchFailed" ? "receive.matchFailed" : `receive.error.${failed}`) : null}</FormError>
         <p className="text-center text-sm text-muted-foreground">{t("receive.ready", { done: ready, all: draft.lines.length })}</p>
         <button type="button" disabled={busy != null || !draft.lines.length} onClick={save} className={`${primary} min-h-14 text-base`}>{busy === "saving" ? t("common.saving") : t("receive.save")}</button>
       </div>

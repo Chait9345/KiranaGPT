@@ -19,8 +19,13 @@ const willRead = (...bills: unknown[]) => bench("ai", { replies: [...bills.map((
 const card = (page: Page, text: string) => page.getByRole("list", { name: "Items" }).getByRole("listitem").filter({ hasText: text });
 const counted = (page: Page, text: string) => card(page, text).getByRole("textbox", { name: /You counted/ });
 const save = (page: Page) => page.getByRole("button", { name: "Add to stock", exact: true }).click();
+const trySample = async (page: Page) => {
+  const first = page.getByRole("button", { name: "Printed bill" });
+  if (!(await first.isVisible())) await page.getByText("Try a sample bill").click();
+  await first.click();
+};
 const readSample = async (page: Page) => {
-  await page.getByRole("button", { name: "Try a sample bill" }).click();
+  await trySample(page);
   await expect(page.getByLabel("Supplier")).not.toHaveValue("");
 };
 const allCame = async (page: Page) => {
@@ -204,7 +209,7 @@ test("a busy or broken AI is explained, the photo is kept, and typing it in stil
     [{ status: 429 }, "The AI is busy"], [{ status: 500 }, "The AI couldn't answer"], [{ content: "sorry, no" }, "The AI couldn't answer"], [{ content: { lines: [] } }, "No items found"],
   ] as const) {
     await bench("ai", { replies: [reply] });
-    await page.getByRole("button", { name: "Try a sample bill" }).click();
+    await trySample(page);
     await expect(page.getByRole("alert").filter({ hasText: message })).toBeVisible();
   }
   await willRead(oneLine);
@@ -221,7 +226,7 @@ test("a busy or broken AI is explained, the photo is kept, and typing it in stil
   await page.getByRole("button", { name: "All 6 pcs came" }).click();
   await save(page);
   await expect(page.getByText("Saved. Your stock is updated.")).toBeVisible();
-  await expect(page.getByText("Supplier not named")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Supplier not named" })).toBeVisible();
   expect(await stockOf("Soap")).toBe(12);
 });
 
@@ -274,7 +279,7 @@ test("a lost answer: pressing again adds the goods once, even if a count was cha
   await expect(page.getByText("counted 10 pcs", { exact: false })).toBeVisible();
   expect([await stockOf("Gluco Biscuit 100 g"), (await deliveries()).length]).toEqual([10, 1]);
   await page.goto("/receive/new");
-  await expect(page.getByRole("button", { name: "Try a sample bill" })).toBeVisible(); // ready for the next one
+  await expect(page.getByText("Try a sample bill")).toBeVisible(); // ready for the next one
 });
 
 test("the delivery being checked survives a refresh, a language change and other screens, but not signing out", async ({ page }) => {
@@ -295,7 +300,7 @@ test("the delivery being checked survives a refresh, a language change and other
   await page.waitForURL("**/sign-in");
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   await signIn(page, "second", "/receive/new");
-  await expect(page.getByRole("button", { name: "Try a sample bill" })).toBeVisible();
+  await expect(page.getByText("Try a sample bill")).toBeVisible();
 });
 
 test("a delivery can be cancelled while its goods are there, and not after they are sold", async ({ page }) => {
@@ -334,7 +339,7 @@ test("nobody can use the AI after signing out, and another shop cannot open a de
   await page.goto("/receive/new");
   const before = (await aiCalls()).length;
   await page.context().clearCookies();
-  await page.getByRole("button", { name: "Try a sample bill" }).click();
+  await trySample(page);
   await expect(page.getByText("Please sign in again.")).toBeVisible();
   expect((await aiCalls()).length).toBe(before);
   await signIn(page, "second", new URL(delivery).pathname);

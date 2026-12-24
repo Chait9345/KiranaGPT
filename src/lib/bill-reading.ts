@@ -83,8 +83,8 @@ export function readBillDate(raw: string, today: Date = new Date()): string | nu
     Number(printed![1]),
   ];
   const date = new Date(Date.UTC(year, month - 1, day));
-  const daysAgo = (today.getTime() - date.getTime()) / 86_400_000;
-  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || !(daysAgo > -2 && daysAgo < 1100)) return null;
+  const daysAgo = Math.floor((today.getTime() + 330 * 60_000) / 86_400_000) - date.getTime() / 86_400_000; // counted in India
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day || !(daysAgo >= -1 && daysAgo < 1100)) return null;
   return date.toISOString().slice(0, 10);
 }
 
