@@ -95,7 +95,7 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
       ) : line.fresh ? (
         <fieldset className="grid gap-2 rounded-xl bg-muted/60 p-3">
           <legend className="sr-only">{t("receive.isNew")}</legend>
-          <p className="text-sm"><span className="font-semibold">{t("receive.isNew")}.</span> {t("receive.newHint")}</p>
+          <p className="text-sm"><span className="font-semibold">{t("receive.isNew")}:</span> {t("receive.newHint")}</p>
           {freshBox("name", t("item.name"))}
           <div className="grid grid-cols-2 gap-2">
             {freshBox("price", `${t("receive.sellPrice")} (₹)`)}

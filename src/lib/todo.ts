@@ -1,16 +1,22 @@
-// What needs the owner next, worked out from the shop's own records. Today shows
-// the first three, Dimaag shows all of them, and the AI may only choose from
+// What needs the owner next, worked out from the shop's own records. The dashboard
+// shows the first three, Dimaag AI shows all of them, and the AI may only choose from
 // this list. So every suggestion is about something real and opens the right page.
 
 import type { Delivery } from "./deliveries.ts";
-import type { TranslationKey } from "./i18n/dictionary.ts";
+import type { Translate, TranslationKey } from "./i18n/dictionary.ts";
 import { rupees } from "./money.ts";
 import { quantityText } from "./quantity.ts";
-import { isLowStock, overdue, type Customer, type StockItem } from "./shop-facts.ts";
+import { isLowStock, LOW_STOCK_BELOW, overdue, type Customer, type StockItem } from "./shop-facts.ts";
 import { formatDay } from "./time.ts";
 
 type Words = { key: TranslationKey; values?: Record<string, string | number> };
-export type ToDo = { id: string; kind: "supplier" | "cost" | "stock" | "udhaar"; href: string; title: Words; reason: Words };
+export type ToDo = { id: string; kind: "supplier" | "cost" | "stock" | "udhaar"; urgency: "high" | "medium" | "low"; href: string; title: Words; reason: Words };
+/** Days are kept as they are stored, and written out in the owner's language here. */
+const dated = (values: Words["values"], t: Translate) => (values?.day ? { ...values, day: formatDay(String(values.day), t("lang")) } : values);
+/** The same thing in the owner's language, ready to show. */
+export type ToDoRow = Pick<ToDo, "id" | "kind" | "urgency" | "href"> & { title: string; reason: string };
+export const todoRow = ({ id, kind, urgency, href, title, reason }: ToDo, t: Translate): ToDoRow =>
+  ({ id, kind, urgency, href, title: t(title.key, title.values), reason: t(reason.key, dated(reason.values, t)) });
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -25,9 +31,9 @@ export function toDoList({ deliveries, items, costs, customers, now }: {
 }): ToDo[] {
   const due = deliveries.flatMap((delivery) => delivery.lines.filter((line) => line.check.open > 0).map((line) => {
     const worth = line.check.open * (line.check.billCost ?? 0);
-    const values = { supplier: delivery.supplier, n: quantityText(line.check.open, line.unit), item: line.name, day: formatDay(delivery.savedAt), amount: rupees(worth) };
+    const values = { supplier: delivery.supplier, n: quantityText(line.check.open, line.unit), item: line.name, day: delivery.savedAt, amount: rupees(worth) };
     return { worth, todo: {
-      id: `line-${line.id}`, kind: "supplier", href: `/receive/${delivery.id}`,
+      id: `line-${line.id}`, kind: "supplier", urgency: "high", href: `/receive/${delivery.id}`,
       title: { key: delivery.supplier ? "todo.supplier" : "todo.supplierPlain", values }, reason: { key: worth > 0 ? "todo.supplierWorth" : "todo.supplierSince", values },
     } satisfies ToDo };
   })).sort((a, b) => b.worth - a.worth).map(({ todo }) => todo);
@@ -36,14 +42,14 @@ export function toDoList({ deliveries, items, costs, customers, now }: {
     const cost = costs.get(item.id);
     if (!cost || item.price_per_unit <= 0 || cost <= item.price_per_unit) return [];
     return [{ loss: cost - item.price_per_unit, todo: {
-      id: `cost-${item.id}`, kind: "cost", href: `/inventory?edit=${item.id}`,
+      id: `cost-${item.id}`, kind: "cost", urgency: "high", href: `/inventory?edit=${item.id}`,
       title: { key: "todo.cost", values: { item: item.item_name } }, reason: { key: "todo.costWhy", values: { cost: rupees(cost), price: rupees(item.price_per_unit) } },
     } satisfies ToDo }];
   }).sort((a, b) => b.loss - a.loss).map(({ todo }) => todo);
 
   const low = items.filter((item) => isLowStock(item.stock_level)).sort((a, b) => a.stock_level - b.stock_level || a.item_name.localeCompare(b.item_name));
   const order = low.map((item): ToDo => ({
-    id: `stock-${item.id}`, kind: "stock", href: `/inventory?edit=${item.id}`, title: { key: "todo.order", values: { item: item.item_name } },
+    id: `stock-${item.id}`, kind: "stock", urgency: item.stock_level <= 0 ? "high" : item.stock_level <= LOW_STOCK_BELOW / 2 ? "medium" : "low", href: `/inventory?edit=${item.id}`, title: { key: "todo.order", values: { item: item.item_name } },
     reason: item.stock_level > 0 ? { key: "todo.low", values: { n: quantityText(item.stock_level, item.unit_type) } } : { key: "todo.out" },
   }));
 
@@ -52,7 +58,7 @@ export function toDoList({ deliveries, items, costs, customers, now }: {
     const days = c.last_transaction_at ? Math.floor((now.getTime() - new Date(c.last_transaction_at).getTime()) / DAY_MS) : 0;
     const values = { name: c.customer_name, amount: rupees(c.total_debt), days };
     return {
-      id: `udhaar-${c.id}`, kind: "udhaar", href: `/ledger/${c.id}`, title: { key: "todo.collect", values },
+      id: `udhaar-${c.id}`, kind: "udhaar", urgency: "medium", href: `/ledger/${c.id}`, title: { key: "todo.collect", values },
       reason: { key: quiet.has(c.id) && days > 0 ? "todo.quiet" : "todo.limit", values },
     };
   });

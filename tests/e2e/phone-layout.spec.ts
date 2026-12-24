@@ -8,6 +8,7 @@ test.beforeEach(() => bench("reset"));
  * something else sits on top of, so a thumb would hit the wrong thing.
  */
 async function coveredAtTheEnd(page: Page) {
+  await expect(page.locator(".welcome")).toBeHidden(); // the logo fades out by itself
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(250);
   return page.evaluate(() => {
@@ -34,13 +35,17 @@ async function coveredAtTheEnd(page: Page) {
 for (const width of [320, 360, 412]) {
   test(`@phone nothing hides under the bottom menu at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    for (const open of ["/", "/sign-in", "/sign-up"]) {
+      await page.goto(open);
+      expect(await sideways(), `${open} scrolls sideways`).toBeLessThanOrEqual(0);
+    }
     await signIn(page, "audit");
     for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant", "/bills", "/settings", "/receive", "/receive/new", "/ledger/20000000-0000-4000-8000-000000000001"]) {
       await page.goto(screen);
       await page.waitForLoadState("networkidle");
       expect(await coveredAtTheEnd(page), screen).toEqual([]);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      expect(overflow, `${screen} scrolls sideways`).toBeLessThanOrEqual(0);
+      expect(await sideways(), `${screen} scrolls sideways`).toBeLessThanOrEqual(0);
     }
   });
 }

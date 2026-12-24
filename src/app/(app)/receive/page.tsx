@@ -24,7 +24,7 @@ function DeliveryRow({ delivery, t }: { delivery: Delivery; t: Translate }) {
       <Link href={`/receive/${delivery.id}`} prefetch={false} className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50">
         <span className="min-w-0">
           <span className="block break-words text-sm font-semibold">{delivery.supplier || t("delivery.noSupplier")}</span>
-          <span className="block text-xs text-muted-foreground">{[delivery.billNo && t("delivery.bill", { no: delivery.billNo }), formatIst(delivery.savedAt)].filter(Boolean).join(" · ")}</span>
+          <span className="block text-xs text-muted-foreground">{[delivery.billNo && t("delivery.bill", { no: delivery.billNo }), formatIst(delivery.savedAt, t("lang"))].filter(Boolean).join(" · ")}</span>
         </span>
         <span className={cn("max-w-[45%] shrink-0 text-right text-xs", delivery.cancelled ? "font-semibold text-red-700" : first ? "font-semibold text-amber-800" : "text-muted-foreground")}>{state}</span>
       </Link>

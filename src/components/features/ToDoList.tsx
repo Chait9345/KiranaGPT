@@ -1,30 +1,29 @@
 import { BookOpen, Boxes, ChevronRight, IndianRupee, PackageOpen, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
-import type { ToDo } from "@/lib/todo";
+import type { ToDo, ToDoRow } from "@/lib/todo";
 import { cn } from "@/lib/utils";
 
 const look: Record<ToDo["kind"], [LucideIcon, string]> = {
-  supplier: [PackageOpen, "bg-amber-100 text-amber-900"],
-  cost: [IndianRupee, "bg-red-100 text-red-800"],
+  supplier: [PackageOpen, "bg-amber-100 text-amber-800"],
+  cost: [IndianRupee, "bg-red-50 text-red-600"],
   stock: [Boxes, "bg-primary/10 text-primary"],
   udhaar: [BookOpen, "bg-primary/10 text-primary"],
 };
 
-export type ToDoRow = { id: string; kind: ToDo["kind"]; href: string; title: string; reason: string };
-
+/** Jobs that are waiting. Each one opens the page where it can be done. */
 export function ToDoList({ rows }: { rows: ToDoRow[] }) {
   return (
-    <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+    <ul className="grid gap-2">
       {rows.map(({ id, kind, href, title, reason }) => {
         const [Icon, colour] = look[kind];
         return (
           <li key={id}>
-            <Link href={href} prefetch={false} className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-muted/50">
-              <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", colour)}><Icon className="h-5 w-5" aria-hidden="true" /></span>
+            <Link href={href} prefetch={false} className="flex items-center gap-3 rounded-xl border border-border bg-muted/50 px-3 py-3 transition hover:bg-muted">
+              <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", colour)}><Icon className="h-4 w-4" aria-hidden="true" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block break-words text-sm font-semibold">{title}</span>
-                <span className="block break-words text-xs text-muted-foreground">{reason}</span>
+                <span className="block break-words text-sm font-medium">{title}</span>
+                <span className="mt-0.5 block break-words text-xs text-muted-foreground">{reason}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             </Link>

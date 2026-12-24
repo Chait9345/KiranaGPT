@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import ReactMarkdown from "react-markdown";
-import { Send } from "lucide-react";
+import { Send, Sparkles } from "lucide-react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { askShopAssistant, type ChatMessage } from "@/lib/actions/chat";
+import { spokenQuestion } from "@/lib/handoff";
 import { cn } from "@/lib/utils";
 
 const SUGGESTIONS = ["assistant.askLowStock", "assistant.askDebtors", "assistant.askSales", "assistant.askWeek"] as const;
@@ -68,6 +69,17 @@ export function ShopAssistantChat() {
     }
   }
 
+  // A question asked by voice, on this screen or on another one.
+  const answerSpoken = React.useEffectEvent(() => {
+    const question = spokenQuestion.take();
+    if (question) void send(question);
+  });
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => answerSpoken());
+    const stop = spokenQuestion.onGiven(() => answerSpoken());
+    return () => { window.clearTimeout(timer); stop(); };
+  }, []);
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     send(input);
@@ -86,7 +98,10 @@ export function ShopAssistantChat() {
         {messages.length === 0 ? (
           <div className="grid h-full place-items-center px-4 text-center">
             <div>
-              <h1 className="text-base font-semibold text-foreground">{t("assistant.heading")}</h1>
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+                <Sparkles className="h-6 w-6" aria-hidden="true" />
+              </div>
+              <h1 className="mt-3 text-base font-semibold text-foreground">{t("assistant.heading")}</h1>
               <p className="mt-1 text-sm text-muted-foreground">{t("assistant.intro")}</p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {SUGGESTIONS.map((s) => (

@@ -57,7 +57,7 @@ function Entry({ entry, customerId }: { entry: KhataEntry; customerId: string })
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           {entry.billId ? <Link href={`/bills/${entry.billId}`} prefetch={false} className="text-sm font-medium underline underline-offset-2">{label}</Link> : <p className="text-sm font-medium">{label}</p>}
-          <p className="text-xs text-muted-foreground">{formatIst(entry.at)}</p>
+          <p className="text-xs text-muted-foreground">{formatIst(entry.at, t("lang"))}</p>
         </div>
         <p className={cn("shrink-0 text-sm font-semibold tabular-nums", entry.amount < 0 && "text-emerald-700")}>{entry.amount > 0 ? "+" : ""}{rupees(entry.amount)}</p>
       </div>

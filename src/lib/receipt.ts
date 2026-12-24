@@ -23,7 +23,7 @@ export const lineText = (l: SavedBill["lines"][number]) => `${quantityText(l.qua
 export function receiptText(bill: SavedBill, shop: Shop | null, t: Translate): string {
   return [
     ...(shop?.name ? [`*${shop.name}*`] : []),
-    `${billName(bill, t)} · ${formatIst(bill.savedAt)}`,
+    `${billName(bill, t)} · ${formatIst(bill.savedAt, t("lang"))}`,
     ...(bill.cancelled ? [t("bill.cancelled")] : []),
     "",
     ...bill.lines.map((l) => `${l.name}: ${lineText(l)} = ${rupees(l.amount)}`),

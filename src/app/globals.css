@@ -9,7 +9,7 @@
  */
 :root {
   /* Room the bottom menu takes on phones. Screens keep this much space clear. */
-  --menu-height: calc(4rem + env(safe-area-inset-bottom));
+  --menu-height: calc(6.75rem + env(safe-area-inset-bottom));
   --background: #f5f7f8;
   --foreground: #0f172a;
   --card: #ffffff;
@@ -45,4 +45,27 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* The welcome logo: shown for a moment when a page opens, then it fades out. */
+.welcome {
+  animation: welcome-out 0.25s ease-out 0.9s forwards;
+}
+
+.welcome-logo {
+  animation: welcome-in 0.3s ease-out;
+}
+
+@keyframes welcome-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes welcome-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }

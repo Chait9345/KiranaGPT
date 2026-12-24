@@ -12,20 +12,41 @@ What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 20
 - Missing or damaged packs stay on a list until they come, the money comes back, or the owner lets them go. The message to the supplier is written for you, and you send it yourself.
 - Goods are added once, however often the button is pressed or the answer is lost. The same bill twice is noticed. A mistake can be cancelled while the goods are still there.
 - Tax or discount at the bottom of the bill can be shared over the items.
-- The old Smart Scan, which added a bill's items straight to stock without a count, is gone.
+- Smart Scan on the Inventory screen now hands its photo to Receive. Before, it added a bill's items straight to stock without a count.
 
-**Today, Dimaag and the assistant use one list**
+**The dashboard, Dimaag AI and the assistant use one list**
 - What needs the owner is worked out once from the shop's records: goods due from suppliers, items that cost more than they sell for, items that ran out, udhaar to collect. Every entry opens the right page.
+- The dashboard also shows today's sales and the udhaar paid back today, split by cash and UPI.
 - The AI in Dimaag may only choose from that list and say why. A job it makes up, or a number that is not in the records, is dropped. Without the AI, the list still works.
 - The assistant now knows what items cost, what each earns, best sellers, and what suppliers owe.
 
-**Menus**
-- Five clear tabs on phones: Today, Sell, Receive, Stock, Khata. The floating button is gone.
-- Stock is one list for every screen size, with a "Below 5" filter that says what it means.
+**Look and menus**
+- The theme, the background and the menus stay as they were. "Receive goods" is added to the side menu, and "Scan Bill" in the quick-action button opens it.
+- The welcome logo, the card animations and the scanning animation are back. The logo now fades out by itself, also when a slow phone is still loading the page.
+- The phone menu works with a keyboard, closes with Escape, and no longer hides its last entries behind the bottom bar.
+- Shops with more than 1000 items see all of them.
 
 **AI reading, measured**
 - See [bill-reading.md](bill-reading.md). Trying the real AI on six made-up bills showed that the first version mixed up cases and packs. The AI now only copies each cell, and code does the splitting.
 - When the AI is busy, the app waits and tries again by itself.
+
+**Hindi and voice**
+- Every screen, window, message, date and screen-reader label is in Hindi when Hindi is chosen, including sign-in, the front page and the error pages.
+- Voice opens screens at once, without the AI: "स्टॉक दिखाओ", "udhaar kholo", "माल आया है".
+- "500 ग्राम चावल बेचो" finds Rice in the shop's own list and types 500 g into the "How much?" window. "Add 5 kg sugar" opens the item with the new total typed in. Nothing is sold or saved until the owner taps.
+- When several items fit, all of them are shown. Before, the first partial match was taken.
+- Any other question goes to the assistant: "sabse zyada udhaar kiska hai".
+- What was heard is always shown. The button also works with a keyboard.
+
+**Shared phones and sign-in**
+- The sign-in is renewed on the way to a page. Before, every page after the first hour had to renew it again.
+- Signed out from another phone during a sale: nothing is billed, the owner is told, and the cart waits for that shop only.
+- A photo or spoken question that was not used yet is forgotten at sign-out. An AI answer that comes after signing out does nothing.
+- Creating an account now says to open the link in the email. Before, it went back to the sign-in page without a word.
+- Problems with signing in are explained in the owner's language, and a link can no longer put its own message on that page.
+
+**Small fixes**
+- The front page no longer scrolls sideways on narrow phones, and pages that do not exist say so in the app's own style.
 
 ## 24 December 2026
 

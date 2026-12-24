@@ -6,7 +6,7 @@ import { rupees } from "./money.ts";
 export const LOW_STOCK_BELOW = 5;
 export const isLowStock = (stock: number) => stock < LOW_STOCK_BELOW;
 
-export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string; barcode: string };
+export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string; barcode: string; expiry_date: string | null };
 export type Customer = { id: string; customer_name: string; phone: string; total_debt: number; credit_limit: number; last_transaction_at: string | null };
 export type BillLine = { item_name: string; unit: string; quantity: number; amount: number };
 export type Bill = {
@@ -24,6 +24,7 @@ export function toStockItem(row: Record<string, unknown>): StockItem {
   return {
     id: String(row.id), item_name: String(row.item_name ?? ""), unit_type: String(row.unit_type ?? ""),
     stock_level: num(row.stock_level), price_per_unit: num(row.price_per_unit), barcode: String(row.barcode ?? ""),
+    expiry_date: row.expiry_date ? String(row.expiry_date) : null,
   };
 }
 

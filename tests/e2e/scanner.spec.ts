@@ -73,7 +73,7 @@ for (const [fault, message] of [["NotAllowedError", /Camera access is blocked/],
     await expect(scanner(page).getByRole("alert")).toContainText(message);
     await page.keyboard.press("Escape");
     await expect(scanner(page)).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Sell" })).toBeVisible(); // not the error page
+    await expect(page.getByRole("heading", { name: "Quick Sell" })).toBeVisible(); // not the error page
 
     await openScanner(page);
     await typeCode(page, "8901030865275");
@@ -238,7 +238,7 @@ test("a failed check says so and can be repeated, and a late answer after closin
 
 test("Quick Add warns when the shop already sells that barcode", async ({ page }) => {
   await signIn(page, "audit", "/inventory");
-  await page.getByRole("button", { name: "Add item" }).click();
+  await page.getByRole("button", { name: "Quick Add" }).click();
   await page.getByLabel("Barcode (optional)").fill("8901030865275");
   await page.getByLabel("Item Name").click();
   await expect(page.getByText("You already sell this barcode: Soap, 6 in stock.", { exact: false })).toBeVisible();
@@ -247,7 +247,7 @@ test("Quick Add warns when the shop already sells that barcode", async ({ page }
 test("scanning inside Quick Add fills the barcode and keeps the typed form", async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, "audit", "/inventory");
-  await page.getByRole("button", { name: "Add item" }).click();
+  await page.getByRole("button", { name: "Quick Add" }).click();
   await page.getByLabel("Item Name").fill("Neem soap");
   await page.getByLabel("Stock Level").fill("7");
   await page.getByLabel("Price per Unit").fill("31.50");
@@ -257,7 +257,7 @@ test("scanning inside Quick Add fills the barcode and keeps the typed form", asy
   await expect(page.getByLabel("Item Name")).toHaveValue("Neem soap");
   await expect(page.getByLabel("Stock Level")).toHaveValue("7");
   await page.getByRole("button", { name: "Save Item" }).click();
-  await expect(page.getByRole("button", { name: "Edit: Neem soap" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Neem soap", exact: true })).toBeVisible();
   expect((await sql("select barcode, stock_level::float as stock_level from public.inventory where item_name = 'Neem soap'"))[0]).toEqual({ barcode: "8901030865275", stock_level: 7 });
   errors.expectNone();
 });
@@ -266,4 +266,15 @@ test("the Stock page does not touch the camera until asked", async ({ page }) =>
   await signIn(page, "audit", "/inventory");
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => (window as unknown as { streams: MediaStream[] }).streams.length)).toBe(0);
+});
+
+test("a photo taken with the Smart Scan camera is read on the Receive screen, and the camera is off again", async ({ page }) => {
+  const row = { a_item: "GLUCO BISCUIT 100G", b_quantity: "10", c_free: null, d_in_one_case: null, e_rate: null, f_amount: "90.00", g_mrp: null };
+  await bench("ai", { replies: [{ content: { a_supplier: "SAMPLE DISTRIBUTORS", b_bill_no: "SD-1", c_date: null, d_items: [row], e_total: "90.00" } }, { content: { matches: [] } }] });
+  await signIn(page, "audit", "/inventory");
+  await page.getByRole("button", { name: "Open camera" }).click();
+  await page.getByRole("button", { name: "Take photo" }).click();
+  await page.waitForURL("**/receive/new");
+  await expect(page.getByRole("list", { name: "Items" }).getByRole("listitem").filter({ hasText: "GLUCO" })).toBeVisible();
+  await expect.poll(() => liveCameras(page)).toBe(0);
 });

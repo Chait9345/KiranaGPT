@@ -34,7 +34,7 @@ function withFreshStock(lines: CartLine[], rows: Row[]): CartLine[] {
   });
 }
 
-export function PosClient({ owner, shop, items, customers, initialCustomer, initialQuery, missingCustomer }: {
+export function PosClient({ owner, shop, items, customers, initialCustomer, initialQuery, missingCustomer, spoken }: {
   owner: string;
   shop: Shop | null;
   items: Page;
@@ -42,6 +42,8 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
   initialCustomer?: Row;
   initialQuery: string;
   missingCustomer: boolean;
+  /** Asked for by voice. It waits in the "How much?" window until the owner adds it. */
+  spoken?: { item: Product; quantity: number };
 }) {
   const router = useRouter();
   const { t } = useLocale();
@@ -52,7 +54,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
   const [itemQuery, setItemQuery] = React.useState(initialQuery);
   const [udhaarOpen, setUdhaarOpen] = React.useState(Boolean(initialCustomer) || missingCustomer);
   const [scannerOpen, setScannerOpen] = React.useState(false);
-  const [sizing, setSizing] = React.useState<Product | null>(null);
+  const [sizing, setSizing] = React.useState<Product | null>(spoken && spoken.item.price > 0 && spoken.item.stock > 0 ? spoken.item : null);
 
   const stock = useCatalog("inventory", itemQuery, items);
   const products = stock.rows.map(toProduct);
@@ -121,6 +123,9 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
       // An earlier tap did go through, and the cart was changed after it.
       setSaved({ bill: result.bill, earlier: true });
       settleSale(owner, result.bill);
+    } else if (result?.error === "signin") {
+      // Signed out meanwhile, for example from another phone. The cart waits for the same shop.
+      return router.push("/sign-in?error=expired");
     } else {
       setError(result?.error ?? "unknown");
       const rows = result?.items;
@@ -160,7 +165,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
       />
       {sizing ? (
         <QuantitySheet
-          item={sizing} quantity={inCart(sizing.id)} onClose={() => setSizing(null)}
+          item={sizing} quantity={inCart(sizing.id)} suggested={sizing === spoken?.item ? spoken.quantity : undefined} onClose={() => setSizing(null)}
           onSave={(quantity) => { setQuantity(sizing, quantity); setSizing(null); }}
         />
       ) : null}
@@ -318,8 +323,8 @@ function useInView(ref: React.RefObject<HTMLElement | null>) {
   const [inView, setInView] = React.useState(true);
   React.useEffect(() => {
     if (!ref.current) return;
-    // Not in view while it is still behind the bottom menu and this bar.
-    const watcher = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "0px 0px -130px 0px" });
+    // Not in view while it is still behind the bottom menu.
+    const watcher = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin: "0px 0px -200px 0px" });
     watcher.observe(ref.current);
     return () => watcher.disconnect();
   }, [ref]);

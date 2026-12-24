@@ -13,18 +13,21 @@ const LOOSE = [0.1, 0.25, 0.5, 1, 2, 5];
 const WHOLE = [1, 2, 3, 5, 10, 12];
 
 /** "How much?" Quick weights for loose goods, counts for packs, or any typed amount. */
-export function QuantitySheet({ item, quantity, onSave, onClose }: {
+export function QuantitySheet({ item, quantity, suggested, onSave, onClose }: {
   item: Product;
   /** What is in the cart already, if anything. */
   quantity: number;
+  /** An amount the owner said out loud. It is typed in, ready to check. */
+  suggested?: number;
   onSave: (quantity: number) => void;
   onClose: () => void;
 }) {
   const { t } = useLocale();
   const small = smallUnit(item.unit);
-  const inSmall = small !== null && (quantity === 0 || quantity < 1);
+  const start = suggested ?? quantity;
+  const inSmall = small !== null && start < 1;
   const [unit, setUnit] = React.useState<string>(inSmall ? small : item.unit);
-  const [typed, setTyped] = React.useState(quantity ? String(inSmall ? Math.round(quantity * 1000) : quantity) : "");
+  const [typed, setTyped] = React.useState(start ? String(inSmall ? Math.round(start * 1000) : start) : "");
   const [error, setError] = React.useState<string | null>(null);
 
   function read(): number | null {

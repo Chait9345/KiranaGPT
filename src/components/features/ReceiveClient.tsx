@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "framer-motion";
 import { Camera, Images, Keyboard, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ import type { Page, Product } from "@/lib/catalog";
 import { readDeliveryDraft, startNextDelivery, updateDeliveryDraft, useDeliveryDraft, type DeliveryDraft } from "@/lib/delivery-draft";
 import { emptyLine, freshFrom, lineFromReading, lineNumbers, lineReady, sharesByDefault, totals, withProduct, type DraftLine } from "@/lib/delivery-form";
 import type { ReadBill } from "@/lib/bill-reading";
+import { billPhoto } from "@/lib/handoff";
 import { rupees } from "@/lib/money";
 import { shrinkPhoto } from "@/lib/photo";
 import { formatIst } from "@/lib/time";
@@ -40,6 +42,8 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
   const router = useRouter();
   const draft = useDeliveryDraft(owner);
   const [photos, setPhotos] = React.useState<string[]>([]);
+  /** The photo the AI is reading right now. */
+  const [scanning, setScanning] = React.useState<string | null>(null);
   /** A photo that could not be read, kept so it does not have to be taken again. */
   const [unread, setUnread] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<"reading" | "matching" | "saving" | null>(null);
@@ -108,8 +112,10 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
     setUnread(null);
     const file = await load().catch(() => null);
     const image = file && (await shrinkPhoto(file).catch(() => null));
+    setScanning(image);
     const result: ReadResult = image ? await readBillPhoto(image).catch(() => ({ ok: false as const, error: "aiFailed" as const })) : { ok: false, error: "photo" };
     setBusy(null);
+    setScanning(null);
     // Cleared, or signed out, while the photo was being read.
     if (readDeliveryDraft(owner).requestId !== requestId) return;
     if (!result.ok || !result.bill.lines.length) {
@@ -119,6 +125,16 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
     addPage(result.bill, image!);
     await match();
   }
+
+  // A photo taken with Smart Scan on the Inventory screen.
+  const readHandedOver = React.useEffectEvent(() => {
+    const photo = billPhoto.take();
+    if (photo) void read(async () => photo);
+  });
+  React.useEffect(() => {
+    const timer = window.setTimeout(() => readHandedOver());
+    return () => window.clearTimeout(timer);
+  }, []);
 
   function pick(product: Product) {
     changeLine(searching!, (line) => ({ ...withProduct(line, product), decided: true }));
@@ -187,6 +203,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
   };
   const reading = (
     <>
+      {busy === "reading" && scanning ? <ScanningPhoto photo={scanning} /> : null}
       <div role="status" className="text-sm text-muted-foreground empty:hidden">{busy === "reading" ? <Reading /> : busy === "matching" ? t("receive.matching") : null}</div>
       <FormError>{problem ? t(problem === "nothing" ? "receive.nothing" : `error.${problem}`) : null}</FormError>
       {unread && !busy ? <button type="button" onClick={() => read(async () => (await fetch(unread)).blob())} className={secondary}>{t("receive.retry")}</button> : null}
@@ -246,7 +263,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
         </div>
         {draft.earlier && !draft.again ? (
           <div role="alert" data-needs className="grid gap-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
-            <p className="font-semibold">{draft.earlier.savedAt ? t("receive.earlier", { when: formatIst(draft.earlier.savedAt) }) : t("receive.earlierPlain")}</p>
+            <p className="font-semibold">{draft.earlier.savedAt ? t("receive.earlier", { when: formatIst(draft.earlier.savedAt, t("lang")) }) : t("receive.earlierPlain")}</p>
             <div className="grid grid-cols-2 gap-2">
               <Link href={`/receive/${draft.earlier.id}`} className={secondary}>{t("receive.openEarlier")}</Link>
               <button type="button" onClick={() => update(() => ({ again: true }))} className={secondary}>{t("receive.different")}</button>
@@ -316,6 +333,31 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
           </div>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function ScanningPhoto({ photo }: { photo: string }) {
+  const { t } = useLocale();
+  return (
+    <div className="relative h-64 overflow-hidden rounded-2xl border border-border bg-card">
+      {/* Made in this browser, so next/image has nothing to optimise. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={photo} alt={t("receive.photoAlt")} className="h-full w-full object-cover object-top" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-0 bg-black/35" />
+        <motion.div
+          className="absolute left-0 right-0 top-0 h-16 bg-gradient-to-b from-primary/40 to-transparent"
+          animate={{ y: [0, 192, 0] }}
+          transition={{ duration: 1.4, ease: "easeInOut", repeat: Infinity }}
+        />
+        <div className="absolute inset-x-0 bottom-4 grid place-items-center">
+          <div className="rounded-full border border-border bg-card/70 px-4 py-2 text-sm font-medium backdrop-blur">
+            <span className="mr-2 text-primary">{t("receive.scanning")}</span>
+            <motion.span className="inline-block text-muted-foreground" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity }}>...</motion.span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

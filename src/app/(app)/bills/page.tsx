@@ -57,7 +57,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
               <Link href={`/bills/${bill.id}`} prefetch={false} className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50">
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold">{billName(bill, t)}{bill.customer ? ` · ${bill.customer.name}` : ""}</span>
-                  <span className="block text-xs text-muted-foreground">{formatIst(bill.savedAt)} · {t("bill.lines", { n: bill.lines.length })}</span>
+                  <span className="block text-xs text-muted-foreground">{formatIst(bill.savedAt, t("lang"))} · {t("bill.lines", { n: bill.lines.length })}</span>
                 </span>
                 <span className="shrink-0 text-right">
                   <span className={cn("block text-sm font-semibold tabular-nums", bill.cancelled && "text-muted-foreground line-through")}>{rupees(bill.total)}</span>

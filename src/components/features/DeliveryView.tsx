@@ -29,7 +29,7 @@ type Failure = Extract<FixResult, { ok: false }>["error"];
 function supplierMessage(delivery: Delivery, open: SavedLine[], shop: Shop | null, t: Translate): string {
   return [
     t(delivery.supplier ? "delivery.messageStart" : "delivery.messagePlain", {
-      supplier: delivery.supplier, bill: t("delivery.bill", { no: delivery.billNo }).trim(), date: formatDay(delivery.billDate ?? delivery.savedAt),
+      supplier: delivery.supplier, bill: t("delivery.bill", { no: delivery.billNo }).trim(), date: formatDay(delivery.billDate ?? delivery.savedAt, t("lang")),
     }),
     ...open.map((line) => {
       const n = (value: number) => quantityText(value, line.unit);
@@ -69,9 +69,9 @@ export function DeliveryView({ delivery, shop, saved, prices, lastCosts }: {
       <header className="rounded-2xl border border-border bg-card p-5">
         <h1 className="text-lg font-semibold">{delivery.supplier || t("delivery.noSupplier")}</h1>
         <p className="text-sm text-muted-foreground">
-          {[delivery.billNo && t("delivery.bill", { no: delivery.billNo }), delivery.billDate && formatDay(delivery.billDate), delivery.total !== null && rupees(delivery.total)].filter(Boolean).join(" · ")}
+          {[delivery.billNo && t("delivery.bill", { no: delivery.billNo }), delivery.billDate && formatDay(delivery.billDate, t("lang")), delivery.total !== null && rupees(delivery.total)].filter(Boolean).join(" · ")}
         </p>
-        <p className="text-sm text-muted-foreground">{t("delivery.savedOn", { when: formatIst(delivery.savedAt) })}</p>
+        <p className="text-sm text-muted-foreground">{t("delivery.savedOn", { when: formatIst(delivery.savedAt, t("lang")) })}</p>
         {delivery.cancelled ? <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{t("delivery.cancelled")}</p> : null}
       </header>
 
@@ -146,7 +146,7 @@ function LineRow({ line, cancelled, price, lastCost, onUndo }: { line: SavedLine
       ) : null}
       {line.fixes.map((fix) => (
         <p key={fix.id} className="flex min-h-11 items-center justify-between gap-3 border-t border-border/70 pt-1 text-muted-foreground">
-          <span>{formatIst(fix.at)}: <span className={fix.undone ? "line-through" : "font-medium text-foreground"}>{did(fix)}</span>{fix.undone ? ` (${t("delivery.undone")})` : ""}</span>
+          <span>{formatIst(fix.at, t("lang"))}: <span className={fix.undone ? "line-through" : "font-medium text-foreground"}>{did(fix)}</span>{fix.undone ? ` (${t("delivery.undone")})` : ""}</span>
           {fix.undone || cancelled ? null : <button type="button" onClick={() => onUndo(fix)} className="min-h-11 shrink-0 font-semibold text-primary underline underline-offset-2">{t("delivery.undo")}</button>}
         </p>
       ))}
