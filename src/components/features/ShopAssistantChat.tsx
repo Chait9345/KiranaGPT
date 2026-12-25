@@ -3,10 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
-import { Send, Sparkles } from "lucide-react";
+import { ChevronRight, Send } from "lucide-react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { DraftCard, PlanCard, type DraftEnd } from "@/components/features/DraftCard";
+import { PageHead } from "@/components/ui/page-head";
 import { talk, type OpenDraft } from "@/lib/actions/agent";
 import type { ChatMessage } from "@/lib/actions/chat";
 import type { SavedPlan } from "@/lib/actions/plan";
@@ -112,32 +113,26 @@ export function ShopAssistantChat() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-6.125rem-var(--menu-height))] min-h-72 flex-col overflow-hidden rounded-2xl border border-border bg-card">
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4">
+    <div className="flex h-[calc(100dvh-6.125rem-var(--menu-height))] min-h-72 flex-col">
+      <div ref={scrollRef} className="-mx-4 flex-1 overflow-y-auto px-4 pb-4">
         {messages.length === 0 ? (
-          <div className="grid h-full place-items-center px-4 text-center">
-            <div>
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary">
-                <Sparkles className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <h1 className="mt-3 text-base font-semibold text-foreground">{t("assistant.heading")}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">{t("assistant.intro")}</p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <div className="mx-auto w-full max-w-2xl">
+              <PageHead className="mt-0 rounded-t-3xl" title={t("assistant.heading")} hint={t("assistant.intro")} />
+              <div className="divide-y divide-border">
                 {SUGGESTIONS.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => send(t(s))}
-                    className="min-h-10 rounded-full border border-border bg-muted px-4 py-2 text-sm font-medium text-foreground hover:bg-muted/70"
+                    className="flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left text-base hover:bg-muted/50"
                   >
-                    {t(s)}
+                    {t(s)}<ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   </button>
                 ))}
               </div>
-            </div>
           </div>
         ) : (
-          <div className="grid gap-3">
+          <div className="mx-auto grid w-full max-w-2xl gap-3">
             <h1 className="sr-only">{t("assistant.heading")}</h1>
             {messages.map((m) => (
               <div
@@ -147,12 +142,12 @@ export function ShopAssistantChat() {
               >
                 <div
                   className={cn(
-                    "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                    "max-w-[92%] rounded-2xl px-4 py-3 text-base leading-relaxed",
                     m.role === "user"
-                      ? "bg-primary text-primary-foreground"
+                      ? "rounded-br-md bg-primary text-primary-foreground"
                       : m.error
-                        ? "border border-red-300 bg-red-50 text-red-700"
-                        : "bg-muted text-foreground",
+                        ? "border border-missing/40 bg-missing/10 text-missing"
+                        : "rounded-bl-md bg-card text-foreground",
                   )}
                 >
                   {m.role === "assistant" ? (
@@ -169,14 +164,14 @@ export function ShopAssistantChat() {
 
             {pending ? (
               <div className="flex justify-start">
-                <div className="rounded-2xl bg-muted px-4 py-2.5 text-sm text-muted-foreground" role="status">{t("assistant.thinking")}</div>
+                <div className="rounded-2xl rounded-bl-md bg-card px-4 py-3 text-sm text-muted-foreground" role="status">{t("assistant.thinking")}</div>
               </div>
             ) : null}
           </div>
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="flex items-end gap-2 border-t border-border p-3">
+      <form onSubmit={handleSubmit} className="mx-auto flex w-full max-w-2xl items-end gap-2 border-t border-border pt-3">
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -184,15 +179,15 @@ export function ShopAssistantChat() {
           placeholder={t("assistant.placeholder")}
           aria-label={t("assistant.placeholder")}
           rows={1}
-          className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          className="max-h-32 min-h-12 flex-1 resize-none rounded-xl border border-border bg-card px-3 py-3 text-base outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
         />
         <button
           type="submit"
           disabled={pending || !input.trim()}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-60"
+          className="inline-flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground disabled:opacity-60"
           aria-label={t("assistant.send")}
         >
-          <Send className="h-4 w-4" />
+          <Send className="h-5 w-5" />
         </button>
       </form>
     </div>

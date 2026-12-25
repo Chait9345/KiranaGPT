@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { FormError } from "@/components/ui/field";
+import { secondaryButton } from "@/components/ui/button-styles";
+import { FormError, inputClass } from "@/components/ui/field";
 import { billFields, toSavedBill } from "@/lib/bills";
 import { getTranslate } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
@@ -12,8 +13,7 @@ import { cn } from "@/lib/utils";
 
 const SIZE = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const button = "inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-semibold";
-const input = "h-11 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base";
+const input = `${inputClass} min-w-0`;
 
 export default async function BillsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
@@ -39,29 +39,29 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid gap-4">
-      <h1 className="text-lg font-semibold tracking-tight">{t("bill.list")}</h1>
+      <h1 className="text-xl font-semibold tracking-tight">{t("bill.list")}</h1>
 
-      <form className="grid grid-cols-2 items-end gap-3 rounded-2xl border border-border bg-card p-4 sm:grid-cols-[1fr_1fr_auto]">
+      <form className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <label className="grid gap-1 text-sm font-medium">{t("bill.findNumber")}<input name="no" inputMode="numeric" defaultValue={no ?? ""} className={input} /></label>
         <label className="grid gap-1 text-sm font-medium">{t("bill.findDay")}<input name="day" type="date" defaultValue={day ? read("day") : ""} className={input} /></label>
-        <button type="submit" className={`${button} col-span-2 bg-primary text-primary-foreground sm:col-span-1`}>{t("bill.find")}</button>
-        {no !== null || day ? <Link href="/bills" className="col-span-full text-sm font-semibold text-primary underline underline-offset-2">{t("bill.showAll")}</Link> : null}
+        <button type="submit" className={`${secondaryButton} col-span-2 sm:col-span-1`}>{t("bill.find")}</button>
+        {no !== null || day ? <Link href="/bills" className="col-span-full inline-flex min-h-11 items-center text-sm font-semibold text-primary underline underline-offset-4">{t("bill.showAll")}</Link> : null}
       </form>
 
       {error ? <FormError>{t("error.shopData")}</FormError> : null}
-      {!error && !bills.length ? <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">{t(no !== null || day ? "bill.noneFound" : "bill.noneYet")}</p> : null}
+      {!error && !bills.length ? <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground">{t(no !== null || day ? "bill.noneFound" : "bill.noneYet")}</p> : null}
       {bills.length ? (
-        <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+        <ul className="-mx-4 divide-y divide-border border-y border-border md:mx-0">
           {bills.slice(0, SIZE).map((bill) => (
             <li key={bill.id}>
-              <Link href={`/bills/${bill.id}`} prefetch={false} className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50">
+              <Link href={`/bills/${bill.id}`} prefetch={false} className="flex min-h-16 items-center justify-between gap-3 px-4 py-2.5 hover:bg-muted/50 md:px-2">
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold">{billName(bill, t)}{bill.customer ? ` · ${bill.customer.name}` : ""}</span>
                   <span className="block text-xs text-muted-foreground">{formatIst(bill.savedAt, t("lang"))} · {t("bill.lines", { n: bill.lines.length })}</span>
                 </span>
                 <span className="shrink-0 text-right">
-                  <span className={cn("block text-sm font-semibold tabular-nums", bill.cancelled && "text-muted-foreground line-through")}>{rupees(bill.total)}</span>
-                  <span className={cn("block text-xs text-muted-foreground", bill.payment === "udhaar" && "text-amber-800", bill.cancelled && "font-semibold text-red-700")}>
+                  <span className={cn("block text-base font-semibold tabular-nums", bill.cancelled && "text-muted-foreground line-through")}>{rupees(bill.total)}</span>
+                  <span className={cn("block text-xs text-muted-foreground", bill.payment === "udhaar" && "text-check", bill.cancelled && "font-semibold text-missing")}>
                     {bill.cancelled ? t("bill.cancelled") : t(`pos.${bill.payment}`)}
                   </span>
                 </span>
@@ -73,8 +73,8 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
 
       {page > 1 || bills.length > SIZE ? (
         <nav className="flex justify-between gap-2" aria-label={t("bill.pages")}>
-          {page > 1 ? <Link href={go(page - 1)} className={button}>{t("pagination.prev")}</Link> : <span />}
-          {bills.length > SIZE ? <Link href={go(page + 1)} className={button}>{t("pagination.next")}</Link> : null}
+          {page > 1 ? <Link href={go(page - 1)} className={secondaryButton}>{t("pagination.prev")}</Link> : <span />}
+          {bills.length > SIZE ? <Link href={go(page + 1)} className={secondaryButton}>{t("pagination.next")}</Link> : null}
         </nav>
       ) : null}
     </div>

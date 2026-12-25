@@ -21,13 +21,13 @@ export function TopBar({ title }: { title: string }) {
           KiranaGPT
         </Link>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold tracking-tight md:hidden">{title}</div>
+          <div className="truncate text-base font-semibold md:hidden">{title}</div>
         </div>
         <div className="flex items-center gap-1 md:gap-2">
           <LanguageToggle />
           <Link href="/assistant" aria-label={t("nav.askKiranaGpt")} className="grid h-11 w-11 place-items-center rounded-xl md:hidden"><MessageCircle className="h-6 w-6" aria-hidden="true" /></Link>
           <VoiceCommandButton />
-          <div className="hidden text-[13px] text-on-deep lg:block">{t("topbar.tagline")}</div>
+          <div className="hidden text-xs text-on-deep lg:block">{t("topbar.tagline")}</div>
         </div>
       </div>
     </header>

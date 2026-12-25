@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 import { DeliveryLineCard } from "@/components/features/DeliveryLineCard";
 import { ProductPicker } from "@/components/features/ProductPicker";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { ShopPicture } from "@/components/shop/ShopPicture";
+import { PageHead } from "@/components/ui/page-head";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/field";
 import { matchBill, readBillPhoto, saveDelivery, type DeliveryError, type ReadResult, type SaveResult } from "@/lib/actions/receive";
@@ -27,8 +29,8 @@ const samples = [1, 2, 3, 4] as const;
 
 const button = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-center text-sm font-semibold disabled:opacity-60";
 const primary = `${button} bg-primary text-primary-foreground`;
-const secondary = `${button} border border-border bg-card text-foreground`;
-const field = "h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base font-normal text-foreground";
+const secondary = `${button} border border-primary bg-card text-primary`;
+const field = "h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base font-normal text-foreground";
 
 type Problem = Extract<ReadResult, { ok: false }>["error"] | "nothing";
 
@@ -214,9 +216,13 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
 
   if (!draft.started) {
     return (
-      <section className="mx-auto grid w-full max-w-lg gap-3 rounded-2xl border border-border bg-card p-5">
-        <h1 className="text-lg font-semibold tracking-tight">{t("receive.new")}</h1>
-        <p className="text-sm text-muted-foreground">{t("receive.intro")}</p>
+      <section className="mx-auto grid w-full max-w-2xl gap-3">
+        <PageHead title={t("receive.new")}>
+          <div className="mt-2 flex items-center gap-4">
+            <ShopPicture of="cartons" />
+            <p className="min-w-0 text-sm text-on-deep">{t("receive.intro")}</p>
+          </div>
+        </PageHead>
         {choose(true, t("receive.photo"), `${primary} min-h-14 text-base`, <Camera className="h-5 w-5" aria-hidden="true" />)}
         <div className="grid grid-cols-2 gap-2">
           {choose(false, t("receive.choose"), secondary, <Images className="h-4 w-4 shrink-0" aria-hidden="true" />)}
@@ -229,7 +235,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
           <p className="mb-2 text-xs text-muted-foreground">{t("receive.sampleHint")}</p>
           <div className="grid grid-cols-2 gap-2">
             {samples.map((n) => (
-              <button key={n} type="button" disabled={busy != null} onClick={() => read(async () => { const r = await fetch(`/samples/bill-${n}.jpg`); return r.ok ? r.blob() : null; })} className="overflow-hidden rounded-xl border border-border bg-background text-left text-xs font-semibold disabled:opacity-60">
+              <button key={n} type="button" disabled={busy != null} onClick={() => read(async () => { const r = await fetch(`/samples/bill-${n}.jpg`); return r.ok ? r.blob() : null; })} className="overflow-hidden rounded-xl border border-border bg-card text-left text-xs font-semibold disabled:opacity-60">
                 {/* Small, already compressed, and only loaded when this part is opened. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/samples/bill-${n}.jpg`} alt="" loading="lazy" className="h-24 w-full object-cover object-top" />
@@ -252,11 +258,11 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
   return (
     <div data-receive className="mx-auto grid w-full max-w-2xl gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold tracking-tight">{t("receive.new")}</h1>
-        <button type="button" onClick={() => setClearing(true)} className="min-h-11 text-sm font-semibold text-muted-foreground underline underline-offset-2">{t("receive.startOver")}</button>
+        <h1 className="text-xl font-semibold tracking-tight">{t("receive.new")}</h1>
+        <button type="button" onClick={() => setClearing(true)} className="min-h-11 text-sm font-semibold text-primary underline underline-offset-2">{t("receive.startOver")}</button>
       </div>
 
-      <section className="grid gap-3 rounded-2xl border border-border bg-card p-4">
+      <section className="grid gap-3">
         {header("supplier", t("receive.supplier"), { list: "known-suppliers" })}
         <datalist id="known-suppliers">{suppliers.map((name) => <option key={name} value={name} />)}</datalist>
         <div className="grid gap-3 min-[350px]:grid-cols-2">
@@ -264,7 +270,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
           {header("billDate", t("receive.billDate"), { type: "date" })}
         </div>
         {draft.earlier && !draft.again ? (
-          <div role="alert" data-needs className="grid gap-2 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <div role="alert" data-needs className="grid gap-2 rounded-xl border border-voice bg-voice/15 p-4 text-sm text-check">
             <p className="font-semibold">{draft.earlier.savedAt ? t("receive.earlier", { when: formatIst(draft.earlier.savedAt, t("lang")) }) : t("receive.earlierPlain")}</p>
             <div className="grid grid-cols-2 gap-2">
               <Link href={`/receive/${draft.earlier.id}`} className={secondary}>{t("receive.openEarlier")}</Link>
@@ -292,7 +298,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
       </div>
       {reading}
 
-      <section className="grid gap-3 rounded-2xl border border-border bg-card p-4 text-sm">
+      <section className="grid gap-3 rounded-2xl bg-card p-4 text-sm">
         <Row label={t("receive.sum")} value={sum.sum === null ? "–" : rupees(sum.sum)} />
         {sum.sum === null ? <p className="text-muted-foreground">{t("receive.noSum")}</p> : null}
         {draft.returned.length ? (
@@ -304,21 +310,21 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
         {sum.other !== 0 ? (
           <>
             <Row label={t("receive.other")} value={`${sum.other > 0 ? "+" : ""}${rupees(sum.other)}`} />
-            {sum.suspicious ? <p className="font-medium text-amber-900">{t("receive.suspicious")}</p> : null}
+            {sum.suspicious ? <p className="font-medium text-check">{t("receive.suspicious")}</p> : null}
             <label className="flex min-h-11 items-center gap-3 font-medium">
               <input type="checkbox" checked={draft.share} onChange={(e) => update(() => ({ share: e.target.checked }))} className="h-5 w-5 accent-primary" />{t("receive.share")}
             </label>
           </>
         ) : null}
         <label className="flex items-center justify-between gap-3 font-semibold">{t("receive.total")} (₹)
-          <input value={draft.total} inputMode="decimal" autoComplete="off" onChange={(e) => update(() => ({ total: e.target.value }))} onBlur={() => void match()} className={`${field} max-w-36 text-right font-semibold tabular-nums`} />
+          <input value={draft.total} inputMode="decimal" autoComplete="off" onChange={(e) => update(() => ({ total: e.target.value }))} onBlur={() => void match()} className={`${field} max-w-36 text-right text-lg font-semibold tabular-nums`} />
         </label>
       </section>
 
       <div className="grid gap-2">
         <FormError>{failed && (failed !== "incomplete" || waiting) ? t(failed === "noAnswer" ? "receive.noAnswer" : failed === "matchFailed" ? "receive.matchFailed" : `receive.error.${failed}`) : null}</FormError>
         <p className="text-center text-sm text-muted-foreground">{t("receive.ready", { done: ready, all: draft.lines.length })}</p>
-        <button type="button" disabled={busy != null || !draft.lines.length} onClick={save} className={`${primary} min-h-14 text-base`}>{busy === "saving" ? t("common.saving") : t("receive.save")}</button>
+        <button type="button" disabled={busy != null || !draft.lines.length} onClick={save} className={`${primary} min-h-14 bg-save text-base`}>{busy === "saving" ? t("common.saving") : t("receive.save")}</button>
       </div>
 
       {searched ? (
@@ -336,7 +342,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
         <DialogContent>
           <DialogHeader><DialogTitle>{t("receive.startOver")}</DialogTitle><DialogDescription>{t("receive.startOverAsk")}</DialogDescription></DialogHeader>
           <div className="mt-4 grid gap-2">
-            <button type="button" className={`${button} bg-red-700 text-white`} onClick={() => { startNextDelivery(owner); setPhotos([]); setProblem(null); setFailed(null); setStrict(false); setClearing(false); matched.current = ""; }}>{t("receive.startOverYes")}</button>
+            <button type="button" className={`${button} bg-missing text-white`} onClick={() => { startNextDelivery(owner); setPhotos([]); setProblem(null); setFailed(null); setStrict(false); setClearing(false); matched.current = ""; }}>{t("receive.startOverYes")}</button>
             <button type="button" className={secondary} onClick={() => setClearing(false)}>{t("receive.keep")}</button>
           </div>
         </DialogContent>
@@ -353,16 +359,16 @@ function ScanningPhoto({ photo }: { photo: string }) {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={photo} alt={t("receive.photoAlt")} className="h-full w-full object-cover object-top" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-black/35" />
+        <div className="absolute inset-0 bg-deep/45" />
         <motion.div
-          className="absolute left-0 right-0 top-0 h-16 bg-gradient-to-b from-primary/40 to-transparent"
-          animate={{ y: [0, 192, 0] }}
-          transition={{ duration: 1.4, ease: "easeInOut", repeat: Infinity }}
+          className="absolute inset-x-0 top-0 h-1 bg-voice"
+          animate={{ y: [0, 252, 0] }}
+          transition={{ duration: 2.4, ease: "easeInOut", repeat: Infinity }}
         />
         <div className="absolute inset-x-0 bottom-4 grid place-items-center">
-          <div className="rounded-full border border-border bg-card/70 px-4 py-2 text-sm font-medium backdrop-blur">
-            <span className="mr-2 text-primary">{t("receive.scanning")}</span>
-            <motion.span className="inline-block text-muted-foreground" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity }}>...</motion.span>
+          <div className="rounded-full bg-background px-4 py-2 text-sm font-semibold text-primary">
+            {t("receive.scanning")}
+            <motion.span className="ml-1 inline-block" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1, repeat: Infinity }}>...</motion.span>
           </div>
         </div>
       </div>

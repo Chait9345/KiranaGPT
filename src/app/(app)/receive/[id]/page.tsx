@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -28,9 +29,9 @@ export default async function DeliveryPage({ params, searchParams }: {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4">
-      <Link href="/receive" className="text-sm font-semibold text-primary underline underline-offset-2">{t("delivery.back")}</Link>
+      <Link href="/receive" className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-primary"><ArrowLeft className="h-5 w-5" aria-hidden="true" />{t("delivery.back")}</Link>
       {delivery === undefined ? <FormError>{t("error.shopData")}</FormError>
-        : delivery === null ? <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm">{t("delivery.notFound")}</p>
+        : delivery === null ? <p className="rounded-2xl bg-card p-6 text-center text-sm">{t("delivery.notFound")}</p>
           : (
             <DeliveryView
               delivery={delivery} shop={shop} saved={saved === "now" || saved === "earlier" ? saved : null}

@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-dvh bg-background">
-      <div className="mx-auto flex max-w-6xl">
+      <div className="flex">
         <div className="sticky top-0 hidden h-dvh md:block">
           <AppSidebar />
         </div>

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useActionState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Pencil, TriangleAlert } from "lucide-react";
+import { Pencil, Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { cn } from "@/lib/utils";
@@ -21,7 +21,9 @@ import { otherNames } from "@/lib/kirana-words";
 import { rupees } from "@/lib/money";
 import { quantityText, toThousandths } from "@/lib/quantity";
 import { isLowStock } from "@/lib/shop-facts";
-import { Field, FormError } from "@/components/ui/field";
+import { Field, FormError, inputClass } from "@/components/ui/field";
+import { saveButton } from "@/components/ui/button-styles";
+import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { PAGE_SIZE, PaginationBar } from "@/components/ui/pagination-bar";
 import { useLocale } from "@/components/providers/LocaleProvider";
 
@@ -52,6 +54,7 @@ function EditInventoryDialog({ row, add, onClose }: { row: InventoryRow; add: nu
           <DialogTitle>{t("item.editTitle")}</DialogTitle>
           <DialogDescription>{t("item.editHint")}</DialogDescription>
         </DialogHeader>
+        <GoodsPicture name={String(row.item_name ?? "")} className="my-2 h-20 w-20" />
 
         {/* React clears a form after every submit. Keeping it means a mistake never costs the typing. */}
         <form noValidate onReset={(event) => event.preventDefault()} action={formAction} className="grid gap-3">
@@ -67,13 +70,24 @@ function EditInventoryDialog({ row, add, onClose }: { row: InventoryRow; add: nu
 
           <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
           <DialogFooter>
-            <button type="submit" disabled={pending} className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60">
+            <button type="submit" disabled={pending} className={saveButton}>
               {pending ? t("common.saving") : t("common.saveChanges")}
             </button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** What to look at, in words: a colour alone would not say it. */
+function Look({ stock, expirySoon }: { stock: number; expirySoon: boolean }) {
+  const { t } = useLocale();
+  return (
+    <>
+      {stock === 0 ? <span className="block text-xs font-medium text-missing">{t("pos.outOfStock")}</span> : isLowStock(stock) ? <span className="block text-xs font-medium text-check">{t("inventory.low")}</span> : null}
+      {expirySoon ? <span className="block text-xs font-medium text-check">{t("inventory.nearDate")}</span> : null}
+    </>
   );
 }
 
@@ -146,11 +160,6 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
       });
   }, [rows, query, lowStockOnly, prioritySort]);
 
-  const maxStock = React.useMemo(() => {
-    const m = Math.max(0, ...filtered.map((r) => Number(r.stock_level ?? 0) || 0));
-    return Math.max(m, 10);
-  }, [filtered]);
-
   const [page, setPage] = React.useState(1);
 
 
@@ -166,38 +175,41 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
 
   return (
     <div className="grid gap-3">
-      <div className="grid gap-2 sm:flex sm:items-center sm:justify-between">
-        <input
-          value={query}
-          onChange={(e) => { setQuery(e.target.value); setPage(1); }}
-          placeholder={t("inventory.search")}
-          aria-label={t("inventory.search")}
-          className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 sm:max-w-sm"
-        />
+      <div className="grid gap-1 sm:flex sm:items-center sm:justify-between sm:gap-4">
+        <span className="relative block w-full sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+          <input
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+            placeholder={t("inventory.search")}
+            aria-label={t("inventory.search")}
+            className={cn(inputClass, "pl-11")}
+          />
+        </span>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-5">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={lowStockOnly}
               onChange={(e) => { setFilter({ param: lowParam, active: e.target.checked }); setPage(1); }}
-              className="h-4 w-4 rounded border-border accent-primary"
+              className="h-5 w-5 rounded border-border accent-primary"
             />
             {t("inventory.lowStockFilter")}
           </label>
-          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <label className="flex min-h-11 items-center gap-2 text-sm">
             <input
               type="checkbox"
               checked={prioritySort}
               onChange={(e) => { setPrioritySort(e.target.checked); setPage(1); }}
-              className="h-4 w-4 rounded border-border accent-primary"
+              className="h-5 w-5 rounded border-border accent-primary"
             />
             {t("inventory.priority")}
           </label>
         </div>
       </div>
 
-      <div className="grid gap-2 sm:hidden">
+      <div className="-mx-4 border-t border-border sm:hidden">
         <AnimatePresence initial={false}>
           {paginated.map((r, idx) => {
             const name = String(r.item_name ?? "");
@@ -205,7 +217,6 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
             const unit = String(r.unit_type ?? "");
             const price = Number(r.price_per_unit ?? 0) || 0;
             const expirySoon = isExpirySoon(r.expiry_date);
-            const pct = Math.max(0, Math.min(100, (stock / maxStock) * 100));
 
             return (
               <motion.div
@@ -214,68 +225,33 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                transition={{ type: "spring", stiffness: 420, damping: 30 }}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className={cn(
-                  "rounded-2xl border border-border bg-muted/40 p-4",
-                  stock === 0
-                    ? "border-red-300 bg-red-50"
-                    : isLowStock(stock)
-                      ? "border-amber-300 bg-amber-50"
-                      : null,
-                )}
+                transition={{ duration: 0.18 }}
+                className="flex min-h-16 items-center gap-3 border-b border-border py-2 pl-4 pr-1"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <div className="truncate text-sm font-semibold tracking-tight">{name}</div>
-                      {expirySoon ? <TriangleAlert className="h-4 w-4 text-orange-500" /> : null}
-                    </div>
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      {unit || "-"} · {rupees(price)}
-                    </div>
-                  </div>
-
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    type="button"
-                    onClick={() => setEditing(r)}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground"
-                    aria-label={`${t("item.edit")}: ${name}`}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </motion.button>
+                <GoodsPicture name={name} />
+                <div className="min-w-0 flex-1">
+                  <div className="line-clamp-2 break-words text-sm font-semibold">{name}</div>
+                  <div className="text-xs text-muted-foreground">{unit || "-"} · {rupees(price)}</div>
                 </div>
-
-                <div className="mt-3">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{t("inventory.colStock")}</span>
-                    <span
-                      className={cn(
-                        "text-foreground",
-                        stock === 0 && "text-red-600",
-                        stock > 0 && isLowStock(stock) && "text-amber-600",
-                      )}
-                    >
-                      {quantityText(stock, unit)}
-                    </span>
-                  </div>
-                  <div className="mt-2 h-2 overflow-hidden rounded-full bg-gradient-to-r from-red-400 via-amber-400 to-emerald-500">
-                    <div
-                      className="ml-auto h-full bg-muted"
-                      style={{ width: `${100 - pct}%` }}
-                    />
-                  </div>
+                <div className="shrink-0 text-right">
+                  <div className="text-base font-semibold tabular-nums"><span className="sr-only">{t("inventory.colStock")} </span>{quantityText(stock, unit)}</div>
+                  <Look stock={stock} expirySoon={expirySoon} />
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setEditing(r)}
+                  className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-primary"
+                  aria-label={`${t("item.edit")}: ${name}`}
+                >
+                  <Pencil className="h-5 w-5" />
+                </button>
               </motion.div>
             );
           })}
         </AnimatePresence>
 
         {filtered.length === 0 ? (
-          <div className="rounded-2xl border border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
+          <div className="p-6 text-center text-sm text-muted-foreground">
             {t(rows.length ? "inventory.noMatching" : "inventory.empty")}
           </div>
         ) : null}
@@ -283,9 +259,9 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
         <PaginationBar page={page} totalPages={totalPages} total={filtered.length} onChange={goToPage} />
       </div>
 
-      <div className="hidden overflow-x-auto rounded-xl border border-border sm:block">
+      <div className="hidden overflow-x-auto rounded-2xl border border-border bg-card sm:block">
         <table className="w-full text-left text-sm">
-          <thead className="bg-muted/30">
+          <thead className="text-xs text-muted-foreground">
             <tr className="border-b border-border">
               <th className="px-4 py-3 font-medium">{t("inventory.colItem")}</th>
               <th className="px-4 py-3 font-medium">{t("inventory.colStock")}</th>
@@ -310,36 +286,28 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -4 }}
                     transition={{ duration: 0.18 }}
-                    className={cn(
-                      "border-b border-border last:border-b-0",
-                      stock === 0 ? "bg-red-500/10" : isLowStock(stock) ? "bg-amber-50" : null,
-                    )}
+                    className="border-b border-border last:border-b-0"
                   >
-                    <td className={cn("px-4 py-3 font-medium", stock === 0 && "text-red-600")}>
-                      <div className="flex items-center gap-2">
+                    <td className="px-4 py-2 font-semibold">
+                      <div className="flex items-center gap-3">
+                        <GoodsPicture name={name} />
                         <span>{name}</span>
-                        {expirySoon ? <TriangleAlert className="h-4 w-4 text-orange-500" /> : null}
                       </div>
                     </td>
-                    <td
-                      className={cn(
-                        "px-4 py-3",
-                        stock === 0 && "text-red-600",
-                        stock > 0 && isLowStock(stock) && "text-amber-600",
-                      )}
-                    >
-                      {quantityText(stock, "")}
+                    <td className="px-4 py-2">
+                      <span className="block text-base font-semibold tabular-nums">{quantityText(stock, "")}</span>
+                      <Look stock={stock} expirySoon={expirySoon} />
                     </td>
-                    <td className="px-4 py-3 text-muted-foreground">{unit || "-"}</td>
-                    <td className="px-4 py-3">{rupees(price)}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-2 text-muted-foreground">{unit || "-"}</td>
+                    <td className="px-4 py-2 tabular-nums">{rupees(price)}</td>
+                    <td className="px-4 py-2 tabular-nums">
                       <button
                         type="button"
                         onClick={() => setEditing(r)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border bg-muted text-muted-foreground"
+                        className="grid h-11 w-11 place-items-center rounded-xl text-primary hover:bg-muted"
                         aria-label={`${t("item.edit")}: ${name}`}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Pencil className="h-5 w-5" />
                       </button>
                     </td>
                   </motion.tr>

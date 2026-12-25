@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 
 import { AddCustomerDialog } from "@/components/features/AddCustomerDialog";
 import { LedgerClient } from "@/components/features/LedgerClient";
+import { ShopPicture } from "@/components/shop/ShopPicture";
+import { PageHead } from "@/components/ui/page-head";
 import { FormError } from "@/components/ui/field";
 import { getTranslate } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
@@ -19,16 +21,19 @@ export default async function LedgerPage() {
   const customers = await readCustomers(db, user.id);
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold tracking-tight">{t("ledger.title")}</h1>
-        <AddCustomerDialog />
-      </div>
+      <PageHead title={t("ledger.title")} side={<AddCustomerDialog />}>
+        {customers ? (
+          <div className="mt-3 flex items-center gap-4">
+            <ShopPicture of="khata" />
+            <p className="min-w-0 text-sm text-on-deep">
+              {t("ledger.total")}
+              <span className="block break-words text-3xl font-semibold tabular-nums text-white">{rupees(creditFacts(customers).outstanding)}</span>
+            </p>
+          </div>
+        ) : null}
+      </PageHead>
       {customers ? (
         <>
-          <p className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground">
-            {t("ledger.total")}
-            <span className="block text-2xl font-semibold tabular-nums text-foreground">{rupees(creditFacts(customers).outstanding)}</span>
-          </p>
           {/* Full phone numbers stay on the server: this list is often seen across the counter. */}
           <LedgerClient customers={customers.map((c) => ({ id: c.id, name: c.customer_name, phone: maskedPhone(c.phone), balance: c.total_debt, limit: c.credit_limit }))} />
         </>

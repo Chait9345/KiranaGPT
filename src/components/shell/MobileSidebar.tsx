@@ -16,7 +16,7 @@ export function MobileSidebar() {
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger
         className={cn(
-          "inline-flex h-11 w-11 items-center justify-center rounded-xl",
+          "inline-flex min-h-12 w-11 items-center justify-center rounded-xl",
           "text-white",
         )}
         aria-label={t("nav.open")}
@@ -29,11 +29,11 @@ export function MobileSidebar() {
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-deep/60" />
         <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 w-80 max-w-[85vw] focus:outline-none">
           <DialogPrimitive.Title className="sr-only">{t("nav.main")}</DialogPrimitive.Title>
-          <div className="flex h-full flex-col rounded-r-2xl bg-deep text-on-deep shadow-lg">
+          <div className="flex h-full flex-col rounded-r-2xl bg-deep text-on-deep">
             <div className="flex h-14 shrink-0 items-center justify-end px-3 pt-[env(safe-area-inset-top)]">
               <DialogPrimitive.Close
                 className={cn(
-                  "inline-flex h-11 w-11 items-center justify-center rounded-xl",
+                  "inline-flex min-h-12 w-11 items-center justify-center rounded-xl",
                   "text-white",
                 )}
                 aria-label={t("nav.close")}

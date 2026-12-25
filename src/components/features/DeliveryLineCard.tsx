@@ -4,6 +4,7 @@ import * as React from "react";
 import { Check, Trash2 } from "lucide-react";
 
 import { ProductButton } from "@/components/features/ProductPicker";
+import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type { Product } from "@/lib/catalog";
 import { checkLine, countsCases, lineNumbers, lineUnit, type Box, type DraftLine, type FreshProduct } from "@/lib/delivery-form";
@@ -12,7 +13,7 @@ import { quantityText } from "@/lib/quantity";
 import { cn } from "@/lib/utils";
 
 const link = "min-h-11 text-left text-sm font-semibold text-primary underline underline-offset-2";
-const needs = "border-amber-600 bg-amber-50";
+const needs = "border-voice bg-voice/15";
 
 /**
  * One line of the bill. What the bill says sits right next to what was counted,
@@ -55,7 +56,7 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
       <input
         inputMode="decimal" autoComplete="off" value={line[id]} aria-label={`${label}, ${name}`} aria-invalid={marked(id) || undefined}
         onChange={(e) => onChange({ [id]: e.target.value })}
-        className={cn("h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base text-foreground tabular-nums", marked(id) && needs)}
+        className={cn("h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground tabular-nums", marked(id) && needs)}
       />
     </label>
   );
@@ -67,33 +68,34 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
         <input
           inputMode={id === "price" ? "decimal" : undefined} autoComplete="off" value={line.fresh?.[id] ?? ""} aria-label={`${label}, ${line.text || t("receive.typed")}`} aria-invalid={missing || undefined}
           onChange={(e) => onChange({ fresh: { ...line.fresh!, [id]: e.target.value } })}
-          className={cn("h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base text-foreground", missing && needs)}
+          className={cn("h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground", missing && needs)}
         />
       </label>
     );
   };
 
   return (
-    <li className="grid gap-3 rounded-2xl border border-border bg-card p-4">
+    <li className="grid gap-3 rounded-2xl border-2 border-dashed border-voice bg-background p-4">
       <div className="flex items-start justify-between gap-2">
         {/* The bill's own words, so every number below can be checked against them. */}
         <p className="min-w-0 break-words font-mono text-xs leading-5 text-muted-foreground">
           {line.text || t("receive.typed")}
           {printed ? <span className="block">{[printed.quantity, printed.free && t("receive.printedFree", { n: printed.free }), printed.one_case, printed.amount && `₹ ${printed.amount.replace(/^₹\s*/, "")}`].filter(Boolean).join(" · ")}</span> : null}
         </p>
-        <button type="button" onClick={onRemove} aria-label={t("receive.removeItem", { name })} className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground"><Trash2 className="h-4 w-4" /></button>
+        <button type="button" onClick={onRemove} aria-label={t("receive.removeItem", { name })} className="-mr-2 -mt-2 inline-flex min-h-12 w-11 shrink-0 items-center justify-center rounded-xl text-muted-foreground"><Trash2 className="h-4 w-4" /></button>
       </div>
 
       {line.product ? (
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="break-words font-semibold">{line.product.name}</p>
+        <div className="flex items-start gap-3">
+          <GoodsPicture name={line.product.name} />
+          <div className="min-w-0 flex-1">
+            <p className="break-words text-base font-semibold">{line.product.name}</p>
             {line.remembered ? <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-primary"><Check className="h-3.5 w-3.5" aria-hidden="true" />{t("receive.remembered")}</p> : null}
           </div>
           <button type="button" onClick={onSearch} aria-label={t("receive.changeProduct", { name: line.product.name })} className={`${link} -my-2.5 shrink-0`}>{t("receive.change")}</button>
         </div>
       ) : line.fresh ? (
-        <fieldset className="grid gap-2 rounded-xl bg-muted/60 p-3">
+        <fieldset className="grid gap-2 rounded-xl bg-muted p-3">
           <legend className="sr-only">{t("receive.isNew")}</legend>
           <p className="text-sm"><span className="font-semibold">{t("receive.isNew")}:</span> {t("receive.newHint")}</p>
           {freshBox("name", t("item.name"))}
@@ -104,7 +106,7 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
           <button type="button" onClick={onSearch} className={link}>{t("receive.search")}</button>
         </fieldset>
       ) : (
-        <div data-needs={strict || undefined} className={cn("grid gap-2 rounded-xl bg-muted/60 p-3", strict && `border ${needs}`)}>
+        <div data-needs={strict || undefined} className={cn("grid gap-2 rounded-xl bg-muted p-3", strict && `border ${needs}`)}>
           <p className="text-sm font-semibold">{t("receive.which")}</p>
           {line.suggestions.map((item) => <ProductButton key={item.id} item={item} onPick={onPick} />)}
           <div className="flex flex-wrap gap-x-5">
@@ -114,10 +116,10 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 items-start gap-2 rounded-2xl bg-card p-3">
         <div>
           <p className="text-xs font-medium text-muted-foreground">{t("receive.onBill")}</p>
-          <p className="flex h-14 items-center text-3xl font-semibold tabular-nums">{billOk ? amount(check.expected) : "?"}</p>
+          <p className="flex h-14 flex-wrap content-center items-baseline gap-x-1"><Big text={billOk ? amount(check.expected) : "?"} /></p>
           {billOk && free > 0 ? <p className="text-xs text-muted-foreground">{t("receive.paidFree", { paid, free })}</p> : null}
         </div>
         <label className="text-xs font-medium text-muted-foreground">
@@ -125,9 +127,14 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
           <input
             inputMode="decimal" autoComplete="off" value={line.counted} aria-label={`${t("receive.counted")}, ${name}`} aria-invalid={marked("counted") || undefined}
             onChange={(e) => onChange({ counted: e.target.value })}
-            className={cn("mt-0 block h-14 w-full min-w-0 rounded-xl border-2 border-primary/60 bg-background px-3 text-3xl font-semibold text-foreground tabular-nums", marked("counted") && needs)}
+            className={cn("mt-0 block h-14 w-full min-w-0 rounded-xl border-2 border-primary bg-card px-2 text-2xl font-semibold text-foreground tabular-nums", marked("counted") && needs)}
           />
         </label>
+        {/* The sentence below says the same out loud. */}
+        <div aria-hidden="true" className={countOk && billOk && check.short > 0 ? "text-missing" : "text-muted-foreground"}>
+          <p className="text-xs font-medium">{t("receive.missing")}</p>
+          <p className="flex h-14 flex-wrap content-center items-baseline gap-x-1">{countOk && billOk ? <Big text={amount(Math.max(0, check.short))} /> : <Big text="–" />}</p>
+        </div>
       </div>
       {billOk && check.expected > 0 && !line.counted.trim() ? (
         <button type="button" onClick={() => onChange({ counted: String(check.expected) })} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-primary bg-card px-4 text-sm font-semibold text-primary">
@@ -138,16 +145,16 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
       <div role="status" className="grid gap-1 text-sm empty:hidden">
         {countOk && billOk ? (
           <>
-            {check.short > 0 ? <p className="font-semibold text-red-700">{t("receive.short", { n: amount(check.short) })}</p>
-              : check.extra > 0 ? <p className="font-semibold text-amber-800">{t("receive.extra", { n: amount(check.extra) })}</p>
-                : <p className="font-semibold text-emerald-800">{t("receive.matches")}</p>}
-            {damaged > 0 ? <p className="font-semibold text-red-700">{t("receive.badOnes", { n: amount(damaged) })}</p> : null}
+            {check.short > 0 ? <p className="font-semibold text-missing">{t("receive.short", { n: amount(check.short) })}</p>
+              : check.extra > 0 ? <p className="font-semibold text-check">{t("receive.extra", { n: amount(check.extra) })}</p>
+                : <p className="font-semibold text-save">{t("receive.matches")}</p>}
+            {damaged > 0 ? <p className="font-semibold text-missing">{t("receive.badOnes", { n: amount(damaged) })}</p> : null}
             {check.unitCost !== null && check.unitCost > 0 ? (
               <p>
                 {check.billCost !== null && check.billCost < check.unitCost
                   ? t("receive.costShort", { cost: rupees(check.unitCost), n: amount(check.expected), full: rupees(check.billCost) })
                   : t("receive.cost", { cost: rupees(check.unitCost) })}{" "}
-                {price > 0 && check.unitCost > price ? <span className="font-semibold text-red-700">{t("receive.costHigh", { price: rupees(price) })}</span>
+                {price > 0 && check.unitCost > price ? <span className="font-semibold text-missing">{t("receive.costHigh", { price: rupees(price) })}</span>
                   : line.product ? <span className="text-muted-foreground">{t("receive.costAbove", { price: rupees(price) })}</span> : null}
               </p>
             ) : null}
@@ -157,8 +164,8 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
 
       {open ? (
         <div className="grid gap-2 border-t border-border pt-3">
-          {line.unclear.some((id) => line[id] === "") ? <p className="text-sm text-amber-900">{t("receive.unclear")}</p>
-            : line.read?.odd ? <p className="text-sm text-amber-900">{t("receive.odd")}</p> : null}
+          {line.unclear.some((id) => line[id] === "") ? <p className="text-sm text-check">{t("receive.unclear")}</p>
+            : line.read?.odd ? <p className="text-sm text-check">{t("receive.odd")}</p> : null}
           <div className="grid grid-cols-3 gap-2">
             {box("packs", t("receive.paid"))}
             {box("freePacks", t("receive.free"))}
@@ -177,7 +184,7 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
       {damage || line.damaged ? <div className="grid grid-cols-2 gap-3">{box("damaged", t("receive.damaged"))}</div> : null}
       {line.expiry === undefined ? null : (
         <label className="grid gap-1 text-xs font-medium text-muted-foreground">{t("receive.expiry")}
-          <input type="date" value={line.expiry} aria-label={`${t("receive.expiry")}, ${name}`} onChange={(e) => onChange({ expiry: e.target.value })} className="h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base text-foreground" />
+          <input type="date" value={line.expiry} aria-label={`${t("receive.expiry")}, ${name}`} onChange={(e) => onChange({ expiry: e.target.value })} className="h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base text-foreground" />
         </label>
       )}
       <div className="flex flex-wrap gap-x-5 empty:hidden">
@@ -187,4 +194,10 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
       </div>
     </li>
   );
+}
+
+/** "12 pcs" with the number large and the unit small. */
+function Big({ text }: { text: string }) {
+  const [n, ...unit] = text.split(" ");
+  return <><span className="text-2xl font-semibold tabular-nums">{n}</span>{unit.length ? <span className="break-all text-sm"> {unit.join(" ")}</span> : null}</>;
 }

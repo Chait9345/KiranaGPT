@@ -27,7 +27,7 @@ export function MobileNav() {
     const active = pathname === href || pathname.startsWith(`${href}/`);
     return (
       <Link key={href} href={href} aria-label={`${t(short)}, ${t(label)}`} aria-current={active ? "page" : undefined}
-        className={cn("flex h-full flex-col items-center justify-center gap-0.5 text-[13px]", active && "font-semibold text-white")}>
+        className={cn("flex h-full flex-col items-center justify-center gap-0.5 text-xs", active && "font-semibold text-white")}>
         <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
         <span>{t(short)}</span>
       </Link>

@@ -3,7 +3,12 @@ import { expect, test } from "@playwright/test";
 import { bench, signIn, sql } from "./helpers";
 
 // The new look, screen by screen. A screen is added here when it is finished, and stays checked from then on.
-const FINISHED = ["/dashboard"];
+const FINISHED = [
+  "/dashboard", "/pos", "/inventory", "/ledger", "/ledger/20000000-0000-4000-8000-000000000001", "/bills", "/receive", "/receive/new",
+  "/plan", "/plan/item/10000000-0000-4000-8000-000000000006", "/money", "/assistant", "/insights", "/settings", "/offline", "/no-such-page",
+];
+/** What someone sees before signing in. */
+const DOOR = ["/", "/sign-in", "/sign-up", "/demo"];
 
 const axe = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 test.beforeEach(() => bench("reset"));
@@ -14,9 +19,9 @@ for (const locale of ["en", "hi"]) {
     test.setTimeout(120_000);
     await context.addCookies([{ name: "locale", value: locale, url: "http://127.0.0.1:3100" }]);
     await sql("update public.inventory set stock_level = 0 where item_name = 'Soap'");
-    await signIn(page, "audit");
     const problems = new Set<string>();
-    for (const screen of FINISHED) {
+    for (const screen of [...DOOR, ...FINISHED]) {
+      if (screen === FINISHED[0]) await signIn(page, "audit");
       await page.goto(screen);
       await page.locator(".welcome").waitFor({ state: "hidden" });
       await page.waitForTimeout(900); // things fade in

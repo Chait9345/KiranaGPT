@@ -46,7 +46,7 @@ function CardShell({ children, className = "" }: { children: React.ReactNode; cl
       variants={item}
       whileHover={{ scale: 1.01 }}
       whileTap={{ scale: 0.99 }}
-      className={`relative overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-border bg-card p-5 ${className}`}
     >
       {children}
     </motion.div>
@@ -136,7 +136,7 @@ export function DashboardEliteGrid(props: {
             { href: "/ledger", label: t("dashboard.totalCredit"), value: credit ? rupees(credit.outstanding) : "–" },
             { href: "/receive", label: t("home.goodsDue"), value: props.goodsDue === null ? "–" : String(props.goodsDue), look: Boolean(props.goodsDue) },
           ]} />
-          {sales ? <p className="mt-4 text-center text-[15px] text-on-deep">{t("insights.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</p> : null}
+          {sales ? <p className="mt-4 text-center text-sm text-on-deep">{t("insights.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</p> : null}
         </motion.section>
 
         {props.isNewShop ? null : (
@@ -145,7 +145,7 @@ export function DashboardEliteGrid(props: {
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold tracking-tight">{t("dashboard.needsYou")}</h2>
-                  <div className="mt-1 text-[13px] text-muted-foreground">{t("dashboard.needsYouHint")}</div>
+                  <div className="mt-1 text-xs text-muted-foreground">{t("dashboard.needsYouHint")}</div>
                 </div>
                 {todos.all > todos.first.length ? (
                   <Link href="/insights" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-sm font-semibold text-primary">
@@ -161,9 +161,9 @@ export function DashboardEliteGrid(props: {
 
             <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
               <CardShell>
-                <div className="text-[13px] text-muted-foreground">{t("dashboard.collectedToday")}</div>
-                <div className="mt-2 text-[28px] leading-tight font-semibold tracking-tight">{collected ? rupees(collected.total) : "–"}</div>
-                {collected ? <div className="mt-2 text-[13px] text-muted-foreground">{t("dashboard.collectedSplit", { cash: rupees(collected.cash), upi: rupees(collected.upi) })}</div> : null}
+                <div className="text-xs text-muted-foreground">{t("dashboard.collectedToday")}</div>
+                <div className="mt-2 text-2xl font-semibold tracking-tight">{collected ? rupees(collected.total) : "–"}</div>
+                {collected ? <div className="mt-2 text-xs text-muted-foreground">{t("dashboard.collectedSplit", { cash: rupees(collected.cash), upi: rupees(collected.upi) })}</div> : null}
               </CardShell>
             </div>
           </div>
@@ -171,14 +171,14 @@ export function DashboardEliteGrid(props: {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
           <CardShell className="sm:col-span-1 lg:col-span-5">
-            <div className="text-[13px] text-muted-foreground">{t("dashboard.totalStockValue")}</div>
-            <div className="mt-2 text-[28px] leading-tight font-semibold tracking-tight">{stock ? rupees(stock.value) : "–"}</div>
-            <div className="mt-2 text-[13px] text-muted-foreground">{t("dashboard.inventoryValuation")}</div>
+            <div className="text-xs text-muted-foreground">{t("dashboard.totalStockValue")}</div>
+            <div className="mt-2 text-2xl font-semibold tracking-tight">{stock ? rupees(stock.value) : "–"}</div>
+            <div className="mt-2 text-xs text-muted-foreground">{t("dashboard.inventoryValuation")}</div>
           </CardShell>
 
           <CardShell className="sm:col-span-1 lg:col-span-7">
-            <div className="text-[13px] text-muted-foreground">{t("dashboard.activeDebtors")}</div>
-            <div className="mt-2 text-[28px] leading-tight font-semibold tracking-tight">{credit ? credit.debtors : "–"}</div>
+            <div className="text-xs text-muted-foreground">{t("dashboard.activeDebtors")}</div>
+            <div className="mt-2 text-2xl font-semibold tracking-tight">{credit ? credit.debtors : "–"}</div>
             <div className="mt-3">
               <Link
                 href="/ledger"
@@ -195,7 +195,7 @@ export function DashboardEliteGrid(props: {
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-sm font-semibold tracking-tight">{t("dashboard.topDebtors")}</div>
-                <div className="mt-1 text-[13px] text-muted-foreground">{t("dashboard.highestOutstanding")}</div>
+                <div className="mt-1 text-xs text-muted-foreground">{t("dashboard.highestOutstanding")}</div>
               </div>
               <Link href="/ledger" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">
                 {t("dashboard.viewAll")}
@@ -213,7 +213,7 @@ export function DashboardEliteGrid(props: {
                         <div className="font-semibold text-primary">{rupees(d.debt)}</div>
                       </div>
                       <div className="h-2 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full bg-gradient-to-r from-primary/30 to-primary" style={{ width: `${pct}%` }} />
+                        <div className="h-full rounded-full bg-voice" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -226,7 +226,7 @@ export function DashboardEliteGrid(props: {
 
           <CardShell className="lg:col-span-7">
             <div className="text-sm font-semibold tracking-tight">{t("dashboard.liveFeed")}</div>
-            <div className="mt-1 text-[13px] text-muted-foreground">{t("dashboard.recentActivity")}</div>
+            <div className="mt-1 text-xs text-muted-foreground">{t("dashboard.recentActivity")}</div>
 
             <div className="mt-4">
               <AnimatePresence initial={false}>
@@ -243,7 +243,7 @@ export function DashboardEliteGrid(props: {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -6 }}
                           transition={{ duration: 0.18 }}
-                          className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 px-3 py-3"
+                          className="flex items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <div className={`grid h-9 w-9 place-items-center rounded-xl ${iconBg}`}
@@ -253,13 +253,13 @@ export function DashboardEliteGrid(props: {
                             </div>
                             <div className="min-w-0">
                               <div className="truncate text-sm font-medium">{a.title}</div>
-                              <div className="mt-0.5 truncate text-[13px] text-muted-foreground">{a.subtitle ?? ""}</div>
+                              <div className="mt-0.5 truncate text-xs text-muted-foreground">{a.subtitle ?? ""}</div>
                             </div>
                           </div>
 
                           <div className="text-right">
                             {a.amountText ? <div className="text-sm font-semibold">{a.amountText}</div> : null}
-                            <div className="text-[13px] text-muted-foreground">{a.timestampText ?? ""}</div>
+                            <div className="text-xs text-muted-foreground">{a.timestampText ?? ""}</div>
                           </div>
                         </motion.div>
                       );

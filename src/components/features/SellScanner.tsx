@@ -6,6 +6,7 @@ import { CircleCheck } from "lucide-react";
 
 import { BarcodeScannerModal } from "@/components/features/BarcodeScannerModal";
 import { useCatalog } from "@/components/features/useCatalog";
+import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { Field, FormError, inputClass } from "@/components/ui/field";
 import { lookupBarcode } from "@/lib/actions/barcode-lookup";
@@ -25,7 +26,7 @@ type Step =
 
 const button = "inline-flex min-h-12 items-center justify-center rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
 const primary = `${button} bg-primary text-primary-foreground`;
-const secondary = `${button} border border-border bg-muted text-foreground`;
+const secondary = `${button} border border-primary bg-card text-primary`;
 
 export function SellScanner({ open, onOpenChange, ...rest }: { open: boolean; onOpenChange: (open: boolean) => void } & Rest) {
   // Mounted only while open, so every scan session starts clean.
@@ -93,9 +94,12 @@ function Session({ onOpenChange, stock, inCart, onAdd, onWeigh, onStockChange }:
         <div role="status" className="empty:hidden">
           {step?.at === "checking" ? <p className="py-6 text-center text-sm text-muted-foreground">{t("sellScan.checking", { code: step.code })}</p> : null}
           {step?.at === "added" ? (
-            <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
-              <p className="flex items-center gap-2 font-semibold"><CircleCheck className="h-5 w-5 shrink-0" aria-hidden="true" />{t("pos.scan.added", { name: step.item.name })}</p>
+            <div className="flex items-center gap-3">
+              <GoodsPicture name={step.item.name} className="h-16 w-16" />
+              <div className="min-w-0">
+              <p className="flex items-center gap-2 text-lg font-semibold text-save"><CircleCheck className="h-5 w-5 shrink-0" aria-hidden="true" />{t("pos.scan.added", { name: step.item.name })}</p>
               <p className="mt-1 text-sm">{perUnit(step.item)} · {t("sellScan.inCart", { n: inCart(step.item.id) })}</p>
+              </div>
             </div>
           ) : null}
           {step?.at === "noMore" ? <Notice>{t("pos.scan.noMore", { name: step.item.name })}</Notice> : null}
@@ -138,7 +142,7 @@ function Session({ onOpenChange, stock, inCart, onAdd, onWeigh, onStockChange }:
 const perUnit = (item: Product) => `${rupees(item.price)}${item.unit ? ` / ${item.unit}` : ""}`;
 
 function Notice({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">{children}</p>;
+  return <p className="rounded-xl border border-voice bg-voice/15 p-4 text-sm text-check">{children}</p>;
 }
 
 function ProductList({ items, onPick, busy = false }: { items: Product[]; onPick: (item: Product) => void; busy?: boolean }) {
@@ -147,7 +151,7 @@ function ProductList({ items, onPick, busy = false }: { items: Product[]; onPick
     <ul className="grid max-h-64 gap-2 overflow-y-auto">
       {items.map((item) => (
         <li key={item.id}>
-          <button type="button" disabled={busy} onClick={() => onPick(item)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-border bg-background px-3 py-2 text-left text-sm disabled:opacity-60">
+          <button type="button" disabled={busy} onClick={() => onPick(item)} className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-3 py-2 text-left text-sm disabled:opacity-60">
             <span className="min-w-0"><span className="font-semibold">{item.name}</span><br /><span className="text-xs text-muted-foreground">{t("pos.stockLeft", { n: quantityText(item.stock, item.unit) })}</span></span>
             <span className="shrink-0 tabular-nums">{perUnit(item)}</span>
           </button>
@@ -190,7 +194,7 @@ function LinkForm({ code, stock, onSaved, children }: { code: string; stock: Pag
     <>
       <label className="grid gap-2 text-sm font-medium">
         {t("sellScan.linkTitle")}
-        <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("pos.searchProducts")} className={`${inputClass} h-11 text-base font-normal`} />
+        <input type="search" autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("pos.searchProducts")} className={`${inputClass} font-normal`} />
       </label>
       <FormError>{error ? t(`error.${error}`) : null}</FormError>
       <ProductList items={items} busy={busy} onPick={(item) => (item.barcode ? setReplacing(item) : link(item))} />

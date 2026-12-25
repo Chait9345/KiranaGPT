@@ -9,6 +9,8 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
+import { saveButton } from "@/components/ui/button-styles";
+import { headButton } from "@/components/ui/page-head";
 import { Field, FormError } from "@/components/ui/field";
 import { addKhatabookCustomer, type CustomerState } from "@/lib/actions/khatabook";
 
@@ -27,7 +29,7 @@ export function AddCustomerDialog() {
   return (
     <Dialog open={opened || asked} onOpenChange={(next) => (next ? setOpened(true) : close())}>
       <DialogTrigger asChild>
-        <button type="button" className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-medium text-primary-foreground">
+        <button type="button" className={headButton}>
           <UserPlus className="h-4 w-4" aria-hidden="true" />
           {t("customer.addTitle")}
         </button>
@@ -60,7 +62,7 @@ function AddCustomerForm({ onSaved }: { onSaved: () => void }) {
       </div>
       <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
       <DialogFooter>
-        <button type="submit" disabled={pending} className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60">
+        <button type="submit" disabled={pending} className={saveButton}>
           {pending ? t("common.saving") : t("customer.save")}
         </button>
       </DialogFooter>

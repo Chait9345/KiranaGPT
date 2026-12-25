@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { LastingList, PlanClient, type Lasting } from "@/components/features/PlanClient";
 import { PlanSettingsForms } from "@/components/features/PlanForms";
+import { PageHead } from "@/components/ui/page-head";
 import { FormError } from "@/components/ui/field";
 import type { SavedPlan } from "@/lib/actions/plan";
 import type { Plan } from "@/lib/buying-plan";
@@ -37,10 +38,7 @@ export default async function PlanPage() {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight">{t("plan.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("plan.hint")}</p>
-      </div>
+      <PageHead title={t("plan.title")} hint={t("plan.hint")} />
       {data ? (
         <>
           <PlanClient last={saved} reserve={data.settings.reserve} cover={data.settings.cover_days} />

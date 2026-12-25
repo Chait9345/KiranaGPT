@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormError } from "@/components/ui/field";
 import { signInWithPassword } from "@/lib/actions/auth";
 import { authMessage } from "@/lib/auth-message";
@@ -26,12 +25,9 @@ export default async function SignInPage({
   const t = await getTranslate();
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle as="h1">{t("auth.signIn")}</CardTitle>
-        <CardDescription>{t("auth.signInHint")}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("auth.signIn")}</h1>
+      <p className="mb-5 mt-1 text-sm text-muted-foreground">{t("auth.signInHint")}</p>
         <form action={signInWithPassword} className="grid gap-4">
           <div className="grid gap-2">
             <label htmlFor="email" className="text-sm font-medium">
@@ -43,7 +39,7 @@ export default async function SignInPage({
               type="email"
               autoComplete="email"
               required
-              className="h-10 rounded-xl border border-border bg-background px-3 text-sm"
+              className="h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base"
             />
           </div>
 
@@ -57,7 +53,7 @@ export default async function SignInPage({
               type="password"
               autoComplete="current-password"
               required
-              className="h-10 rounded-xl border border-border bg-background px-3 text-sm"
+              className="h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base"
             />
           </div>
 
@@ -65,19 +61,18 @@ export default async function SignInPage({
 
           <button
             type="submit"
-            className="h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
+            className="h-13 rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground"
           >
             {t("auth.signIn")}
           </button>
 
           <div className="text-sm text-muted-foreground">
             {t("auth.newHere")}{" "}
-            <Link href="/sign-up" className="text-primary">
+            <Link href="/sign-up" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">
               {t("auth.createLink")}
             </Link>
           </div>
         </form>
-      </CardContent>
-    </Card>
+    </>
   );
 }

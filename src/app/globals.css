@@ -51,6 +51,27 @@
   --color-check: var(--check);
   --color-missing: var(--missing);
   --font-sans: "Poppins", "Noto Sans Devanagari", system-ui, sans-serif;
+  /* Seven sizes and no other: 13, 15, 16, 19, 23, 28, 38. Hindi needs the tall lines. */
+  --text-xs: 13px;
+  --text-xs--line-height: 1.5;
+  --text-sm: 15px;
+  --text-sm--line-height: 1.5;
+  --text-base: 16px;
+  --text-base--line-height: 1.5;
+  --text-lg: 19px;
+  --text-lg--line-height: 1.45;
+  --text-xl: 23px;
+  --text-xl--line-height: 1.4;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 1.4;
+  --text-3xl: 38px;
+  --text-3xl--line-height: 1.4;
+  --leading-tight: 1.4;
+  --tracking-tight: -0.01em;
+  /* Buttons and boxes 14, tiles 16, sheets 26. */
+  --radius-xl: 14px;
+  --radius-2xl: 16px;
+  --radius-3xl: 26px;
 }
 
 body {

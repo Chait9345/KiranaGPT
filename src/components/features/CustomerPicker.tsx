@@ -44,10 +44,10 @@ export function CustomerPicker({ customers, buyer, missing, onChange }: {
         placeholder={t("pos.searchCustomer")}
         aria-label={t("pos.searchCustomer")}
         autoComplete="off"
-        className="h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
+        className="h-12 w-full rounded-xl border border-border bg-card px-3 text-base"
       />
 
-      {missing && !buyer && !query ? <p role="alert" className="mt-2 text-sm text-red-700">{t("pos.customerMissing")}</p> : null}
+      {missing && !buyer && !query ? <p role="alert" className="mt-2 text-sm text-missing">{t("pos.customerMissing")}</p> : null}
       {people.failed ? (
         <p role="alert" className="mt-2 text-sm">
           {t("pos.customersFailed")}{" "}
@@ -55,7 +55,7 @@ export function CustomerPicker({ customers, buyer, missing, onChange }: {
         </p>
       ) : null}
       {open && !people.failed ? (
-        <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-border bg-background p-1">
+        <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-border bg-card p-1">
           {buyers.map((c) => (
             <button
               key={c.id}
@@ -65,7 +65,7 @@ export function CustomerPicker({ customers, buyer, missing, onChange }: {
               className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"
             >
               <span className="min-w-0 truncate font-medium">{c.name}</span>
-              <span className="shrink-0 text-xs text-muted-foreground">{t("pos.owes", { amount: rupees(c.debt) })}</span>
+              <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{t("pos.owes", { amount: rupees(c.debt) })}</span>
             </button>
           ))}
           {people.loading ? <p role="status" className="px-3 py-2 text-sm text-muted-foreground">{t("pos.loadingCustomers")}</p> : null}

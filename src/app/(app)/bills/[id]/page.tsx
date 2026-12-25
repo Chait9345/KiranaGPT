@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -18,9 +19,9 @@ export default async function BillPage({ params }: { params: Promise<{ id: strin
   const [bill, shop] = await Promise.all([getBill(db, user.id, "id", id).catch(() => undefined), readShop(db, user.id)]);
   return (
     <div className="mx-auto grid w-full max-w-lg gap-4">
-      <Link href="/bills" className="text-sm font-semibold text-primary underline underline-offset-2">{t("bill.backToList")}</Link>
+      <Link href="/bills" className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-primary"><ArrowLeft className="h-5 w-5" aria-hidden="true" />{t("bill.backToList")}</Link>
       {bill === undefined ? <FormError>{t("error.shopData")}</FormError>
-        : bill === null ? <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm">{t("bill.notFound")}</p>
+        : bill === null ? <p className="rounded-2xl bg-card p-6 text-center text-sm">{t("bill.notFound")}</p>
           : <BillView bill={bill} shop={shop} />}
     </div>
   );

@@ -56,7 +56,7 @@ export function BarcodeField({ id, label, initial = "", itemId, onName }: {
             id={id} name="barcode" inputMode="numeric" autoComplete="off" placeholder={t("item.barcodeHint")} className={inputClass}
             value={value} onChange={(e) => setValue(e.target.value)} onBlur={() => check(value)}
           />
-          <button type="button" onClick={() => setScannerOpen(true)} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background/40 px-3 text-sm font-medium text-foreground">
+          <button type="button" onClick={() => setScannerOpen(true)} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-primary bg-card px-3 text-sm font-semibold text-primary">
             <ScanBarcode className="h-4 w-4" aria-hidden="true" />
             {t("item.scan")}
           </button>

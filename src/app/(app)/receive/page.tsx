@@ -1,6 +1,10 @@
+import { Camera } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { ShopPicture } from "@/components/shop/ShopPicture";
+import { primaryButton, secondaryButton } from "@/components/ui/button-styles";
+import { PageHead } from "@/components/ui/page-head";
 import { FormError } from "@/components/ui/field";
 import { openLines, readDeliveries, type Delivery } from "@/lib/deliveries";
 import type { Translate } from "@/lib/i18n/dictionary";
@@ -11,7 +15,6 @@ import { formatIst } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const SIZE = 30;
-const button = "inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-semibold";
 
 function DeliveryRow({ delivery, t }: { delivery: Delivery; t: Translate }) {
   const open = openLines(delivery);
@@ -21,12 +24,12 @@ function DeliveryRow({ delivery, t }: { delivery: Delivery; t: Translate }) {
       : t("delivery.settled");
   return (
     <li>
-      <Link href={`/receive/${delivery.id}`} prefetch={false} className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 hover:bg-muted/50">
+      <Link href={`/receive/${delivery.id}`} prefetch={false} className="flex min-h-16 items-center justify-between gap-3 px-4 py-2.5 hover:bg-muted/50 md:px-2">
         <span className="min-w-0">
           <span className="block break-words text-sm font-semibold">{delivery.supplier || t("delivery.noSupplier")}</span>
           <span className="block text-xs text-muted-foreground">{[delivery.billNo && t("delivery.bill", { no: delivery.billNo }), formatIst(delivery.savedAt, t("lang"))].filter(Boolean).join(" · ")}</span>
         </span>
-        <span className={cn("max-w-[45%] shrink-0 text-right text-xs", delivery.cancelled ? "font-semibold text-red-700" : first ? "font-semibold text-amber-800" : "text-muted-foreground")}>{state}</span>
+        <span className={cn("max-w-[45%] shrink-0 text-right text-xs", delivery.cancelled ? "font-semibold text-missing" : first ? "font-semibold text-check" : "text-muted-foreground")}>{state}</span>
       </Link>
     </li>
   );
@@ -46,25 +49,27 @@ export default async function DeliveriesPage({ searchParams }: { searchParams: P
   ]);
   const list = (title: string, deliveries: Delivery[]) => (
     <section className="grid gap-2">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      <ul className="divide-y divide-border rounded-2xl border border-border bg-card">{deliveries.map((delivery) => <DeliveryRow key={delivery.id} delivery={delivery} t={t} />)}</ul>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      <ul className="-mx-4 divide-y divide-border border-y border-border md:mx-0">{deliveries.map((delivery) => <DeliveryRow key={delivery.id} delivery={delivery} t={t} />)}</ul>
     </section>
   );
 
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-5">
-      <div>
-        <h1 className="text-lg font-semibold tracking-tight">{t("receive.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("receive.intro")}</p>
-      </div>
-      <Link href="/receive/new" className="inline-flex min-h-14 items-center justify-center rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground">{t("receive.new")}</Link>
+      <PageHead title={t("receive.title")}>
+        <div className="mt-2 flex items-center gap-4">
+          <ShopPicture of="cartons" />
+          <p className="min-w-0 text-sm text-on-deep">{t("receive.intro")}</p>
+        </div>
+      </PageHead>
+      <Link href="/receive/new" className={cn(primaryButton, "min-h-14 text-base")}><Camera className="h-5 w-5" aria-hidden="true" />{t("receive.new")}</Link>
       {!open || !all ? <FormError>{t("error.shopData")}</FormError> : null}
       {open?.length ? list(t("delivery.waiting"), open) : null}
-      {all?.length ? list(t("delivery.list"), all.slice(0, SIZE)) : all ? <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">{t("delivery.none")}</p> : null}
+      {all?.length ? list(t("delivery.list"), all.slice(0, SIZE)) : all ? <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground">{t("delivery.none")}</p> : null}
       {page > 1 || (all?.length ?? 0) > SIZE ? (
         <nav className="flex justify-between gap-2" aria-label={t("delivery.more")}>
-          {page > 1 ? <Link href={`/receive?page=${page - 1}`} className={button}>{t("pagination.prev")}</Link> : <span />}
-          {(all?.length ?? 0) > SIZE ? <Link href={`/receive?page=${page + 1}`} className={button}>{t("pagination.next")}</Link> : null}
+          {page > 1 ? <Link href={`/receive?page=${page - 1}`} className={secondaryButton}>{t("pagination.prev")}</Link> : <span />}
+          {(all?.length ?? 0) > SIZE ? <Link href={`/receive?page=${page + 1}`} className={secondaryButton}>{t("pagination.next")}</Link> : null}
         </nav>
       ) : null}
     </div>

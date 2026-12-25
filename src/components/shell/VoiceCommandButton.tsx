@@ -172,7 +172,7 @@ export function VoiceCommandButton({ place = "header" }: { place?: "header" | "b
 
       {toast ? (
         <div className={cn("pointer-events-none fixed left-1/2 z-[60] w-[min(92vw,36rem)] -translate-x-1/2", inBar ? "bottom-[calc(var(--menu-height)+0.75rem)]" : "top-[calc(3.75rem+env(safe-area-inset-top))]")}>
-          <div role="status" className="rounded-2xl bg-deep px-4 py-3 text-[15px] text-white shadow-lg ring-1 ring-white/20">
+          <div role="status" className="rounded-2xl bg-deep px-4 py-3 text-sm text-white ring-1 ring-white/20">
             {toast}
           </div>
         </div>

@@ -22,7 +22,7 @@ export function LanguageToggle() {
           type="button"
           onClick={() => setLocale(l)}
           className={cn(
-            "min-h-11 rounded-lg px-3 text-[13px] font-medium transition-colors",
+            "min-h-11 rounded-lg px-3 text-xs font-medium transition-colors",
             l === locale ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
           aria-pressed={l === locale}

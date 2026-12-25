@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Minus, Plus, ReceiptText, ScanBarcode, Trash2 } from "lucide-react";
+import { Minus, Plus, ReceiptText, ScanBarcode, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -12,7 +12,8 @@ import { SellScanner } from "@/components/features/SellScanner";
 import { useCatalog } from "@/components/features/useCatalog";
 import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { FormError } from "@/components/ui/field";
+import { FormError, inputClass } from "@/components/ui/field";
+import { saveButton, secondaryButton } from "@/components/ui/button-styles";
 import { checkoutPos, findSale, type CheckoutError } from "@/lib/actions/pos";
 import type { PaymentMethod, SavedBill } from "@/lib/bills";
 import { toProduct, type Page, type Product, type Row } from "@/lib/catalog";
@@ -23,7 +24,7 @@ import type { Shop } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
 const textButton = "font-semibold text-primary underline underline-offset-2";
-const step = "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-muted text-foreground disabled:opacity-50";
+const step = "inline-flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-50";
 
 /** Puts the newest prices and stock on the cart, and marks what is different. */
 function withFreshStock(lines: CartLine[], rows: Row[]): CartLine[] {
@@ -142,20 +143,14 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
 
   const payRef = React.useRef<HTMLDivElement>(null);
   const payInView = useInView(payRef);
-  const payButton = "inline-flex min-h-13 flex-col items-center justify-center rounded-xl px-2 py-2 text-sm font-semibold disabled:opacity-50";
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold tracking-tight">{t("pos.title")}</h1>
-        <div className="flex gap-2">
-          <Link href="/bills" className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-semibold">
-            <ReceiptText className="h-4 w-4" aria-hidden="true" />{t("bill.list")}
-          </Link>
-          <button type="button" onClick={() => setScannerOpen(true)} className="inline-flex h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm font-semibold">
-            <ScanBarcode className="h-4 w-4" aria-hidden="true" />{t("pos.scanBarcode")}
-          </button>
-        </div>
+        <h1 className="text-xl font-semibold tracking-tight">{t("pos.title")}</h1>
+        <Link href="/bills" className="inline-flex min-h-12 items-center gap-2 px-2 text-sm font-semibold text-primary">
+          <ReceiptText className="h-5 w-5" aria-hidden="true" />{t("bill.list")}
+        </Link>
       </div>
 
       <SellScanner
@@ -171,18 +166,26 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
         />
       ) : null}
 
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <section aria-label={t("pos.products")} className="rounded-2xl border border-border bg-card p-4">
-          <input
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <section aria-label={t("pos.products")}>
+          <div className="mb-3 flex gap-2">
+            <span className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            <input
             type="search"
             value={itemQuery}
             onChange={(e) => setItemQuery(e.target.value)}
             placeholder={t("pos.searchProducts")}
             aria-label={t("pos.searchProducts")}
-            className="mb-3 h-12 w-full rounded-xl border border-border bg-background px-3 text-base"
-          />
+            className={cn(inputClass, "pl-11")}
+            />
+            </span>
+            <button type="button" onClick={() => setScannerOpen(true)} className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-primary bg-card px-3 text-sm font-semibold text-primary">
+              <ScanBarcode className="h-5 w-5" aria-hidden="true" /><span className="sr-only sm:not-sr-only">{t("pos.scanBarcode")}</span>
+            </button>
+          </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3 sm:gap-3 md:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
             {products.map((item) => {
               const soldOut = item.stock <= 0;
               const noPrice = item.price <= 0;
@@ -193,12 +196,12 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
                   type="button"
                   disabled={busy || noPrice || soldOut || (!smallUnit(item.unit) && taken >= item.stock)}
                   onClick={() => tap(item)}
-                  className={cn("rounded-xl border border-border bg-background p-3 text-left transition hover:bg-muted disabled:opacity-60", taken > 0 && "border-primary ring-1 ring-primary")}
+                  className={cn("flex flex-col items-center rounded-2xl border border-transparent bg-card px-2 py-3 text-center transition-colors hover:border-border disabled:bg-muted", taken > 0 && "border-save ring-1 ring-save hover:border-save")}
                 >
-                  <GoodsPicture name={item.name} className="mb-2 h-16 w-16" />
-                  <span className="line-clamp-2 text-[15px] font-semibold">{item.name}</span>
-                  <span className="mt-1 block text-sm tabular-nums">{rupees(item.price)}{item.unit ? ` / ${item.unit}` : ""}</span>
-                  <span className={cn("mt-1 block text-xs text-muted-foreground", (soldOut || noPrice) && "font-semibold text-red-700", taken > 0 && "font-semibold text-primary")}>
+                  <GoodsPicture name={item.name} className={cn("mb-1.5 h-16 w-16 bg-transparent sm:h-20 sm:w-20", (soldOut || noPrice) && "opacity-50")} />
+                  <span className="line-clamp-2 max-w-full break-words text-sm font-semibold">{item.name}</span>
+                  <span className="block text-sm tabular-nums">{rupees(item.price)}{item.unit ? ` / ${item.unit}` : ""}</span>
+                  <span className={cn("block text-xs text-muted-foreground", (soldOut || noPrice) && "font-semibold text-missing", taken > 0 && "mt-1 rounded-full bg-save px-2 py-0.5 font-semibold text-white")}>
                     {taken > 0 ? t("sellScan.inCart", { n: quantityText(taken, item.unit) })
                       : soldOut ? t("pos.outOfStock") : noPrice ? t("pos.noPrice") : t("pos.stockLeft", { n: quantityText(item.stock, item.unit) })}
                   </span>
@@ -219,15 +222,15 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
           </div>
         </section>
 
-        <section aria-label={t("pos.cart")} className="scroll-mt-20 rounded-2xl border border-border bg-card p-4">
-          <div className="flex h-9 items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">{t("pos.cart")}</h2>
+        <section aria-label={t("pos.cart")} className="-mx-4 scroll-mt-20 rounded-t-3xl border-t border-border bg-card px-4 pb-6 pt-4 md:mx-0 md:rounded-3xl md:border lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pb-4">
+          <div className="flex min-h-12 items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">{t("pos.cart")}</h2>
             {cart.length ? (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => { updateSaleDraft(owner, () => ({ lines: [], cleared: true })); setError(null); }}
-                className="inline-flex h-9 items-center gap-2 rounded-xl px-2 text-sm font-medium text-muted-foreground"
+                className="inline-flex min-h-12 items-center gap-2 rounded-xl px-2 text-sm font-medium text-muted-foreground"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />{t("pos.clearCart")}
               </button>
@@ -241,23 +244,24 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
             {cart.map((l) => (
               <li key={l.id} className="py-3">
                 <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <GoodsPicture name={l.name} />
+                  <div className="min-w-0 flex-1">
                     <p className="line-clamp-2 text-sm font-semibold">{l.name}</p>
                     <p className="text-xs text-muted-foreground">{rupees(l.price)}{l.unit ? ` / ${l.unit}` : ""}</p>
                   </div>
-                  <p className="shrink-0 text-sm font-semibold tabular-nums">{rupees(lineAmount(l.price, l.quantity))}</p>
+                  <p className="shrink-0 text-base font-semibold tabular-nums">{rupees(lineAmount(l.price, l.quantity))}</p>
                 </div>
-                <div className="mt-2 flex items-center gap-2">
+                <div className="mt-1 flex items-center gap-1 pl-14">
                   {smallUnit(l.unit) ? null : (
-                    <button type="button" disabled={busy} onClick={() => setQuantity(l, l.quantity - 1)} aria-label={t("pos.decrease", { name: l.name })} className={step}><Minus className="h-4 w-4" /></button>
+                    <button type="button" disabled={busy} onClick={() => setQuantity(l, l.quantity - 1)} aria-label={t("pos.decrease", { name: l.name })} className={step}><span className="grid h-8 w-8 place-items-center rounded-full border-2 border-primary text-primary"><Minus className="h-4 w-4" /></span></button>
                   )}
-                  <button type="button" disabled={busy || l.changed === "gone"} onClick={() => setSizing(l)} aria-label={`${quantityText(l.quantity, smallUnit(l.unit) ? l.unit : "")}, ${t("pos.changeQuantity", { name: l.name })}`} className="h-11 min-w-14 rounded-xl border border-border bg-background px-3 text-sm font-semibold tabular-nums">
+                  <button type="button" disabled={busy || l.changed === "gone"} onClick={() => setSizing(l)} aria-label={`${quantityText(l.quantity, smallUnit(l.unit) ? l.unit : "")}, ${t("pos.changeQuantity", { name: l.name })}`} className="h-12 min-w-12 rounded-xl px-2 text-base font-semibold tabular-nums text-primary underline decoration-border underline-offset-4">
                     {quantityText(l.quantity, smallUnit(l.unit) ? l.unit : "")}
                   </button>
                   {smallUnit(l.unit) ? null : (
-                    <button type="button" disabled={busy || l.quantity >= l.stock} onClick={() => setQuantity(l, l.quantity + 1)} aria-label={t("pos.increase", { name: l.name })} className={step}><Plus className="h-4 w-4" /></button>
+                    <button type="button" disabled={busy || l.quantity >= l.stock} onClick={() => setQuantity(l, l.quantity + 1)} aria-label={t("pos.increase", { name: l.name })} className={step}><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground"><Plus className="h-4 w-4" /></span></button>
                   )}
-                  <button type="button" disabled={busy} onClick={() => setQuantity(l, 0)} aria-label={t("pos.remove", { name: l.name })} className={`${step} ml-auto`}><Trash2 className="h-4 w-4" /></button>
+                  <button type="button" disabled={busy} onClick={() => setQuantity(l, 0)} aria-label={t("pos.remove", { name: l.name })} className={`${step} ml-auto text-muted-foreground`}><Trash2 className="h-5 w-5" /></button>
                 </div>
                 {l.changed === "gone" ? <Changed>{t("pos.gone")}</Changed>
                   : l.quantity > l.stock ? <Changed>{t("qty.onlyLeft", { n: quantityText(l.stock, l.unit) })}</Changed>
@@ -265,22 +269,22 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
               </li>
             ))}
           </ul>
-          {!cart.length ? <p className="rounded-xl bg-muted p-6 text-center text-sm text-muted-foreground">{t("pos.emptyCart")}</p> : null}
+          {!cart.length ? <p className="rounded-2xl bg-muted p-6 text-center text-sm text-muted-foreground">{t("pos.emptyCart")}</p> : null}
 
           <div ref={payRef} className="mt-2 scroll-mb-[calc(var(--menu-height)+1rem)] border-t border-border pt-4">
             <div className="flex items-baseline justify-between">
-              <span className="text-sm text-muted-foreground">{t("pos.total")}</span>
-              <span className="text-2xl font-semibold tabular-nums">{rupees(total)}</span>
+              <span className="text-base">{t("pos.total")}</span>
+              <span className="text-3xl font-semibold tabular-nums">{rupees(total)}</span>
             </div>
 
             <div role="group" aria-label={t("pos.payment")} className="mt-3 grid grid-cols-3 gap-2">
-              <button type="button" disabled={!cart.length || busy || blocked} onClick={() => checkout("cash")} className={`${payButton} bg-primary text-primary-foreground`}>
+              <button type="button" disabled={!cart.length || busy || blocked} onClick={() => checkout("cash")} className={saveButton}>
                 {busy ? t("common.saving") : t("pos.cash")}
               </button>
-              <button type="button" disabled={!cart.length || busy || blocked} onClick={() => checkout("upi")} className={`${payButton} bg-primary text-primary-foreground`}>
+              <button type="button" disabled={!cart.length || busy || blocked} onClick={() => checkout("upi")} className={saveButton}>
                 {busy ? t("common.saving") : t("pos.upi")}
               </button>
-              <button type="button" disabled={busy} aria-expanded={udhaarOpen} onClick={() => setUdhaarOpen((open) => !open)} className={`${payButton} border-2 border-primary bg-card text-primary`}>
+              <button type="button" disabled={busy} aria-expanded={udhaarOpen} onClick={() => setUdhaarOpen((open) => !open)} className={`${secondaryButton} min-h-13 text-base`}>
                 {t("pos.udhaar")}
               </button>
             </div>
@@ -291,7 +295,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
                 {buyer && cart.length ? (
                   <p className="text-sm text-muted-foreground">{t("pos.newBalance", { amount: rupees(sumRupees([buyer.debt, total])), limit: rupees(buyer.limit) })}</p>
                 ) : null}
-                <button type="button" disabled={!cart.length || busy || blocked || !buyer || overLimit} onClick={() => checkout("udhaar")} className={`${payButton} bg-primary text-primary-foreground`}>
+                <button type="button" disabled={!cart.length || busy || blocked || !buyer || overLimit} onClick={() => checkout("udhaar")} className={saveButton}>
                   {busy ? t("common.saving") : t("pos.addToUdhaar")}
                 </button>
               </div>
@@ -307,7 +311,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
       {cart.length && !payInView ? (
         <button
           type="button" data-floating onClick={() => payRef.current?.scrollIntoView({ block: "end", behavior: "smooth" })}
-          className="fixed inset-x-4 bottom-[calc(var(--menu-height)+0.25rem)] z-40 flex min-h-13 items-center justify-between rounded-xl bg-foreground px-4 text-sm font-semibold text-background shadow-lg lg:hidden"
+          className="fixed inset-x-4 bottom-[calc(var(--menu-height)+0.25rem)] z-40 flex min-h-13 items-center justify-between rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground lg:hidden"
         >
           <span className="tabular-nums">{t("pos.cartSummary", { n: cart.length, amount: rupees(total) })}</span>
           <span>{t("pos.review")}</span>
@@ -318,7 +322,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
 }
 
 function Changed({ children }: { children: React.ReactNode }) {
-  return <p role="alert" className="mt-2 text-sm font-medium text-amber-800">{children}</p>;
+  return <p role="alert" className="mt-2 text-sm font-medium text-check">{children}</p>;
 }
 
 function useInView(ref: React.RefObject<HTMLElement | null>) {

@@ -74,8 +74,8 @@ export function FloatingActionButton() {
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       className={cn(
-                        "group inline-flex items-center gap-3 rounded-2xl px-4 py-3",
-                        "bg-deep text-white shadow-lg ring-1 ring-white/20",
+                        "group inline-flex min-h-13 items-center gap-3 rounded-2xl px-4 py-2",
+                        "bg-deep text-white ring-1 ring-white/20",
                       )}
                       aria-label={t(a.key)}
                     >
@@ -98,7 +98,7 @@ export function FloatingActionButton() {
             transition={{ type: "spring", stiffness: 520, damping: 34 }}
             className={cn(
               "grid h-14 w-14 place-items-center rounded-2xl",
-              "bg-primary text-white shadow-lg ring-2 ring-background",
+              "bg-primary text-white ring-2 ring-background",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-voice focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             )}
             aria-label={t("fab.openActions")}

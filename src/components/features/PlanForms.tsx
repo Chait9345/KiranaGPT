@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import * as React from "react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { bigInput, panel, primaryButton } from "@/components/ui/button-styles";
+import { bigInput, panel, primaryButton, saveButton } from "@/components/ui/button-styles";
 import { Field, FormError } from "@/components/ui/field";
 import { addEvent, removeEvent, saveItemPlan, savePlanSettings, type FormState } from "@/lib/actions/plan";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
@@ -20,7 +20,7 @@ function Done({ state, pending }: { state: FormState; pending: boolean }) {
   return (
     <>
       <FormError>{!pending && error ? t(error) : null}</FormError>
-      <p role="status" className="text-sm font-medium text-emerald-700 empty:hidden">{!pending && state.ok ? t("money.costSaved") : null}</p>
+      <p role="status" className="text-sm font-medium text-save empty:hidden">{!pending && state.ok ? t("money.costSaved") : null}</p>
     </>
   );
 }
@@ -42,7 +42,7 @@ export function ItemPlanForm({ id, plan }: { id: string; plan: ItemPlan | null }
         <label key={name} className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name={name} defaultChecked={plan?.[name]} className="h-5 w-5 shrink-0 accent-primary" />{t(`plan.item.${name}`)}</label>
       ))}
       <Done state={state} pending={pending} />
-      <button type="submit" disabled={pending} className={primaryButton}>{pending ? t("common.saving") : t("common.saveChanges")}</button>
+      <button type="submit" disabled={pending} className={saveButton}>{pending ? t("common.saving") : t("common.saveChanges")}</button>
     </form>
   );
 }
@@ -54,7 +54,7 @@ export function PlanSettingsForms({ settings, events }: { settings: PlanSettings
   const [removing, startRemoving] = React.useTransition();
   return (
     <>
-      <details className="rounded-2xl border border-border bg-card px-4 py-2">
+      <details className="rounded-2xl bg-card px-4 py-2">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">{t("plan.events")}</summary>
         <p className="text-xs text-muted-foreground">{t("plan.events.hint")}</p>
         <ul className="grid gap-1">
@@ -76,7 +76,7 @@ export function PlanSettingsForms({ settings, events }: { settings: PlanSettings
           </div>
         </form>
       </details>
-      <details className="rounded-2xl border border-border bg-card px-4 py-2">
+      <details className="rounded-2xl bg-card px-4 py-2">
         <summary className="min-h-11 cursor-pointer content-center font-semibold">{t("plan.settings")}</summary>
         <form action={saveUsual} noValidate onReset={(e) => e.preventDefault()} className="grid grid-cols-2 items-end gap-3">
           <Field id="lead_days" name="lead_days" label={t("plan.lead")} inputMode="numeric" className={bigInput} defaultValue={settings.lead_days} />
@@ -85,7 +85,7 @@ export function PlanSettingsForms({ settings, events }: { settings: PlanSettings
           <Field id="expiry_days" name="expiry_days" label={t("plan.expiry")} inputMode="numeric" className={bigInput} defaultValue={settings.expiry_days} />
           <div className="col-span-2 grid gap-2">
             <Done state={usual} pending={savingUsual} />
-            <button type="submit" disabled={savingUsual} className={primaryButton}>{savingUsual ? t("common.saving") : t("common.saveChanges")}</button>
+            <button type="submit" disabled={savingUsual} className={saveButton}>{savingUsual ? t("common.saving") : t("common.saveChanges")}</button>
           </div>
         </form>
       </details>

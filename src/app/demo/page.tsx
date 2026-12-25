@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { DemoButton } from "@/components/features/DemoButton";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { DoorPage } from "@/components/shop/DoorPage";
+import { primaryButton } from "@/components/ui/button-styles";
 import { FormError } from "@/components/ui/field";
 import { getTranslate } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -15,25 +16,16 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
 
   const [t, { error }] = await Promise.all([getTranslate(), searchParams]);
   return (
-    <main className="min-h-dvh bg-background px-4 py-10">
-      <div className="mx-auto w-full max-w-sm">
-        <div className="mb-6 text-lg font-semibold tracking-tight">KiranaGPT</div>
-        <Card>
-          <CardHeader>
-            <CardTitle as="h1">{t("demo.title")}</CardTitle>
-            <CardDescription>{t("demo.text")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-4">
-              <FormError>{error ? t("demo.closed") : null}</FormError>
-              <DemoButton className="h-11 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60" />
-              <div className="text-sm text-muted-foreground">
-                {t("auth.newHere")} <Link href="/sign-up" className="text-primary">{t("auth.createLink")}</Link>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+    <DoorPage>
+      <h1 className="text-2xl font-semibold tracking-tight">{t("demo.title")}</h1>
+      <p className="mb-5 mt-1 text-sm text-muted-foreground">{t("demo.text")}</p>
+      <div className="grid gap-4">
+        <FormError>{error ? t("demo.closed") : null}</FormError>
+        <DemoButton className={`${primaryButton} min-h-13 text-base`} />
+        <div className="text-sm text-muted-foreground">
+          {t("auth.newHere")} <Link href="/sign-up" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4">{t("auth.createLink")}</Link>
+        </div>
       </div>
-    </main>
+    </DoorPage>
   );
 }

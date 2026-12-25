@@ -17,7 +17,7 @@ export default function OfflinePage() {
         <p className="mt-2 text-muted-foreground">कनेक्शन बंद रहने पर कुछ भी सेव नहीं हुआ। इंटरनेट देखें और पेज फिर खोलें।</p>
       </div>
       {/* A plain link, so it works from the stored page without any scripts. */}
-      <a href="/dashboard" className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-4 font-semibold text-primary-foreground">Open again · फिर खोलें</a>
+      <a href="/dashboard" className="inline-flex min-h-13 items-center justify-center rounded-xl bg-primary px-4 font-semibold text-primary-foreground">Open again · फिर खोलें</a>
     </main>
   );
 }
