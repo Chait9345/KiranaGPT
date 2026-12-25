@@ -11,8 +11,8 @@ export function TopBar({ title }: { title: string }) {
   const { t } = useLocale();
 
   return (
-    <header className="sticky top-0 z-40 bg-primary text-white">
-      <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-2 md:gap-3 md:px-4 pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-40 bg-primary pt-[var(--safe-top)] text-white">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-2 md:gap-3 md:px-4">
         <div className="md:hidden">
           <MobileSidebar />
         </div>

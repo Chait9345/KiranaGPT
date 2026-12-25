@@ -7,8 +7,18 @@
  * themselves: leaf and voice are for fills, save and check are their text shades.
  */
 :root {
+  /* Room for the notch and the line at the bottom of a phone. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   /* Room the bottom menu takes on phones. Screens keep this much space clear. */
-  --menu-height: calc(4.75rem + env(safe-area-inset-bottom));
+  --menu-height: calc(4.75rem + var(--safe-bottom));
+  --size-xs: 13px;
+  --size-sm: 15px;
+  --size-base: 16px;
+  --size-lg: 19px;
+  --size-xl: 23px;
+  --size-2xl: 28px;
+  --size-3xl: 38px;
   --background: #f7f5ef;
   --foreground: #232a2c;
   --card: #ffffff;
@@ -52,19 +62,19 @@
   --color-missing: var(--missing);
   --font-sans: "Poppins", "Noto Sans Devanagari", system-ui, sans-serif;
   /* Seven sizes and no other: 13, 15, 16, 19, 23, 28, 38. Hindi needs the tall lines. */
-  --text-xs: 13px;
+  --text-xs: var(--size-xs);
   --text-xs--line-height: 1.5;
-  --text-sm: 15px;
+  --text-sm: var(--size-sm);
   --text-sm--line-height: 1.5;
-  --text-base: 16px;
+  --text-base: var(--size-base);
   --text-base--line-height: 1.5;
-  --text-lg: 19px;
+  --text-lg: var(--size-lg);
   --text-lg--line-height: 1.45;
-  --text-xl: 23px;
+  --text-xl: var(--size-xl);
   --text-xl--line-height: 1.4;
-  --text-2xl: 28px;
+  --text-2xl: var(--size-2xl);
   --text-2xl--line-height: 1.4;
-  --text-3xl: 38px;
+  --text-3xl: var(--size-3xl);
   --text-3xl--line-height: 1.4;
   --leading-tight: 1.4;
   --tracking-tight: -0.01em;
@@ -86,6 +96,38 @@ body {
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+/*
+ * iPhones only (no other phone knows -webkit-touch-callout). Text follows the width
+ * of the screen, and a page inside a browser needs no room for the notch: the
+ * browser's own bar is already there, but Chrome on iPhone reports the notch anyway,
+ * which pushed the top bar out of its own strip. An installed app keeps the full room.
+ */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 40rem) {
+    :root {
+      --size-xs: clamp(12px, 3.15vw, 13px);
+      --size-sm: clamp(13.5px, 3.6vw, 15px);
+      --size-base: clamp(14.5px, 3.85vw, 16px);
+      --size-lg: clamp(17px, 4.5vw, 19px);
+      --size-xl: clamp(20px, 5.4vw, 23px);
+      --size-2xl: clamp(23px, 6.3vw, 28px);
+      --size-3xl: clamp(29px, 8.2vw, 38px);
+    }
+  }
+
+  @media not all and (display-mode: standalone) {
+    :root {
+      --safe-top: 0px;
+      --safe-bottom: min(env(safe-area-inset-bottom, 0px), 14px);
+    }
+  }
+
+  /* Held sideways, the notch is on the left or right. */
+  body {
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }
 }
 

@@ -2,6 +2,12 @@
 
 What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 2026 is the starting point (commit `b7cf53f`, 23 August 2026).
 
+## iPhone screen, 26 December 2026
+
+- Chrome on iPhone reports room for the notch even below its own bar. That pushed the buttons out of the top bar. In a browser tab that room is no longer added, and the bottom menu is lower.
+- Text follows the width of the iPhone's screen. Boxes stay at 16 px, or iPhones zoom in.
+- Android and computers are unchanged.
+
 ## 25 December 2026, selling, profit and forecast (database update 0011)
 
 **Selling**
