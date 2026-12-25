@@ -30,7 +30,7 @@ export function MobileSidebar() {
         <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 w-80 max-w-[85vw] focus:outline-none">
           <DialogPrimitive.Title className="sr-only">{t("nav.main")}</DialogPrimitive.Title>
           <div className="flex h-full flex-col rounded-r-2xl bg-deep text-on-deep">
-            <div className="flex h-14 shrink-0 items-center justify-end px-3 pt-[env(safe-area-inset-top)]">
+            <div className="flex h-[calc(3.5rem+var(--safe-top))] shrink-0 items-center justify-end px-3 pt-[var(--safe-top)]">
               <DialogPrimitive.Close
                 className={cn(
                   "inline-flex min-h-12 w-11 items-center justify-center rounded-xl",

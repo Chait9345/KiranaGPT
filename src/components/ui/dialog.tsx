@@ -38,7 +38,7 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 w-full rounded-t-3xl bg-background px-4 pt-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-foreground sm:inset-x-auto sm:bottom-auto sm:left-[50%] sm:top-[50%] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-3xl sm:p-6",
+          "fixed inset-x-0 bottom-0 z-50 w-full rounded-t-3xl bg-background px-4 pt-6 pb-[calc(1.25rem+var(--safe-bottom))] text-foreground sm:inset-x-auto sm:bottom-auto sm:left-[50%] sm:top-[50%] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-3xl sm:p-6",
           "max-h-[calc(100dvh-1rem)] overflow-y-auto", // a long form on a phone held sideways can be scrolled
           "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           className,

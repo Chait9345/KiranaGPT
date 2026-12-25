@@ -33,7 +33,7 @@ export function MobileNav() {
     );
   };
   return (
-    <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-50 bg-deep pb-[env(safe-area-inset-bottom)] text-on-deep md:hidden">
+    <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-50 bg-deep pb-[var(--safe-bottom)] text-on-deep md:hidden">
       <div className="mx-auto grid h-[4.75rem] max-w-xl grid-cols-5 items-center">
         {left.map(place)}
         <Link href="/assistant" aria-label={`${t("bar.ask")}, ${t("nav.askKiranaGpt")}`} aria-current={pathname === "/assistant" ? "page" : undefined}

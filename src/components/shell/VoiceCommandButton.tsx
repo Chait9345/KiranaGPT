@@ -185,7 +185,7 @@ export function VoiceCommandButton() {
       </button>
 
       {toast ? (
-        <div className="pointer-events-none fixed left-1/2 top-[calc(3.75rem+env(safe-area-inset-top))] z-[60] w-[min(92vw,36rem)] -translate-x-1/2">
+        <div className="pointer-events-none fixed left-1/2 top-[calc(3.75rem+var(--safe-top))] z-[60] w-[min(92vw,36rem)] -translate-x-1/2">
           <div role="status" className="rounded-2xl bg-deep px-4 py-3 text-sm text-white ring-1 ring-white/20">
             {toast}
           </div>
