@@ -1,33 +1,39 @@
 # Completion record: phases 7, 8, 9 and 12
 
-25 December 2026, branch `refine/phase-7`. **Nothing of this is on the live site or in the live database.** Everything was tested on a private copy with made-up shops.
+25 December 2026. **Live since 11:21 am** (pull requests 3 and 4, database updates 0007 to 0010 at 11:05). Everything was tested on a private copy with made-up shops first.
 
-"Verified" means automatic tests prove it on that copy. "Awaiting live" means it must still be seen on the live site after the owner's OK.
+"Verified" means automatic tests prove it on that copy.
+
+**Seen working on the live site**, with records named "QA Test" only: a bill by words (nothing moved before the tap, one bill after it), a delivery of 10 + 2 with 10 counted (2 missing, ₹9 each), both cancelled again, a plan without enough history, profit without known costs, and Dimaag. Afterwards all items, balances, bills and payments of the shop had the same fingerprint as before.
+
+**Not yet seen live:** dates and batches, a plan with history, speech, and the demo shop, which waits for "Allow anonymous sign-ins" in Supabase.
+
+The live test found one bug that 308 automatic tests had not: a correction without the item's name was ignored silently. Fixed, see [voice-actions.md](voice-actions.md).
 
 ## What is done
 
 | Feature | State |
 |---|---|
-| **7** Sales per item and day, without closed days and empty shelves | Implemented and verified, awaiting live |
-| **7** Forecast with range and reason, measured on the past | Implemented and verified, awaiting live |
-| **7** Shops without history: no forecast, own estimate or order level | Implemented and verified, awaiting live |
-| **7** Plan within a budget, whole packs, reserve, daily needs, what is still coming | Implemented and verified, awaiting live |
-| **7** Changing, new versions, approving, sending the list | Implemented and verified, awaiting live |
-| **7** Festivals entered by the owner | Implemented and verified, awaiting live |
+| **7** Sales per item and day, without closed days and empty shelves | Implemented and verified |
+| **7** Forecast with range and reason, measured on the past | Implemented and verified |
+| **7** Shops without history: no forecast, own estimate or order level | Implemented and verified |
+| **7** Plan within a budget, whole packs, reserve, daily needs, what is still coming | Implemented and verified |
+| **7** Changing, new versions, approving, sending the list | Implemented and verified |
+| **7** Festivals entered by the owner | Implemented and verified |
 | **7** Weather, automatic festival data | Not implemented (optional in the brief) |
-| **8** What sold goods cost, weighted average, gross profit with what is unknown | Implemented and verified, awaiting live |
-| **8** Batches, expiry and best before, earliest first, throwing away | Implemented and verified, awaiting live |
-| **8** Money in stock and udhaar, slow goods, margins, what-if | Implemented and verified, awaiting live |
-| **8** Cancelling a whole bill, with its cost | Implemented and verified, awaiting live |
+| **8** What sold goods cost, weighted average, gross profit with what is unknown | Implemented and verified |
+| **8** Batches, expiry and best before, earliest first, throwing away | Implemented and verified |
+| **8** Money in stock and udhaar, slow goods, margins, what-if | Implemented and verified |
+| **8** Cancelling a whole bill, with its cost | Implemented and verified |
 | **8** A customer brings back part of a bill | **Not implemented.** Cancel the bill and make a new one |
 | **8** Damaged goods found later on the shelf | The database can do it. On the screen only for goods with a date. Otherwise correct the stock by hand, which is recorded |
 | **8** Rent, wages, electricity | Not implemented. The app says "gross profit" and what is not in it |
-| **9** Bills with several items, payments, corrections, plans by voice or text | Implemented with mock verification only. Real AI: 6 of 75 sentences measured, 5 right |
-| **9** Tap to save, bound to what was shown, one time only | Implemented and verified, awaiting live |
-| **9** Answers about profit, money, expiry, margin, balance, forecast without AI arithmetic | Implemented and verified, awaiting live |
+| **9** Bills with several items, payments, corrections, plans by voice or text | Implemented and verified. Real AI: 46 of 75 sentences measured, all right after fixes (33 of 43 on the first try) |
+| **9** Tap to save, bound to what was shown, one time only | Implemented and verified |
+| **9** Answers about profit, money, expiry, margin, balance, forecast without AI arithmetic | Implemented and verified |
 | **9** Speech in a noisy shop | Blocked: needs a phone and a shop |
 | **12** Forecast, plan, money and speed measured | Implemented and verified |
-| **12** AI usage record without any words | Implemented and verified, awaiting live |
+| **12** AI usage record without any words | Implemented and verified |
 | **12** 13-step demonstration as one test | Implemented with mock verification only (the AI's answers are fixed) |
 | **12** Pilot | Prepared in [pilot.md](pilot.md), not done |
 | **6, 10, 11** | Explicitly deferred |
@@ -94,7 +100,7 @@ The checks 1 to 18 of the first five phases are part of these runs and still pas
 | "What is the profit?" with unknown costs | "Not known", with the reason |
 | An unclear payment amount | The card asks for it |
 
-How the real AI takes such sentences is part of the 75, and not measured yet.
+How the real AI takes such sentences is part of the 75, and mostly not measured yet.
 
 ## Database
 

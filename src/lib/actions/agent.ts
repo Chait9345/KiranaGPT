@@ -9,7 +9,7 @@ import { askShopAssistant, type ChatMessage, type ChatResult } from "@/lib/actio
 import { recordPayment } from "@/lib/actions/payments";
 import { planPurchase, type SavedPlan } from "@/lib/actions/plan";
 import { checkoutPos } from "@/lib/actions/pos";
-import { correct, draftInWords, draftKey, settle, startDraft, type Draft, type Shop } from "@/lib/drafts";
+import { correct, draftInWords, draftKey, sameCard, settle, startDraft, type Draft, type Shop } from "@/lib/drafts";
 import { isId } from "@/lib/ids";
 import { readMoneyData, readProfit } from "@/lib/money-data";
 import { readExpired, readPlanData } from "@/lib/plan-data";
@@ -116,8 +116,10 @@ export async function talk(history: ChatMessage[], message: string, open: { draf
 
   if (task.kind === "change") {
     if (!current) return { ok: true, reply: say("nothingOpen") };
-    const next = await saveNext(db, user.id, current, correct(current.payload, task, shop));
-    return next ? { ok: true, draft: next, reply: next.draft.ready ? say(next.draft.kind) : say("unclear") } : failed;
+    const { draft, missed } = correct(current.payload, task, shop);
+    const same = sameCard(settle(current.payload, shop), draft);
+    const next = await saveNext(db, user.id, current, draft);
+    return next ? { ok: true, draft: next, reply: say(same ? "noChange" : missed ? "partly" : draft.ready ? draft.kind : "unclear") } : failed;
   }
   const draft = startDraft(task, shop);
   if (!draft) return { ok: true, reply: say("sayMore") };
@@ -126,7 +128,7 @@ export async function talk(history: ChatMessage[], message: string, open: { draf
     console.error("Draft not saved", error.code);
     return failed;
   }
-  return { ok: true, draft: { id: String(data.id), version: Number(data.version), draft }, reply: draft.ready ? say(draft.kind) : say("unclear") };
+  return { ok: true, draft: { id: String(data.id), version: Number(data.version), draft }, reply: say(!draft.ready ? "unclear" : task.doubtful ? "partly" : draft.kind) };
 }
 
 export type Choice = { item?: { place: number; id?: string; quantity?: number; remove?: boolean }; customer?: string; pay?: "cash" | "upi" | "udhaar"; amount?: number };

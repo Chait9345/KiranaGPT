@@ -2,7 +2,14 @@
 
 What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 2026 is the starting point (commit `b7cf53f`, 23 August 2026).
 
-## 25 December 2026, demand, money and voice actions (not live yet)
+## 25 December 2026, corrections by voice (after the first live test)
+
+- "Do nahi, teen kar do" now changes the bill. Before, it was ignored without a word. When a correction is not understood, the app says that nothing changed.
+- "Paune do" is 1.75, also when the AI copies only "do". Cash, UPI or udhaar count only when they were said.
+- Customers are found when the name is said in Hindi and saved in English letters, or the other way round.
+- Answers to Hinglish commands come in Hinglish.
+
+## 25 December 2026, demand, money and voice actions
 
 - **What to buy:** a plan within a budget, with a reason for each line. It never spends more, never breaks a pack and never changes stock.
 - **How long the stock lasts**, as a range, only for items with enough sales.

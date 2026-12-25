@@ -59,6 +59,42 @@ export function spokenNumber(said: string): number | null {
 }
 
 const pieces = (text: string) => plain(text).replace(/(\d),(?=\d)/g, "$1").match(/\d+(?:\.\d+)?|[\p{L}\p{M}]+/gu) ?? [];
+// "Likh do" and "teen kar do" ask for something to be done. That do is not the number two.
+const VERB = /(^|\s)(de|kar|bana|likh|hata|laga|daal|dal|bata|jod|rakh|nikal|दे|कर|बना|लिख|हटा|लगा|डाल|बता|जोड|जोड़|रख|निकाल) (do|दो)(?!\s+(?:kilo|kg|gram|litre|liter|packet|pcs|piece|darjan|dozen|sau|hazaar|hazar|किलो|ग्राम|लीटर|पैकेट|दर्जन|सौ|हज़ार|हजार))(?=\s|$)/gu;
+
+const isNumber = (word: string) => BEFORE.has(word) || spokenNumber(word) !== null;
+
+/** Every number in a sentence, each one as long as it goes: "paune do kilo aur teen" has 1.75 and 3, not 2. */
+export function numbersIn(sentence: string): Array<{ words: string[]; n: number }> {
+  const words = pieces(pieces(sentence).join(" ").replace(VERB, "$1$2"));
+  const found: Array<{ words: string[]; n: number }> = [];
+  for (let at = 0; at < words.length;) {
+    let length = 0, n = 0;
+    for (let l = 1; l <= 7 && at + l <= words.length; l++) {
+      const last = words[at + l - 1];
+      if (!isNumber(last) && !(l > 1 && AND.has(last))) break;
+      const value = AND.has(last) ? null : spokenNumber(words.slice(at, at + l).join(" "));
+      if (value !== null) [length, n] = [l, value];
+    }
+    if (length) found.push({ words: words.slice(at, at + length), n });
+    at += length || 1;
+  }
+  return found;
+}
+
+/**
+ * The number the AI read, but only when that same number was really said: "ek",
+ * "एक" and "1" are one number. When it copied only half of one, like "do" out of
+ * "paune do", the whole one counts.
+ */
+export function numberSaid(read: string, whole: string): number | null {
+  const n = spokenNumber(read), said = numbersIn(whole);
+  if (n === null) return null;
+  if (said.some((number) => number.n === n)) return n;
+  const around = said.filter((number) => pieces(read).every((word) => number.words.includes(word)));
+  return around.length === 1 ? around[0].n : null;
+}
+
 /** True when every word is really in what was said, so the AI cannot add a number of its own. */
 export function wasSaid(part: string, whole: string): boolean {
   const said = new Set(pieces(whole));

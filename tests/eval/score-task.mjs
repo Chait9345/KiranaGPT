@@ -22,7 +22,7 @@ export async function runPhrase(phrase, shop, log) {
   const quick = quickTask(phrase.said);
   const asked = !quick && (words !== null || looksLikeTask(phrase.said));
   const task = quick ?? (asked ? await understandTask(phrase.said, words, log) : { ...noTask });
-  const draft = kindsWithDraft.includes(task.kind) ? startDraft(task, shop) : task.kind === "change" && open ? correct(open, task, shop) : null;
+  const draft = kindsWithDraft.includes(task.kind) ? startDraft(task, shop) : task.kind === "change" && open ? correct(open, task, shop).draft : null;
   return { ...score(phrase, task, draft, shop), withoutAi: !asked, task };
 }
 

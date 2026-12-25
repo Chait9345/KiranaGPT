@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spokenNumber, wasSaid } from "../../src/lib/spoken-number.ts";
+import { numberSaid, numbersIn, spokenNumber, wasSaid } from "../../src/lib/spoken-number.ts";
 import { looksLikeTask, noTask, quickTask, toTask } from "../../src/lib/agent-ai.ts";
 import { balanceAnswer, profitAnswer } from "../../src/lib/agent-answers.ts";
 import { agentWords, sayIn } from "../../src/lib/agent-words.ts";
-import { correct, draftInWords, draftKey, settle, startDraft } from "../../src/lib/drafts.ts";
+import { sameSound } from "../../src/lib/letters.ts";
+import { correct, draftInWords, draftKey, peopleNamed, sameCard, settle, startDraft } from "../../src/lib/drafts.ts";
 
 test("numbers the way they are said in a shop", () => {
   for (const [said, n] of Object.entries({
@@ -41,7 +42,7 @@ test("clear questions need no AI, and nothing else is taken for one", () => {
 test("the AI can only copy: numbers, items and people it made up are dropped", () => {
   const said = "do kilo chawal aur dhai kilo cheeni ka bill";
   const task = toTask(answer("sell", { b_items: [row("chawal", "rice", "do", "kg"), row("cheeni", "sugar", "2.5", "kg"), row("ghee", "ghee", "do", "kg")], c_customer: "Ravi", f_amount: "9000" }), said);
-  assert.deepEqual(task.items.map((i) => [i.names[0], i.quantity]), [["chawal", 2], ["cheeni", null]]); // 2.5 was not said, dhai was
+  assert.deepEqual(task.items.map((i) => [i.names[0], i.quantity]), [["chawal", 2], ["cheeni", 2.5]]); // dhai and 2.5 are one number
   assert.deepEqual([task.customer, task.amount, task.doubtful], [[], null, true]);
   for (const wrong of [null, "x", [], { a_task: "drop table", b_items: "x" }]) assert.equal(toTask(wrong, said).kind, "ask");
 });
@@ -59,7 +60,7 @@ test("a spoken bill: units, several items, and nothing is guessed", () => {
 });
 
 test("grams, whole things, too little stock, a limit, and people with one name", () => {
-  const sale = (name, english, quantity, unit, more = {}) => startDraft(toTask(answer("sell", { b_items: [row(name, english, quantity, unit)], e_pay: "cash", ...more }), `${name} ${quantity} ${unit} Asha Gupta udhaar`), shop());
+  const sale = (name, english, quantity, unit, more = {}) => startDraft(toTask(answer("sell", { b_items: [row(name, english, quantity, unit)], e_pay: "cash", ...more }), `${name} ${quantity} ${unit} Asha Gupta ${"e_pay" in more ? more.e_pay ?? "" : "cash"}`), shop());
   assert.deepEqual([sale("chawal", "rice", "250", "g")].map((d) => [d.items[0].quantity, d.total, d.ready])[0], [0.25, 22.5, true]);
   assert.equal(sale("biscuit", "biscuit", "dhai", "pcs").items[0].problem, "quantity");
   assert.equal(sale("biscuit", "biscuit", "do", "kg").items[0].problem, "unit");
@@ -76,7 +77,7 @@ test("grams, whole things, too little stock, a limit, and people with one name",
 
 test("corrections change only what was said", () => {
   const first = startDraft(toTask(answer("sell", { b_items: [row("chawal", "rice", "do", "kg"), row("biscuit", "biscuit", "teen", "pcs")], e_pay: "cash" }), "do kilo chawal teen biscuit cash"), shop());
-  const say = (draft, sentence, more) => correct(draft, toTask(answer("change", more), sentence), shop());
+  const say = (draft, sentence, more) => correct(draft, toTask(answer("change", more), sentence), shop()).draft;
   const three = say(first, "chawal do nahi teen kilo", { b_items: [row("chawal", "rice", "teen", "kg")] });
   assert.deepEqual(three.items.map((i) => i.quantity), [3, 3]);
   const less = say(three, "biscuit hata do", { b_items: [row("biscuit", "biscuit", null, null, true)] });
@@ -129,4 +130,41 @@ test("answers from the records say what is not known", () => {
 test("the suggestions in both languages are understood without the AI", () => {
   for (const s of ["What should I buy with ₹5,000?", "₹5,000 में क्या ख़रीदूँ?"]) assert.deepEqual([quickTask(s)?.kind, quickTask(s)?.amount], ["plan", 5000], s);
   for (const s of ["How much profit did I make today?", "आज कितना मुनाफ़ा हुआ?"]) assert.deepEqual([quickTask(s)?.kind, quickTask(s)?.period], ["profit", "today"], s);
+});
+
+test("a correction without the item's name: only when it is clear, and never silently ignored", () => {
+  const start = (rows, words) => startDraft(toTask(answer("sell", { b_items: rows, e_pay: "cash" }), words), shop());
+  const fix = (draft, sentence, rows, more = {}) => { const r = correct(draft, toTask(answer("change", { b_items: rows, ...more }), sentence), shop()); return { ...r, same: sameCard(draft, r.draft), amounts: r.draft.items.map((i) => i.quantity) }; };
+  const one = start([row("biscuit", "biscuit", "do", "pcs")], "do biscuit cash");
+  const two = start([row("biscuit", "biscuit", "do", "pcs"), row("chawal", "rice", "do", "kg")], "do biscuit do kilo chawal cash");
+  // Seen on the live site on 25 December: the name comes from the open bill, not from the sentence.
+  for (const name of ["Parle-G Biscuit", "biscuit", ""]) assert.deepEqual([fix(one, "do nahi, teen kar do", [row(name, name, "teen", "pcs")])].map((r) => [r.amounts, r.missed, r.same])[0], [[3], false, false], name);
+  assert.deepEqual([fix(one, "do nahi, teen kar do", [row("biscuit", "biscuit", "3", null)])].map((r) => r.amounts)[0], [3]);
+  assert.deepEqual([fix(one, "do nahi, teen kar do", [], { f_amount: "teen" })].map((r) => r.amounts)[0], [3]);
+  // The AI wrote the name in other letters than the owner.
+  assert.deepEqual(fix(two, "बिस्कुट हटा दो", [row("Parle-G Biscuit", "biscuit", null, null, true)]).draft.items.map((i) => i.name), ["Rice"]);
+  // Two items on the bill, or another item than the one on it: nothing changes, and it is noticed.
+  for (const r of [fix(two, "do nahi, teen kar do", [row("biscuit", "biscuit", "teen", "pcs")]), fix(one, "do nahi, teen kar do", [row("ghee", "ghee", "teen", "pcs")])]) assert.deepEqual([r.amounts[0], r.missed, r.same], [2, true, true]);
+});
+
+test("a number counts when it was said, in words or digits, and 'likh do' is not two", () => {
+  for (const [read, sentence, n] of [["1", "ek QA Test Biscuit ka bill cash", 1], ["एक", "1 biscuit", 1], ["2.5", "dhai kilo atta", 2.5], ["500", "Gupta ne paanch sau diye", 500], ["do", "do kilo chawal de do", 2], ["2", "do kilo likh do", 2],
+    ["do", "chawal udhaar mein likh do", null], ["2", "चावल दे दो", null], ["3", "do kilo chawal", null], ["10", "ek kilo", null], ["do", "teen kar do", null], ["1500", "dedh hazaar", 1500]]) assert.equal(numberSaid(read, sentence), n, `${read} in ${sentence}`);
+});
+
+test("the same name in Hindi and in English letters", () => {
+  for (const [a, b] of [["गुप्ता", "Gupta"], ["आशा", "Asha"], ["शर्मा", "Sharma"], ["वर्मा", "Verma"], ["मोहन", "Mohan"], ["पांडे", "Pandey"], ["सुनीता", "Sunita"], ["छोटू", "Chhotu"], ["चौधरी", "Chaudhary"], ["ज़ाकिर", "Zakir"], ["लक्ष्मी", "Laxmi"]]) assert.ok(sameSound(a, b), `${a} ${b}`);
+  for (const [a, b] of [["गुप्ता", "Verma"], ["आशा", "Usman"], ["शर्मा", "Sunita"], ["Gupta", "Gupte"], ["ऋ", "R"]]) assert.ok(!sameSound(a, b), `${a} ${b}`);
+  assert.deepEqual(peopleNamed(["आशा"], shop().customers).map((c) => c.id), ["c4", "c5"]);
+  const paid = startDraft(toTask(answer("payment", { c_customer: "Gupta", f_amount: "पाँच सौ" }), "गुप्ता जी ने पाँच सौ रुपये दिए"), shop());
+  assert.deepEqual([paid.customer.id, paid.amount], ["c3", 500]);
+  assert.deepEqual(toTask(answer("payment", { c_customer: "Verma", f_amount: "500" }), "गुप्ता जी ने 500 दिए").customer, []); // not said
+});
+
+test("half of a number is never taken for all of it, and paying counts only when it was said", () => {
+  assert.deepEqual(numbersIn("paune do kilo dal, saadhe teen kilo atta aur do sau gram chini").map((x) => x.n), [1.75, 3.5, 200]);
+  assert.deepEqual(numbersIn("do nahi teen kar do").map((x) => x.n), [2, 3]);
+  for (const [read, sentence, n] of [["do", "paune do kilo toor dal", 1.75], ["paanch", "paanch sau rupaye", 500], ["teen", "saadhe teen kilo", 3.5], ["do", "do biscuit aur paune do kilo dal", 2]]) assert.equal(numberSaid(read, sentence), n, sentence);
+  const pay = (sentence, e_pay = null) => toTask(answer("sell", { b_items: [row("chawal", "rice", "do", "kg")], e_pay }), sentence).pay;
+  assert.deepEqual([pay("Sharma ko do kilo chawal udhaar mein de do"), pay("शर्मा जी को दो किलो चावल उधार में दे दो"), pay("do kilo chawal ka bill", "cash"), pay("do kilo chawal UPI se", "upi"), pay("cash nahi udhaar", "udhaar"), pay("cash nahi")], ["udhaar", "udhaar", null, "upi", "udhaar", null]);
 });

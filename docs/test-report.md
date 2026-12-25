@@ -54,7 +54,7 @@ Except for the real invoices, all of it is made-up data. Do not quote these numb
 
 Only with records named "QA Test". On 24 December: a cash sale, an udhaar sale, a UPI sale that was then cancelled, a payment, and taking that payment back. Items, customers and bills of the real shop were compared before and after database update 0006 and did not change.
 
-Receiving goods, voice, the demo shop and the new Hindi have **not** been on the live site yet.
+On 25 December, after updates 0007 to 0010: a delivery, a bill by words, a correction, a plan, profit and Dimaag. Both test records were cancelled again, and all records of the shop had the same fingerprint before and after. The demo shop waits for a switch in Supabase. Speech and the new Hindi have **not** been checked on the live site yet.
 
 ## What only a person can check
 
