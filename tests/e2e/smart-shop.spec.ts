@@ -111,7 +111,7 @@ test("the AI says what sells for a festival, only the shop's own items get a for
   await signIn(page, "audit", "/plan");
   const before = await page.locator("main").getByText("Soap").count();
   expect(before).toBeGreaterThan(0);
-  await bench("ai", { replies: [{ content: { goods: [{ a_number: 99, b_name: "Modak mould", c_percent_more: 900, d_why: "Used to shape modak." }, { a_number: 1, b_name: "x", c_percent_more: 100, d_why: "People buy more of it." }] } }] });
+  await bench("ai", { replies: [{ content: { goods: [{ a_number: 99, b_name: "Modak mould", c_more: "much", d_why: "Used to shape modak." }, { a_number: 1, b_name: "x", c_more: "clear", d_why: "People buy more of it." }, { a_number: 0, b_name: "Gold", c_more: "900", d_why: "x" }] } }] });
   await page.getByText("Another festival or event").click();
   await page.getByLabel("Name, like Mela or Teej").fill("Village mela");
   const today = new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
@@ -119,7 +119,8 @@ test("the AI says what sells for a festival, only the shop's own items get a for
   await page.getByRole("button", { name: "Ask AI", exact: true }).click();
   await expect(page.getByText(/^Village mela:/)).toBeVisible();
   await expect(page.getByText("Modak mould")).toBeVisible();
-  await expect(page.getByText("+150% (estimate)")).toBeVisible(); // never more than that
+  await expect(page.locator("details").filter({ hasText: "Village mela:" }).getByRole("listitem").filter({ hasText: "Modak mould" }).getByText("+80% (estimate)")).toBeVisible(); // the app sets the number, not the AI
+  await expect(page.getByText("Gold")).toHaveCount(0); // an answer that is not one of the three is dropped
   await expect(page.getByText("Not in your shop").first()).toBeVisible();
   const calls = async () => (await bench<Array<{ ai?: unknown }>>("calls")).filter((c) => c.ai).length;
   const asked = await calls();

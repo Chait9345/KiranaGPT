@@ -216,7 +216,7 @@ const en = {
   "landing.insights": "AI Insights",
   "landing.insightsText": "What to do first today - goods a supplier still owes you, items running out and udhaar to collect, picked from your own data.",
   "landing.voice": "Voice Commands",
-  "landing.voiceText": "\"Add 5kg sugar\" or \"sell rice\" - hold the mic button and speak instead of tapping through menus.",
+  "landing.voiceText": "\"Add 5kg sugar\" or \"sell rice\" - tap the mic and speak instead of tapping through menus.",
   "landing.ask": "Ask KiranaGPT",
   "landing.askText": "A chat assistant that actually answers from your own data - \"who owes me the most?\", \"what's low in stock?\"",
 
@@ -1115,7 +1115,7 @@ const hi: Record<TranslationKey, string> = {
   "landing.insights": "AI इनसाइट्स",
   "landing.insightsText": "आज सबसे पहले क्या करें - सप्लायर से बाकी माल, ख़त्म होता सामान और वसूलने वाला उधार, आपके अपने रिकॉर्ड से।",
   "landing.voice": "बोलकर काम",
-  "landing.voiceText": "\"5 किलो चीनी जोड़ो\" या \"चावल बेचो\" - मेनू में ढूँढने के बजाय माइक का बटन दबाकर बोलें।",
+  "landing.voiceText": "\"5 किलो चीनी जोड़ो\" या \"चावल बेचो\" - मेनू में ढूँढने के बजाय माइक दबाकर बोलें।",
   "landing.ask": "KiranaGPT से पूछें",
   "landing.askText": "चैट असिस्टेंट जो आपके अपने रिकॉर्ड से जवाब देता है - \"सबसे ज़्यादा उधार किसका है?\", \"क्या कम बचा है?\"",
 

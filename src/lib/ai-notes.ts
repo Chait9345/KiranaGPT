@@ -19,6 +19,6 @@ export async function keepNote(db: SupabaseClient, owner: string, kind: string, 
 
 /** What the AI already said about festivals that are not over. */
 export async function readIdeas(db: SupabaseClient, owner: string, today: string): Promise<Ideas[]> {
-  const { data } = await db.from("ai_notes").select("body").eq("owner_id", owner).like("kind", "festival:%").order("created_at", { ascending: false }).limit(30);
+  const { data } = await db.from("ai_notes").select("body").eq("owner_id", owner).like("kind", "sells:%").order("created_at", { ascending: false }).limit(30);
   return (data ?? []).map((row) => row.body as Ideas).filter((idea) => Array.isArray(idea?.goods) && typeof idea.to === "string" && idea.to >= today);
 }

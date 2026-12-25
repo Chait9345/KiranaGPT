@@ -72,9 +72,9 @@ Only with records named "QA Test". On 24 December: a cash sale, an udhaar sale, 
 
 On 25 December, after updates 0007 to 0010: a delivery, a bill by words, a correction, a plan, profit and Dimaag. Both test records were cancelled again, and all records of the shop had the same fingerprint before and after. The demo shop waits for a switch in Supabase. Speech and the new Hindi have **not** been checked on the live site yet.
 
-## Smart shop changes (branch feature/smart-shop, not live yet)
+## Smart shop changes (live since 25 December, 17:01)
 
-25 December, private copy with made-up shops: 107 unit, 100 database and 132 browser tests passed. Database update 0011 was run only on the private copy. **Not checked:** real AI answers about festivals and first guesses, the real weather service, a UPI QR scanned with a real UPI app, and the microphone on a real phone.
+25 December, private copy with made-up shops: 107 unit, 100 database and 132 browser tests passed. Database update 0011 was applied at 16:45, and all records were the same before and after. On the live site Home, Sell, What to buy, Profit, prices and offers opened, and the real AI gave first guesses and Lohri goods. Its percentages were far too high, so now it only picks one of three strengths and the app sets the number. **Not checked:** the real weather service, a UPI QR scanned with a real UPI app, and the microphone on a real phone.
 
 ## What only a person can check
 
