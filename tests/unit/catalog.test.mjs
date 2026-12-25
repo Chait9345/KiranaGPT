@@ -58,6 +58,14 @@ test('name and code query stays quoted even with commas and quotes',async()=>{
   const scoped=fixture(q=>assert.equal(q.get('or'),'('+'item_name.ilike.'+JSON.stringify('%'+term+'%')+',barcode.eq.'+JSON.stringify(term)+')'));
   assert.equal((await readPage(scoped,owner,'inventory',term,null)).ok,true);
 });
+test('a search also looks for the other names of a thing, at the start of a word only',async()=>{
+  const scoped=fixture(q=>{
+    const looksFor=q.get('or');
+    for(const part of ['item_name.ilike."%jaggery%"','item_name.ilike."gur%"','item_name.ilike."% gur%"','item_name.ilike."गुड%"']) assert.ok(looksFor.includes(part),part);
+    assert.ok(!looksFor.includes('"%gur%"')); // Yogurt is not jaggery
+  });
+  assert.equal((await readPage(scoped,owner,'inventory','jaggery',null)).ok,true);
+});
 test('a failed read is distinguishable from a new shop',async()=>{
   const fail=fixture(()=>{}, {code:'42703',message:'missing column'},400);
   assert.deepEqual(await readPage(fail,owner,'inventory','',null),{ok:false});

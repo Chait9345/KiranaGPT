@@ -1,44 +1,48 @@
 "use server";
 
-import { aiErrorCode, askAI, extractJson, type AiErrorCode } from "@/lib/ai";
+import { aiErrorCode, type AiErrorCode } from "@/lib/ai";
 import { requireAiAccess } from "@/lib/ai-access";
-import { getLocale } from "@/lib/i18n/server";
+import { quantityText } from "@/lib/quantity";
+import { readStock } from "@/lib/shop-data";
+import { spokenItems, spokenQuantity } from "@/lib/voice";
+import { understand, type VoiceAction } from "@/lib/voice-ai";
 
-const ACTIONS = ["add_stock", "sell", "check_stock", "open_inventory", "open_ledger", "unknown"] as const;
-
-export type VoiceIntent = { action: (typeof ACTIONS)[number]; item: string; quantity: number | null; unit: string };
-type VoiceIntentResult = { ok: true; intent: VoiceIntent } | { ok: false; error: AiErrorCode | "signin" };
+export type VoiceIntent = {
+  action: VoiceAction;
+  /** The item in the owner's own words, and a word that finds it with search. */
+  item: string;
+  search: string;
+  /** Items in the shop that fit, best first. Never picked for the owner when there are more. */
+  matches: Array<{ id: string; name: string; left: string; price: number }>;
+  /** In the item's own unit when exactly one item fits. */
+  quantity: number | null;
+  unit: string;
+};
+type VoiceIntentResult = { ok: true; intent: VoiceIntent } | { ok: false; error: AiErrorCode | "signin" | "shopData" };
 
 export async function parseVoiceIntent(transcript: string): Promise<VoiceIntentResult> {
-  const text = String(transcript ?? "").trim().slice(0, 200);
-  if (!text) return { ok: true, intent: { action: "unknown", item: "", quantity: null, unit: "" } };
+  const heard = String(transcript ?? "").trim().slice(0, 200);
+  const nothing: VoiceIntent = { action: "unknown", item: "", search: "", matches: [], quantity: null, unit: "" };
+  if (!heard) return { ok: true, intent: nothing };
 
   const access = await requireAiAccess();
   if (!access.ok) return access;
 
   try {
-    const locale = await getLocale();
-    const raw = extractJson(await askAI({
-      json: true,
-      system:
-        "Turn a shopkeeper's spoken command into JSON. " +
-        (locale === "hi" ? "It is probably Hindi or Hinglish. " : "It is probably Indian English. ") +
-        `Reply with one JSON object: {"action": one of ${JSON.stringify(ACTIONS)}, "item": string or null, "quantity": number or null, "unit": string or null}. ` +
-        "Use \"unknown\" when unsure.",
-      text: JSON.stringify(text),
-      maxTokens: 512,
-      timeoutMs: 15_000,
-    })) as Record<string, unknown>;
+    const [{ action, item, names, quantity, unit }, items] = await Promise.all([understand(heard), readStock(access.db, access.user.id)]);
+    if (!["add_stock", "sell", "check_stock"].includes(action)) return { ok: true, intent: { ...nothing, action } };
+    if (!items) return { ok: false, error: "shopData" };
 
-    const action = ACTIONS.find((a) => a === raw?.action) ?? "unknown";
-    const quantity = Number(raw?.quantity);
+    const found = spokenItems([item, ...names], items.map((i) => ({ ...i, name: i.item_name })));
+    const one = found.length === 1 ? found[0] : null;
+    // The search box looks for these letters in the name, so it gets the word that is really there.
+    const search = one?.name ?? [item, ...names].find((name) => name && found.some((i) => i.name.toLowerCase().includes(name.toLowerCase()))) ?? found[0]?.name ?? item;
     return {
       ok: true,
       intent: {
-        action,
-        item: typeof raw?.item === "string" ? raw.item.trim().slice(0, 80) : "",
-        quantity: raw?.quantity != null && Number.isFinite(quantity) && quantity > 0 ? quantity : null,
-        unit: typeof raw?.unit === "string" ? raw.unit.trim().slice(0, 20) : "",
+        action, item: item || names[0] || "", search, unit,
+        matches: found.map((i) => ({ id: i.id, name: i.name, left: quantityText(i.stock_level, i.unit_type), price: i.price_per_unit })),
+        quantity: one ? spokenQuantity(quantity, unit, one.unit_type) : quantity,
       },
     };
   } catch (error) {

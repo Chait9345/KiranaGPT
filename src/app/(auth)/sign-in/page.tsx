@@ -2,7 +2,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormError } from "@/components/ui/field";
 import { signInWithPassword } from "@/lib/actions/auth";
+import { authMessage } from "@/lib/auth-message";
+import { getTranslate } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function SignInPage({
@@ -12,7 +15,7 @@ export default async function SignInPage({
 }) {
   const params = (await searchParams) ?? {};
   const rawError = params.error;
-  const error = typeof rawError === "string" ? rawError : undefined;
+  const error = typeof rawError === "string" ? authMessage(rawError) : undefined;
 
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
@@ -20,17 +23,19 @@ export default async function SignInPage({
     redirect("/dashboard");
   }
 
+  const t = await getTranslate();
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Sign in</CardTitle>
-        <CardDescription>Use your email and password to continue.</CardDescription>
+        <CardTitle as="h1">{t("auth.signIn")}</CardTitle>
+        <CardDescription>{t("auth.signInHint")}</CardDescription>
       </CardHeader>
       <CardContent>
         <form action={signInWithPassword} className="grid gap-4">
           <div className="grid gap-2">
             <label htmlFor="email" className="text-sm font-medium">
-              Email
+              {t("auth.email")}
             </label>
             <input
               id="email"
@@ -44,7 +49,7 @@ export default async function SignInPage({
 
           <div className="grid gap-2">
             <label htmlFor="password" className="text-sm font-medium">
-              Password
+              {t("auth.password")}
             </label>
             <input
               id="password"
@@ -56,23 +61,19 @@ export default async function SignInPage({
             />
           </div>
 
-          {error ? (
-            <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {decodeURIComponent(error)}
-            </div>
-          ) : null}
+          <FormError>{error ? t(error) : null}</FormError>
 
           <button
             type="submit"
             className="h-10 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
           >
-            Sign in
+            {t("auth.signIn")}
           </button>
 
           <div className="text-sm text-muted-foreground">
-            New here?{" "}
+            {t("auth.newHere")}{" "}
             <Link href="/sign-up" className="text-primary">
-              Create an account
+              {t("auth.createLink")}
             </Link>
           </div>
         </form>

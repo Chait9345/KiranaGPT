@@ -26,9 +26,9 @@ function models(kind: "text" | "vision"): string[] {
 
 // Reasoning models spend tokens on hidden thinking before they answer. Reading
 // a bill or a short question does not need it, and it causes timeouts.
-function reasoning(model: string): Record<string, string> {
+function reasoning(model: string, think: boolean): Record<string, string> {
   if (model.startsWith("qwen/")) return { reasoning_effort: "none" };
-  if (model.startsWith("openai/gpt-oss")) return { reasoning_effort: "low" };
+  if (model.startsWith("openai/gpt-oss")) return { reasoning_effort: think ? "medium" : "low" };
   return {};
 }
 
@@ -39,10 +39,19 @@ type AskInput = {
   image?: string;
   /** Ask for a JSON object, or for one that follows this schema exactly. */
   json?: true | { name: string; schema: Record<string, unknown> };
+  /** For choosing and explaining, where a second more is worth a better answer. */
+  think?: boolean;
   maxTokens?: number;
   /** Total time for all attempts together. */
   timeoutMs?: number;
 };
+
+/** Free plans allow only a few photos a minute. The provider says how long to wait, for example 17 s. */
+function waitFor(error: unknown): number {
+  const headers = (error as { headers?: Headers | Record<string, string> })?.headers;
+  const seconds = Number(headers instanceof Headers ? headers.get("retry-after") : headers?.["retry-after"]);
+  return Number.isFinite(seconds) && seconds > 0 ? (seconds + 0.5) * 1000 : Infinity;
+}
 
 export async function askAI(input: AskInput): Promise<string> {
   const apiKey = process.env.GROQ_API_KEY;
@@ -55,7 +64,10 @@ export async function askAI(input: AskInput): Promise<string> {
     : input.text;
 
   let code: AiErrorCode = "aiFailed";
-  for (const model of models(input.image ? "vision" : "text")) {
+  const queue = models(input.image ? "vision" : "text");
+  let waits = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const model = queue[i];
     const left = deadline - Date.now();
     if (left < 1_500) break;
     try {
@@ -63,7 +75,9 @@ export async function askAI(input: AskInput): Promise<string> {
         model,
         max_completion_tokens: input.maxTokens ?? 1024,
         messages: [{ role: "system", content: input.system }, { role: "user", content: user }],
-        ...reasoning(model),
+        // The same bill or question should give the same answer every time.
+        temperature: 0,
+        ...reasoning(model, input.think === true),
         ...(input.json === true ? { response_format: { type: "json_object" } } : {}),
         ...(typeof input.json === "object"
           ? { response_format: { type: "json_schema", json_schema: { ...input.json, strict: true } } }
@@ -77,6 +91,13 @@ export async function askAI(input: AskInput): Promise<string> {
       const name = error instanceof Error ? error.name : "unknown";
       console.error("AI request failed", model, status ?? name);
       code = status === 429 ? "aiBusy" : /timeout/i.test(name) || /timed out/i.test(String(error)) ? "aiTimeout" : "aiFailed";
+      // Every model is busy. Wait, when there is still time for an answer after it.
+      const pause = status === 429 && i === queue.length - 1 && waits < 2 ? waitFor(error) : Infinity;
+      if (Date.now() + pause + 8_000 < deadline) {
+        waits++;
+        await new Promise((resolve) => setTimeout(resolve, pause));
+        i--;
+      }
     }
   }
   throw new AiError(code);

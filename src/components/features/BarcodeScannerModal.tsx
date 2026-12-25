@@ -43,7 +43,7 @@ export function BarcodeScannerModal({ open, onOpenChange, ...rest }: Props) {
   useBackToClose(open, () => onOpenChange(false));
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t("scanner.title")}</DialogTitle>
           <DialogDescription className={rest.paused ? "sr-only" : undefined}>{t("scanner.hint")}</DialogDescription>

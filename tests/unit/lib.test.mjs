@@ -6,7 +6,7 @@ import { maskedPhone, whatsappLink, whatsappNumber } from "../../src/lib/phone.t
 import { quantityText, readQuantity } from "../../src/lib/quantity.ts";
 import { toSavedBill } from "../../src/lib/bills.ts";
 import { questionLanguage } from "../../src/lib/question-language.ts";
-import { creditFacts, overdue, salesBetween, stockFacts, toBill, toCustomer, toStockItem } from "../../src/lib/shop-facts.ts";
+import { bestSellers, collectedSince, creditFacts, overdue, salesBetween, standingPayments, stockFacts, toBill, toCustomer, toPayment, toStockItem } from "../../src/lib/shop-facts.ts";
 import { barcodeSpellings, readScannedCode, readTypedCode } from "../../src/lib/barcode.ts";
 import { parseCustomerEdit, parseItemForm, parseNewCustomer, parseShop } from "../../src/lib/forms.ts";
 
@@ -69,6 +69,13 @@ test("sales split into cash, UPI and udhaar for the right day, without cancelled
   ];
   assert.deepEqual(salesBetween(bills, istDayStart(now)), { bills: 3, total: 160.75, cash: 50, upi: 20.25, udhaar: 90.5 });
   assert.deepEqual(salesBetween(bills, istDayStart(now, 1), istDayStart(now)), { bills: 1, total: 10, cash: 10, upi: 0, udhaar: 0 });
+});
+
+test("a payment that was taken back no longer counts and is no longer listed", () => {
+  const payment = (id, amount, more = {}) => toPayment({ id, customer_name: "Asha", created_at: "2026-12-24T18:45:00Z", amount, method: "upi", ...more });
+  const payments = [payment("c", "5", { undoes: "a" }), payment("b", "20.5", { method: "cash" }), payment("a", "5")];
+  assert.deepEqual(collectedSince(payments, new Date("2026-12-24T00:00:00Z")), { total: 20.5, cash: 20.5, upi: 0 });
+  assert.deepEqual(standingPayments(payments).map((p) => [p.id, p.customer]), [["b", "Asha"]]);
 });
 
 test("amounts of goods read the way a shopkeeper says them", () => {
@@ -179,4 +186,15 @@ test("the app knows whether a question is English, Hindi or Hinglish", () => {
   for (const question of ["How much did I sell today?", "Who owes me the most udhaar?", "Which bills were cancelled today?", "What is low in stock?", "Show me sales by day", "Is Kam a customer?", ""]) {
     assert.equal(questionLanguage(question), "english", question);
   }
+});
+
+test("best sellers add up the same item over many bills, without cancelled ones", () => {
+  const bill = (created_at, items, cancelled = false) => ({ id: created_at, no: 1, created_at, payment: "cash", total_amount: 0, customer_id: null, cancelled, items });
+  const line = (item_name, quantity, amount, unit = "pcs") => ({ item_name, unit, quantity, amount });
+  const bills = [
+    bill("2026-12-24T05:00:00Z", [line("Rice", 0.25, 22.5, "kg"), line("Soap", 2, 50)]), bill("2026-12-23T05:00:00Z", [line("Rice", 1.1, 99, "kg")]),
+    bill("2026-12-23T06:00:00Z", [line("Soap", 99, 2475)], true), bill("2026-11-01T05:00:00Z", [line("Soap", 50, 1250)]),
+  ];
+  assert.deepEqual(bestSellers(bills, new Date("2026-12-20T00:00:00Z")), [line("Rice", 1.35, 121.5, "kg"), line("Soap", 2, 50)]);
+  assert.deepEqual(bestSellers(bills, new Date("2026-12-20T00:00:00Z"), 1).map((l) => l.item_name), ["Rice"]);
 });

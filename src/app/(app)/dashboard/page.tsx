@@ -3,20 +3,25 @@ import { redirect } from "next/navigation";
 import { DashboardEliteGrid, type ActivityItem } from "@/components/features/DashboardEliteGrid";
 import { getTranslate } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
-import { readCustomers, readStock } from "@/lib/shop-data";
-import { creditFacts, stockFacts } from "@/lib/shop-facts";
+import { readShopNow } from "@/lib/read-todo";
+import { readBillsSince, readPaymentsSince } from "@/lib/shop-data";
+import { collectedSince, creditFacts, salesBetween, stockFacts } from "@/lib/shop-facts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { formatIst } from "@/lib/time";
+import { formatIst, istDayStart } from "@/lib/time";
+import { firstOnes, todoRow } from "@/lib/todo";
 
 export default async function DashboardPage() {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/sign-in");
 
-  const t = await getTranslate();
-  const [items, customers, recentItems, recentCustomers] = await Promise.all([
-    readStock(supabase, user.id),
-    readCustomers(supabase, user.id),
+  const now = new Date();
+  const dayStart = istDayStart(now);
+  const [t, { items, customers, todos, complete }, bills, payments, recentItems, recentCustomers] = await Promise.all([
+    getTranslate(),
+    readShopNow(supabase, user.id, now),
+    readBillsSince(supabase, user.id, dayStart),
+    readPaymentsSince(supabase, user.id, dayStart),
     supabase.from("inventory").select("id,item_name,stock_level,price_per_unit,last_updated").eq("owner_id", user.id)
       .order("last_updated", { ascending: false, nullsFirst: false }).limit(5),
     supabase.from("khatabook").select("id,customer_name,total_debt,last_transaction_at").eq("owner_id", user.id)
@@ -37,10 +42,11 @@ export default async function DashboardPage() {
       id: `cust-${row.id}`, type: "customer" as const, title: String(row.customer_name),
       subtitle: t("ledger.colTotalDebt"), amountText: rupees(row.total_debt), at: time(row.last_transaction_at),
     })),
-  ].sort((a, b) => b.at - a.at).slice(0, 8).map(({ at, ...row }) => ({ ...row, timestampText: at ? formatIst(at) : "" }));
+  ].sort((a, b) => b.at - a.at).slice(0, 8).map(({ at, ...row }) => ({ ...row, timestampText: at ? formatIst(at, t("lang")) : "" }));
 
   return (
     <DashboardEliteGrid
+      isDemo={user.is_anonymous === true}
       isNewShop={items?.length === 0 && customers?.length === 0}
       stock={stock && { value: stock.value, low: stock.low.length }}
       credit={credit && {
@@ -48,6 +54,9 @@ export default async function DashboardPage() {
         debtors: credit.debtors.length,
         top: credit.debtors.slice(0, 5).map((c) => ({ id: c.id, name: c.customer_name, debt: c.total_debt })),
       }}
+      sales={bills && salesBetween(bills, dayStart)}
+      collected={payments && collectedSince(payments, dayStart)}
+      todos={{ first: firstOnes(todos).map((todo) => todoRow(todo, t)), all: todos.length, complete }}
       activity={activity}
     />
   );

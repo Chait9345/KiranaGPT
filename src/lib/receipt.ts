@@ -5,7 +5,7 @@ import { quantityText } from "@/lib/quantity";
 import type { Shop } from "@/lib/shop";
 import { formatIst } from "@/lib/time";
 
-export const billName = (bill: SavedBill, t: Translate) => (bill.no ? t("bill.number", { n: bill.no }) : t("bill.title"));
+export const billName = (bill: Pick<SavedBill, "no">, t: Translate) => (bill.no ? t("bill.number", { n: bill.no }) : t("bill.title"));
 
 /** "Paid in cash", or whose udhaar it went to and what they owe now. */
 export function paymentText(bill: SavedBill, t: Translate): string[] {
@@ -23,7 +23,7 @@ export const lineText = (l: SavedBill["lines"][number]) => `${quantityText(l.qua
 export function receiptText(bill: SavedBill, shop: Shop | null, t: Translate): string {
   return [
     ...(shop?.name ? [`*${shop.name}*`] : []),
-    `${billName(bill, t)} · ${formatIst(bill.savedAt)}`,
+    `${billName(bill, t)} · ${formatIst(bill.savedAt, t("lang"))}`,
     ...(bill.cancelled ? [t("bill.cancelled")] : []),
     "",
     ...bill.lines.map((l) => `${l.name}: ${lineText(l)} = ${rupees(l.amount)}`),

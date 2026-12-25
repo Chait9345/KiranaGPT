@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import { parseVoiceIntent, type VoiceIntent } from "@/lib/actions/voice-intent";
-import { checkStockByName } from "@/lib/actions/inventory";
+import { spokenQuestion } from "@/lib/handoff";
+import { rupees } from "@/lib/money";
+import { SCREENS, screenFor } from "@/lib/voice";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { speechLang, type TranslationKey } from "@/lib/i18n/dictionary";
 
@@ -16,7 +18,7 @@ type Recognizer = {
   onstart: (() => void) | null; onend: (() => void) | null;
   onerror: ((event: { error?: string }) => void) | null;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  start(): void; stop(): void;
+  start(): void; stop(): void; abort(): void;
 };
 type RecognizerClass = new () => Recognizer;
 
@@ -37,25 +39,30 @@ export function VoiceCommandButton() {
   const { locale, t } = useLocale();
   const recognizer = React.useRef<Recognizer | null>(null);
   const hideTimer = React.useRef<number | null>(null);
+  // An answer that comes after signing out, or after the next command, is ignored.
+  const turn = React.useRef(0);
   const [listening, setListening] = React.useState(false);
   const [toast, setToast] = React.useState("");
 
   React.useEffect(() => () => {
+    turn.current = -1;
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
-    recognizer.current?.stop();
+    recognizer.current?.abort();
   }, []);
 
-  function show(message: string) {
+  function show(message: string, stay = false) {
     setToast(message);
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
     // Longer messages stay longer, so they can be read.
-    hideTimer.current = window.setTimeout(() => setToast(""), Math.min(8000, Math.max(2500, message.length * 65)));
+    if (!stay) hideTimer.current = window.setTimeout(() => setToast(""), Math.min(9000, Math.max(2500, message.length * 65)));
   }
 
   function start() {
     const Recognition = speechRecognition();
     if (!Recognition) return show(t("voice.unsupported"));
 
+    const mine = ++turn.current;
+    recognizer.current?.abort();
     const rec = new Recognition();
     recognizer.current = rec;
     rec.continuous = false;
@@ -65,14 +72,17 @@ export function VoiceCommandButton() {
     rec.onend = () => setListening(false);
     rec.onerror = (event) => {
       setListening(false);
-      if (event.error !== "aborted") show(t(MIC_ERRORS[event.error ?? ""] ?? "voice.failed"));
+      if (event.error !== "aborted" && turn.current === mine) show(t(MIC_ERRORS[event.error ?? ""] ?? "voice.failed"));
     };
     rec.onresult = async (event) => {
       const heard = String(event.results?.[0]?.[0]?.transcript ?? "").trim();
-      if (!heard) return;
-      show(heard); // always show what was heard before acting on it
+      if (!heard || turn.current !== mine) return;
+      const screen = screenFor(heard);
+      show(`“${heard}”`, !screen); // always show what was heard before acting on it
+      if (screen) return router.push(SCREENS[screen]);
       const result = await parseVoiceIntent(heard).catch(() => ({ ok: false as const, error: "aiFailed" as const }));
-      if (result.ok) await act(result.intent);
+      if (turn.current !== mine) return;
+      if (result.ok) act(result.intent, heard);
       else show(t(`error.${result.error}`));
     };
     try {
@@ -83,30 +93,40 @@ export function VoiceCommandButton() {
   }
 
   // Voice only opens or fills in screens. It never sells or saves by itself.
-  async function act(intent: VoiceIntent) {
-    switch (intent.action) {
-      case "open_inventory": return router.push("/inventory");
-      case "open_ledger": return router.push("/ledger");
-      case "add_stock": {
-        const params = new URLSearchParams({ addItem: "1" });
-        if (intent.item) params.set("prefillItem", intent.item);
-        if (intent.quantity != null) params.set("prefillQty", String(intent.quantity));
-        if (intent.unit) params.set("prefillUnit", intent.unit);
-        return router.push(`/inventory?${params}`);
-      }
-      case "sell": return router.push(intent.item ? `/pos?${new URLSearchParams({ item: intent.item })}` : "/pos");
-      case "check_stock": {
-        if (!intent.item) return show(t("voice.whichItem"));
-        const result = await checkStockByName(intent.item).catch(() => ({ ok: false as const }));
-        if (!result.ok) return show(t("voice.failed"));
-        return show(result.found
-          ? t("voice.found", { name: result.item_name, n: result.stock_level, unit: result.unit_type })
-          : t("voice.notFound", { name: intent.item }));
-      }
-      default: return show(t("voice.unclear"));
+  function act({ action, item, search, matches, quantity, unit }: VoiceIntent, heard: string) {
+    // Makes each command a new visit, so the same words work twice in a row.
+    const go = (path: string, values: Record<string, string>) => router.push(`${path}?${new URLSearchParams({ ...values, at: String(Date.now()) })}`);
+    const amount = quantity === null ? "" : String(quantity);
+    const named = matches.map((m) => (matches.some((other) => other !== m && other.name === m.name) ? { ...m, name: `${m.name} (${rupees(m.price)})` } : m));
+
+    switch (action) {
+      case "unknown": return show(t("voice.unclear"));
+      case "ask":
+        setToast("");
+        spokenQuestion.give(heard);
+        return router.push(SCREENS.open_assistant);
+      case "sell":
+        show(`“${heard}”`);
+        return item ? go(SCREENS.sell, { item: search, ...(matches.length === 1 && amount ? { quantity: amount } : {}) }) : router.push(SCREENS.sell);
+      case "add_stock":
+        if (matches.length > 1) {
+          show(t("voice.several", { name: item, n: matches.length }));
+          return go(SCREENS.open_inventory, { find: search });
+        }
+        show(`“${heard}”`);
+        if (matches.length) return go(SCREENS.open_inventory, { edit: matches[0].id, ...(amount ? { add: amount } : {}) });
+        return go(SCREENS.open_inventory, { addItem: "1", prefillItem: item, prefillQty: amount, prefillUnit: unit });
+      case "check_stock":
+        if (!item) return show(t("voice.whichItem"));
+        if (!matches.length) return show(t("voice.notFound", { name: item }));
+        return show(named.slice(0, 4).map((m) => t("voice.found", { name: m.name, n: m.left })).join(" · ") + (matches.length > 4 ? ` · +${matches.length - 4}` : ""));
+      default:
+        show(`“${heard}”`);
+        return router.push(SCREENS[action]);
     }
   }
 
+  const stop = () => recognizer.current?.stop();
   return (
     <>
       <button
@@ -117,18 +137,28 @@ export function VoiceCommandButton() {
         }}
         onPointerUp={(e) => {
           e.preventDefault();
-          recognizer.current?.stop();
+          stop();
         }}
         onPointerCancel={(e) => {
           e.preventDefault();
-          recognizer.current?.stop();
+          stop();
+        }}
+        onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={(e) => {
+          if ((e.key !== " " && e.key !== "Enter") || e.repeat) return;
+          e.preventDefault();
+          start();
+        }}
+        onKeyUp={(e) => {
+          if (e.key === " " || e.key === "Enter") stop();
         }}
         className={cn(
-          "inline-flex h-9 w-9 items-center justify-center rounded-xl",
+          "inline-flex h-9 w-9 touch-none items-center justify-center rounded-xl",
           "border border-border bg-card/40 text-foreground",
           listening && "border-primary/50 bg-primary/10",
         )}
         aria-label={t("voice.hold")}
+        aria-pressed={listening}
       >
         <Mic className={cn("h-4 w-4", listening && "text-primary")} />
       </button>

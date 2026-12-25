@@ -34,7 +34,7 @@ function withFreshStock(lines: CartLine[], rows: Row[]): CartLine[] {
   });
 }
 
-export function PosClient({ owner, shop, items, customers, initialCustomer, initialQuery, missingCustomer }: {
+export function PosClient({ owner, shop, items, customers, initialCustomer, initialQuery, missingCustomer, spoken }: {
   owner: string;
   shop: Shop | null;
   items: Page;
@@ -42,6 +42,8 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
   initialCustomer?: Row;
   initialQuery: string;
   missingCustomer: boolean;
+  /** Asked for by voice. It waits in the "How much?" window until the owner adds it. */
+  spoken?: { item: Product; quantity: number };
 }) {
   const router = useRouter();
   const { t } = useLocale();
@@ -52,7 +54,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
   const [itemQuery, setItemQuery] = React.useState(initialQuery);
   const [udhaarOpen, setUdhaarOpen] = React.useState(Boolean(initialCustomer) || missingCustomer);
   const [scannerOpen, setScannerOpen] = React.useState(false);
-  const [sizing, setSizing] = React.useState<Product | null>(null);
+  const [sizing, setSizing] = React.useState<Product | null>(spoken && spoken.item.price > 0 && spoken.item.stock > 0 ? spoken.item : null);
 
   const stock = useCatalog("inventory", itemQuery, items);
   const products = stock.rows.map(toProduct);
@@ -121,6 +123,9 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
       // An earlier tap did go through, and the cart was changed after it.
       setSaved({ bill: result.bill, earlier: true });
       settleSale(owner, result.bill);
+    } else if (result?.error === "signin") {
+      // Signed out meanwhile, for example from another phone. The cart waits for the same shop.
+      return router.push("/sign-in?error=expired");
     } else {
       setError(result?.error ?? "unknown");
       const rows = result?.items;
@@ -160,7 +165,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
       />
       {sizing ? (
         <QuantitySheet
-          item={sizing} quantity={inCart(sizing.id)} onClose={() => setSizing(null)}
+          item={sizing} quantity={inCart(sizing.id)} suggested={sizing === spoken?.item ? spoken.quantity : undefined} onClose={() => setSizing(null)}
           onSave={(quantity) => { setQuantity(sizing, quantity); setSizing(null); }}
         />
       ) : null}
@@ -244,8 +249,8 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
                   {smallUnit(l.unit) ? null : (
                     <button type="button" disabled={busy} onClick={() => setQuantity(l, l.quantity - 1)} aria-label={t("pos.decrease", { name: l.name })} className={step}><Minus className="h-4 w-4" /></button>
                   )}
-                  <button type="button" disabled={busy || l.changed === "gone"} onClick={() => setSizing(l)} aria-label={t("pos.changeQuantity", { name: l.name })} className="h-11 min-w-14 rounded-xl border border-border bg-background px-3 text-sm font-semibold tabular-nums">
-                    {smallUnit(l.unit) ? quantityText(l.quantity, l.unit) : l.quantity}
+                  <button type="button" disabled={busy || l.changed === "gone"} onClick={() => setSizing(l)} aria-label={`${quantityText(l.quantity, smallUnit(l.unit) ? l.unit : "")}, ${t("pos.changeQuantity", { name: l.name })}`} className="h-11 min-w-14 rounded-xl border border-border bg-background px-3 text-sm font-semibold tabular-nums">
+                    {quantityText(l.quantity, smallUnit(l.unit) ? l.unit : "")}
                   </button>
                   {smallUnit(l.unit) ? null : (
                     <button type="button" disabled={busy || l.quantity >= l.stock} onClick={() => setQuantity(l, l.quantity + 1)} aria-label={t("pos.increase", { name: l.name })} className={step}><Plus className="h-4 w-4" /></button>

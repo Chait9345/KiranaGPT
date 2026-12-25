@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { isId } from "@/lib/read-bill";
+import { isId } from "@/lib/ids";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type PaymentError = "amount" | "tooMuch" | "customer" | "used" | "signin" | "notSaved";

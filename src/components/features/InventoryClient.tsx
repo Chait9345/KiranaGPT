@@ -4,7 +4,7 @@ import * as React from "react";
 import { useActionState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Pencil, TriangleAlert } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import {
@@ -17,8 +17,9 @@ import {
 } from "@/components/ui/dialog";
 import { BarcodeField } from "@/components/features/BarcodeField";
 import { updateInventoryItem, type ItemState } from "@/lib/actions/inventory";
+import { otherNames } from "@/lib/kirana-words";
 import { rupees } from "@/lib/money";
-import { quantityText } from "@/lib/quantity";
+import { quantityText, toThousandths } from "@/lib/quantity";
 import { isLowStock } from "@/lib/shop-facts";
 import { Field, FormError } from "@/components/ui/field";
 import { PAGE_SIZE, PaginationBar } from "@/components/ui/pagination-bar";
@@ -34,8 +35,10 @@ type InventoryRow = {
   barcode?: unknown;
 };
 
-function EditInventoryDialog({ row, onClose }: { row: InventoryRow; onClose: () => void }) {
+function EditInventoryDialog({ row, add, onClose }: { row: InventoryRow; add: number; onClose: () => void }) {
   const { t } = useLocale();
+  const stock = Number(row.stock_level ?? 0) || 0;
+  const more = add > 0 && add <= 100_000 ? toThousandths(stock + add) / 1000 : null;
   const [state, formAction, pending] = useActionState(async (previous: ItemState, form: FormData) => {
     const result = await updateInventoryItem(previous, form);
     if (result.ok) onClose();
@@ -55,9 +58,10 @@ function EditInventoryDialog({ row, onClose }: { row: InventoryRow; onClose: () 
           <input type="hidden" name="id" value={String(row.id ?? "")} />
           <Field id="edit_item_name" name="item_name" label={t("item.name")} defaultValue={String(row.item_name ?? "")} />
           <div className="grid grid-cols-2 gap-3">
-            <Field id="edit_stock_level" name="stock_level" inputMode="decimal" autoComplete="off" label={t("item.stock")} defaultValue={String(row.stock_level ?? 0)} />
+            <Field id="edit_stock_level" name="stock_level" inputMode="decimal" autoComplete="off" label={t("item.stock")} defaultValue={String(more ?? stock)} />
             <Field id="edit_unit_type" name="unit_type" label={t("item.unit")} defaultValue={String(row.unit_type ?? "")} />
           </div>
+          {more !== null ? <p role="status" className="text-sm text-primary">{t("item.added", { was: quantityText(stock, String(row.unit_type ?? "")), n: quantityText(add, String(row.unit_type ?? "")) })}</p> : null}
           <Field id="edit_price_per_unit" name="price_per_unit" type="number" inputMode="decimal" step="0.01" min="0" label={t("item.price")} defaultValue={String(row.price_per_unit ?? 0)} />
           <BarcodeField id="edit_barcode" label={t("item.barcode")} initial={String(row.barcode ?? "")} itemId={String(row.id ?? "")} />
 
@@ -91,21 +95,29 @@ function isExpirySoon(value: unknown): boolean {
 export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
   const searchParams = useSearchParams();
   const { t } = useLocale();
-  const [query, setQuery] = React.useState("");
+  const [query, setQuery] = React.useState(searchParams.get("find") ?? "");
   const lowParam = searchParams.get("lowStock");
   const [filter, setFilter] = React.useState<{ param: string | null; active: boolean } | null>(null);
   const lowStockOnly = filter?.param === lowParam ? filter.active : lowParam === "1" || lowParam === "true";
   const [prioritySort, setPrioritySort] = React.useState(false);
-  const [editing, setEditing] = React.useState<InventoryRow | null>(null);
+  // Another screen can open one item here, for example to change its price.
+  const router = useRouter();
+  const asked = searchParams.get("edit");
+  const [editing, setEditing] = React.useState<InventoryRow | null>(() => rows.find((row) => asked && row.id === asked) ?? null);
+  function closeEditor() {
+    setEditing(null);
+    if (asked) router.replace("/inventory");
+  }
 
   const filtered = React.useMemo(() => {
     const q = query.trim().toLowerCase();
+    const others = otherNames(q); // चावल finds Rice
     const base = rows.filter((r) => {
       const name = String(r.item_name ?? "").toLowerCase();
       const stock = Number(r.stock_level ?? 0) || 0;
 
       if (lowStockOnly && !isLowStock(stock)) return false;
-      if (q && !name.includes(q) && !String(r.barcode ?? "").startsWith(q)) return false;
+      if (q && !name.includes(q) && !others.some((word) => ` ${name}`.includes(` ${word}`)) && !String(r.barcode ?? "").startsWith(q)) return false;
       return true;
     });
 
@@ -159,6 +171,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
           value={query}
           onChange={(e) => { setQuery(e.target.value); setPage(1); }}
           placeholder={t("inventory.search")}
+          aria-label={t("inventory.search")}
           className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm outline-none ring-offset-background transition focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 sm:max-w-sm"
         />
 
@@ -263,7 +276,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
 
         {filtered.length === 0 ? (
           <div className="rounded-2xl border border-border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
-            {t("inventory.noMatching")}
+            {t(rows.length ? "inventory.noMatching" : "inventory.empty")}
           </div>
         ) : null}
 
@@ -337,7 +350,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-sm text-muted-foreground">
-                  {t("inventory.noMatching")}
+                  {t(rows.length ? "inventory.noMatching" : "inventory.empty")}
                 </td>
               </tr>
             ) : null}
@@ -349,7 +362,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
         </div>
       </div>
 
-      {editing ? <EditInventoryDialog key={String(editing.id)} row={editing} onClose={() => setEditing(null)} /> : null}
+      {editing ? <EditInventoryDialog key={String(editing.id)} row={editing} add={asked === editing.id ? Number(searchParams.get("add")) || 0 : 0} onClose={closeEditor} /> : null}
     </div>
   );
 }

@@ -2,6 +2,70 @@
 
 What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 2026 is the starting point (commit `b7cf53f`, 23 August 2026).
 
+## 24 and 25 December 2026, stage 4
+
+**Receive goods**
+- Photograph the supplier's bill, count what really came, and only then does it go into stock. A bill can also be typed in.
+- Each line shows the bill's own words, what the bill promises and what was counted, with the difference and what each pack really cost. Example: 10 paid and 2 free for ₹90, 10 counted: 2 missing, ₹9 a pack instead of ₹7.50.
+- Cases, dozens, kg and free goods are turned into the shop's own units. A case size is asked for once, then remembered.
+- A printed name is matched by the owner once and remembered for that supplier. The app only ever suggests, and never a different size.
+- Missing or damaged packs stay on a list until they come, the money comes back, or the owner lets them go. The message to the supplier is written for you, and you send it yourself.
+- Goods are added once, however often the button is pressed or the answer is lost. The same bill twice is noticed. A mistake can be cancelled while the goods are still there.
+- Tax or discount at the bottom of the bill can be shared over the items.
+- Smart Scan on the Inventory screen now hands its photo to Receive. Before, it added a bill's items straight to stock without a count.
+
+**The dashboard, Dimaag AI and the assistant use one list**
+- What needs the owner is worked out once from the shop's records: goods due from suppliers, items that cost more than they sell for, items that ran out, udhaar to collect. Every entry opens the right page.
+- The dashboard also shows today's sales and the udhaar paid back today, split by cash and UPI.
+- The AI in Dimaag may only choose from that list and say why. A job it makes up, or a number that is not in the records, is dropped. Without the AI, the list still works.
+- The assistant now knows what items cost, what each earns, best sellers, and what suppliers owe.
+
+**Look and menus**
+- The theme, the background and the menus stay as they were. "Receive goods" is added to the side menu, and "Scan Bill" in the quick-action button opens it.
+- The welcome logo, the card animations and the scanning animation are back. The logo now fades out by itself, also when a slow phone is still loading the page.
+- The phone menu works with a keyboard, closes with Escape, and no longer hides its last entries behind the bottom bar.
+- Shops with more than 1000 items see all of them.
+
+**AI reading, measured**
+- See [bill-reading.md](bill-reading.md). Trying the real AI on six made-up bills showed that the first version mixed up cases and packs. The AI now only copies each cell, and code does the splitting.
+- When the AI is busy, the app waits and tries again by itself.
+
+- On real supplier invoices the first version mixed up quantity columns and took returned goods for new ones. Both are fixed: 104 of 104 numbers right on eight invoices, and all right on three it had not seen.
+- The assistant and Dimaag were measured too, and five kinds of mistakes were fixed. See [assistant.md](assistant.md).
+
+**Hindi and voice**
+- Every screen, window, message, date and screen-reader label is in Hindi when Hindi is chosen, including sign-in, the front page and the error pages.
+- Voice opens screens at once, without the AI: "स्टॉक दिखाओ", "udhaar kholo", "माल आया है".
+- "500 ग्राम चावल बेचो" finds Rice in the shop's own list and types 500 g into the "How much?" window. "Add 5 kg sugar" opens the item with the new total typed in. Nothing is sold or saved until the owner taps.
+- When several items fit, all of them are shown. Before, the first partial match was taken.
+- Any other question goes to the assistant: "sabse zyada udhaar kiska hai".
+- What was heard is always shown. The button also works with a keyboard.
+
+**Shared phones and sign-in**
+- The sign-in is renewed on the way to a page. Before, every page after the first hour had to renew it again.
+- Signed out from another phone during a sale: nothing is billed, the owner is told, and the cart waits for that shop only.
+- A photo or spoken question that was not used yet is forgotten at sign-out. An AI answer that comes after signing out does nothing.
+- Creating an account now says to open the link in the email. Before, it went back to the sign-in page without a word.
+- Problems with signing in are explained in the owner's language, and a link can no longer put its own message on that page.
+
+**Demo shop**
+- "Try the demo shop" on the front page, or the link `/demo`, opens a shop filled with made-up items, customers and sales. No sign-up. Every visitor gets their own, and the names say "(demo)".
+- It works only while anonymous sign-ins are switched on in Supabase. Otherwise the page says the demo cannot be opened. See [database.md](database.md).
+
+**Names of groceries**
+- चावल, chawal and rice find the same item: in the search boxes, by voice and when matching a supplier's bill. The list is in `src/lib/kirana-words.ts`.
+
+**Easier to use for everyone**
+- Pages can be zoomed. Long windows scroll on a phone held sideways, so "Save" can always be reached.
+- Every page has a title for screen readers, and the cart's amount button says its amount.
+- For people who asked their phone for less motion, nothing slides in. For everyone else nothing changes.
+
+**Small fixes**
+- The front page no longer scrolls sideways on narrow phones, and pages that do not exist say so in the app's own style.
+- "Take photo" in Smart Scan works as soon as the camera shows a picture. Before, a quick tap did nothing.
+- On tablets the side menu no longer slides up at the end of a page.
+- The assistant knows who took udhaar and who paid.
+
 ## 24 December 2026
 
 **Database update 0006** was applied to the live project at 10:27 pm, with the owner's approval. Items, customers, balances and bills were compared before and after: nothing changed. The five old bills got their numbers.

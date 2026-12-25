@@ -1,25 +1,23 @@
-import { stockFields } from "@/lib/catalog";
-import { Card, CardContent } from "@/components/ui/card";
-import { MagicScanner } from "@/components/features/MagicScanner";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
 import { InventoryClient } from "@/components/features/InventoryClient";
 import { InventoryQuickAdd } from "@/components/features/InventoryQuickAdd";
-import Link from "next/link";
-
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { MagicScanner } from "@/components/features/MagicScanner";
+import { Card, CardContent } from "@/components/ui/card";
 import { getTranslate } from "@/lib/i18n/server";
+import { readStock } from "@/lib/shop-data";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export default async function InventoryPage() {
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const supabase = await createSupabaseServerClient();
   const t = await getTranslate();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
 
-  if (!user) throw new Error("Sign in to load inventory");
-  const { data, error } = await supabase.from("inventory")
-    .select(`${stockFields},expiry_date` as const).eq("owner_id", user.id);
-  if (error) throw new Error("Could not load inventory");
-  const rows = (data ?? []) as Array<Record<string, unknown>>;
+  const rows = await readStock(supabase, user.id);
+  if (!rows) throw new Error("Could not load inventory"); // the error page offers Try again
+  rows.sort((a, b) => a.item_name.localeCompare(b.item_name));
 
   return (
     <Card>
@@ -29,7 +27,7 @@ export default async function InventoryPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <div className="text-xs font-medium tracking-tight text-muted-foreground">{t("inventory.actionCenter")}</div>
-                <div className="truncate text-base font-semibold tracking-tight">{t("inventory.title")}</div>
+                <h1 className="truncate text-base font-semibold tracking-tight">{t("inventory.title")}</h1>
               </div>
 
               <div className="flex items-center gap-2">
@@ -44,9 +42,10 @@ export default async function InventoryPage() {
             </div>
           </div>
 
-          <InventoryClient rows={rows} />
-          <div id="smart-scan">
-            <MagicScanner />
+          {/* A voice command can come while this screen is open, so it starts fresh. */}
+          <InventoryClient key={String((await searchParams).at ?? "")} rows={rows} />
+          <div id="smart-scan" className="scroll-mt-20">
+            <MagicScanner owner={user.id} />
           </div>
         </div>
       </CardContent>

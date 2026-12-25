@@ -8,11 +8,13 @@ test.beforeEach(() => bench("reset"));
  * something else sits on top of, so a thumb would hit the wrong thing.
  */
 async function coveredAtTheEnd(page: Page) {
+  await expect(page.locator(".welcome")).toBeHidden(); // the logo fades out by itself
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(250);
   return page.evaluate(() => {
     const covered: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("main a, main button, main input, main textarea, main select, main label")) {
+      if (!el.checkVisibility()) continue; // inside a part that is folded away
       const box = el.getBoundingClientRect();
       if (box.width < 4 || box.height < 4 || box.bottom > innerHeight || box.top < 0) continue;
       // Corners as well as the middle: half a button hidden is still a problem.
@@ -24,25 +26,70 @@ async function coveredAtTheEnd(page: Page) {
       if (blocked) covered.push(el.innerText?.trim() || el.getAttribute("aria-label") || el.tagName);
     }
     const last = document.querySelector("main")!.lastElementChild!.getBoundingClientRect().bottom;
-    const menu = document.querySelector("nav.fixed")?.getBoundingClientRect().top ?? innerHeight;
+    const bottomMenu = document.querySelector("nav.fixed"); // phones only
+    const menu = bottomMenu?.checkVisibility() ? bottomMenu.getBoundingClientRect().top : innerHeight;
     if (last > menu + 1) covered.push(`the last ${Math.round(last - menu)}px of the page`);
     return covered;
   });
 }
 
-for (const width of [320, 360, 412]) {
-  test(`@phone nothing hides under the bottom menu at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 700 });
+// Small, usual and large phones, a tablet, and a 1280-pixel laptop zoomed to 200%.
+for (const [width, height] of [[320, 640], [360, 700], [390, 780], [768, 1024], [640, 400]]) {
+  test(`@phone nothing is covered or cut off at ${width} by ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    for (const open of ["/", "/sign-in", "/sign-up", "/demo"]) {
+      await page.goto(open);
+      expect(await sideways(), `${open} scrolls sideways`).toBeLessThanOrEqual(0);
+    }
     await signIn(page, "audit");
-    for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant", "/bills", "/settings", "/ledger/20000000-0000-4000-8000-000000000001"]) {
+    for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant", "/bills", "/settings", "/receive", "/receive/new", "/ledger/20000000-0000-4000-8000-000000000001"]) {
       await page.goto(screen);
       await page.waitForLoadState("networkidle");
       expect(await coveredAtTheEnd(page), screen).toEqual([]);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      expect(overflow, `${screen} scrolls sideways`).toBeLessThanOrEqual(0);
+      expect(await sideways(), `${screen} scrolls sideways`).toBeLessThanOrEqual(0);
     }
   });
 }
+
+test("@phone held sideways: every box and button in every window can be reached", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 340 });
+  const reachable = async (name: string) => {
+    const parts = page.getByRole("dialog").locator("button:visible, input:visible");
+    await expect(parts.first()).toBeVisible();
+    await page.waitForTimeout(300);
+    for (const part of await parts.all()) {
+      await part.scrollIntoViewIfNeeded();
+      const hit = await part.evaluate((el) => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        const there = document.elementFromPoint(left + width / 2, top + height / 2);
+        return el.contains(there) || !!there?.closest("label")?.contains(el);
+      });
+      expect(hit, `${name}: ${await part.evaluate((el) => el.getAttribute("aria-label") || el.textContent || el.id)}`).toBe(true);
+    }
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+
+  await signIn(page, "audit", "/pos");
+  await page.getByRole("button", { name: /Rice/ }).first().click();
+  await reachable("How much?");
+  await page.getByRole("button", { name: "Scan Barcode" }).click();
+  await reachable("Scanner");
+  await page.goto("/inventory");
+  await page.getByRole("button", { name: "Quick Add" }).click();
+  await reachable("Quick Add");
+  await page.locator("main button:has(svg.lucide-pencil):visible").first().click();
+  await reachable("Edit item");
+  await page.goto("/ledger");
+  await page.getByRole("button", { name: "Add Customer" }).first().click();
+  await reachable("Add Customer");
+  await page.goto("/ledger/20000000-0000-4000-8000-000000000001");
+  await page.getByRole("button", { name: "Record payment" }).click();
+  await reachable("Record payment");
+  await page.locator("header button").first().click();
+  await reachable("Menu");
+});
 
 test("@phone the total stays in reach while adding items from a long list", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });

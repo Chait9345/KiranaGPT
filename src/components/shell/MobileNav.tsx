@@ -29,11 +29,11 @@ export function MobileNav() {
   const { t } = useLocale();
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 md:hidden">
+    <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-50 md:hidden">
       <div className="mx-auto max-w-6xl px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-5 items-end gap-1 rounded-2xl border border-border bg-card p-2 shadow-lg">
           {items.map((item) => {
-            const active = pathname === item.href;
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icon = item.icon;
 
             if (item.primary) {
@@ -43,6 +43,7 @@ export function MobileNav() {
                   href={item.href}
                   className="group -mt-6 flex flex-col items-center gap-1 rounded-2xl px-2 py-2"
                   aria-label={t(item.key)}
+                  aria-current={active ? "page" : undefined}
                 >
                   <motion.span
                     whileHover={{ scale: 1.02 }}
@@ -69,6 +70,7 @@ export function MobileNav() {
                   active && "text-foreground",
                 )}
                 aria-label={t(item.key)}
+                aria-current={active ? "page" : undefined}
               >
                 <motion.span
                   whileHover={{ scale: 1.02 }}

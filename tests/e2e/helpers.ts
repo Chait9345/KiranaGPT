@@ -11,9 +11,10 @@ export const sql = <T = Record<string, unknown>>(text: string, values: unknown[]
 
 export async function signIn(page: Page, who: keyof typeof users, next = "/dashboard") {
   await page.goto("/sign-in");
-  await page.getByLabel("Email").fill(users[who].email);
-  await page.getByLabel("Password").fill(PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  // Not by their labels: the page can be in Hindi.
+  await page.locator("#email").fill(users[who].email);
+  await page.locator("#password").fill(PASSWORD);
+  await page.locator("form button[type=submit]").click();
   await page.waitForURL("**/dashboard");
   if (next !== "/dashboard") await page.goto(next);
 }

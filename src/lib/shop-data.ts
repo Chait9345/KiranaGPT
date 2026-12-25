@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { toBill, toCustomer, toStockItem, type Bill, type Customer, type StockItem } from "@/lib/shop-facts";
+import { stockFields } from "@/lib/catalog";
+import { toBill, toCustomer, toPayment, toStockItem, type Bill, type Customer, type Payment, type StockItem } from "@/lib/shop-facts";
 
 /** `null` means the read failed. Callers must say so instead of showing zero. */
 type Read<T> = Promise<T[] | null>;
@@ -33,7 +34,7 @@ async function readAll<T>(label: string, page: (from: number, to: number) => Ans
 
 export function readStock(db: SupabaseClient, owner: string): Read<StockItem> {
   return readAll("inventory", (from, to) => db.from("inventory")
-    .select("id,item_name,stock_level,price_per_unit,unit_type").eq("owner_id", owner).order("id").range(from, to), toStockItem);
+    .select(`${stockFields},expiry_date`).eq("owner_id", owner).order("id").range(from, to), toStockItem);
 }
 
 export function readCustomers(db: SupabaseClient, owner: string): Read<Customer> {
@@ -43,6 +44,12 @@ export function readCustomers(db: SupabaseClient, owner: string): Read<Customer>
 
 export function readBillsSince(db: SupabaseClient, owner: string, since: Date): Read<Bill> {
   return readAll("transactions", (from, to) => db.from("transactions")
-    .select("id,bill_no,created_at,payment_status,payment_method,total_amount,customer_id,items,bill_cancellations(bill_id)").eq("owner_id", owner)
+    .select("id,bill_no,created_at,payment_status,payment_method,total_amount,customer_id,customer_name,items,bill_cancellations(bill_id)").eq("owner_id", owner)
     .gte("created_at", since.toISOString()).order("created_at", { ascending: false }).order("id").range(from, to), toBill);
+}
+
+export function readPaymentsSince(db: SupabaseClient, owner: string, since: Date): Read<Payment> {
+  return readAll("khata_payments", (from, to) => db.from("khata_payments")
+    .select("id,customer_name,created_at,amount,method,undoes").eq("owner_id", owner)
+    .gte("created_at", since.toISOString()).order("created_at", { ascending: false }).order("id").range(from, to), toPayment);
 }

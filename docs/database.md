@@ -30,3 +30,12 @@ The live project has no Supabase CLI migration history, because every change so 
 | 0002 | before December 2026 | SQL Editor, replaced by 0005 |
 | 0004 | 24 Dec 2026, 16:40 | SQL Editor |
 | 0005 | 24 Dec 2026, 17:19 | SQL Editor, added to the repo afterwards |
+| 0006 | 24 Dec 2026, 22:27 | Supabase connector, with the owner's OK. Rows compared before and after: no change |
+
+0007 (receiving goods) is written and tested, and waits for the owner's OK.
+
+## Demo shops
+
+"Try a demo shop" opens a new account without an email for each visitor and fills it with made-up items. It works only while **Allow anonymous sign-ins** is on in Supabase (Authentication, Sign In / Providers). Supabase allows about 30 new ones an hour, which can be raised under Rate Limits.
+
+They stay in the database. `supabase/demo-cleanup.sql` deletes those older than 30 days and touches nothing else. Run it by hand in the SQL Editor when the list of users gets long.

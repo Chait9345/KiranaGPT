@@ -17,11 +17,11 @@ export function TopBar({ title }: { title: string }) {
         <div className="md:hidden">
           <MobileSidebar />
         </div>
-        <Link href="/dashboard" className="hidden items-center md:flex" aria-label="KiranaGPT home">
+        <Link href="/dashboard" className="hidden items-center md:flex" aria-label="KiranaGPT">
           <Image src="/logo.png" alt="KiranaGPT" width={120} height={32} priority className="h-6 w-auto" />
         </Link>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-sm font-semibold tracking-tight md:hidden">{title}</h1>
+          <div className="truncate text-sm font-semibold tracking-tight md:hidden">{title}</div>
         </div>
         <div className="flex items-center gap-2">
           <LanguageToggle />

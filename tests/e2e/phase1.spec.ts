@@ -85,24 +85,27 @@ test.describe("screens that read sales", () => {
       ($1, (select id from public.khatabook where customer_name = 'Asha Sample'), '[{"item_name":"Rice","quantity":1,"amount":90}]', 90, 'pending', now())`, [a]);
   });
 
-  test("Dimaag sends today's real sales to the AI, split into cash and udhaar", async ({ page }) => {
-    await signIn(page, "audit");
-    await page.goto("/insights");
+  test("Dimaag shows today's real sales, and the AI gets only the jobs it may choose from", async ({ page }) => {
+    await sql("update public.inventory set stock_level = 2 where item_name = 'Soap'");
+    await signIn(page, "audit", "/insights");
+    await expect(page.getByRole("heading", { name: "Order Soap" })).toBeVisible();
+    await expect(page.getByText("Cash ₹50 · UPI ₹0 · Udhaar ₹90").first()).toBeVisible();
     const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
-    const prompt = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).join("\n");
-    expect(prompt).toContain('"total":"₹140"');
-    expect(prompt).toContain('"cash":"₹50"');
-    expect(prompt).toContain('"udhaar":"₹90"');
+    const facts = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).at(-1);
+    expect(facts).toContain('"job":"Order Soap"');
+    expect(facts).not.toMatch(/Asha|0000000001/);
   });
 
   test("the assistant gets the sales and never gets phone numbers", async ({ page }) => {
     await bench("ai", { replies: [{ content: "You sold ₹140 today." }] });
+    await sql("insert into public.khata_payments (owner_id, customer_id, customer_name, amount, method, balance_after, request_id) values ($1, '20000000-0000-4000-8000-000000000001', 'Asha Sample', 45, 'upi', 1455, gen_random_uuid())", [users.audit.id]);
     await signIn(page, "audit", "/assistant");
     await page.getByRole("button", { name: "How much did I sell today?" }).click();
     await expect(page.getByText("You sold ₹140 today.")).toBeVisible();
     const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
     const prompt = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).join("\n");
     expect(prompt).toContain('"total":"₹140"');
+    expect(prompt).toContain('"from":"Asha Sample","paid":"₹45","by":"upi"');
     expect(prompt).toContain("Soap");
     expect(prompt).not.toContain("0000000001");
     expect(prompt).not.toContain(users.audit.id);
@@ -134,8 +137,11 @@ test.describe("screens that read sales", () => {
     await signIn(page, "audit");
     await bench("fail", { match: "GET /rest/v1/khatabook", times: 5 });
     await page.goto("/dashboard");
-    await expect(page.getByText("Could not load", { exact: false }).first()).toBeVisible();
-    await expect(page.getByText("₹0", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("alert").filter({ hasText: "Could not load udhaar" })).toBeVisible();
+    for (const label of ["Total Credit (Udhaar)", "Active Debtors"]) {
+      await expect(page.getByText(label, { exact: true }).locator("..").getByText("–", { exact: true })).toBeVisible();
+    }
+    await expect(page.getByText("Sales Today", { exact: true }).locator("..").getByText("₹140", { exact: true })).toBeVisible();
   });
 });
 

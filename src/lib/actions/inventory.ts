@@ -69,38 +69,3 @@ export async function updateInventoryItem(_previous: ItemState, formData: FormDa
   refreshStockScreens();
   return { ok: true };
 }
-
-export type StockLookupResult =
-  | { ok: true; found: true; item_name: string; stock_level: number; unit_type: string }
-  | { ok: true; found: false }
-  | { ok: false; error: string };
-
-export async function checkStockByName(query: string): Promise<StockLookupResult> {
-  const q = String(query ?? "").trim();
-  if (!q) return { ok: false, error: "Missing item name" };
-
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) {
-    return { ok: false, error: "Unauthenticated" };
-  }
-
-  const { data: rows, error: queryError } = await supabase
-    .from("inventory")
-    .select("item_name,stock_level,unit_type")
-    .eq("owner_id", data.user.id)
-    .ilike("item_name", `%${q}%`)
-    .limit(1);
-
-  if (queryError) return { ok: false, error: queryError.message };
-  if (!rows || !rows.length) return { ok: true, found: false };
-
-  const row = rows[0] as Record<string, unknown>;
-  return {
-    ok: true,
-    found: true,
-    item_name: String(row.item_name ?? ""),
-    stock_level: Number(row.stock_level ?? 0) || 0,
-    unit_type: String(row.unit_type ?? ""),
-  };
-}

@@ -30,7 +30,7 @@ export function FloatingActionButton() {
     {
       key: "fab.scanBill",
       icon: Camera,
-      onClick: () => router.push("/inventory#smart-scan"),
+      onClick: () => router.push("/receive/new"),
     },
     {
       key: "fab.addCustomer",
@@ -39,8 +39,8 @@ export function FloatingActionButton() {
     },
   ];
 
-  // It would sit on top of the payment buttons and the assistant's Send button.
-  if (pathname === "/pos" || pathname === "/assistant") return null;
+  // It would sit on top of the payment buttons, the assistant's Send button and the count boxes.
+  if (pathname === "/pos" || pathname === "/assistant" || pathname === "/receive/new") return null;
 
   // The height lets the end of the page scroll clear of the button.
   return (
@@ -102,6 +102,7 @@ export function FloatingActionButton() {
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             )}
             aria-label={t("fab.openActions")}
+            aria-expanded={open}
           >
             <motion.span
               animate={{ rotate: open ? 45 : 0 }}

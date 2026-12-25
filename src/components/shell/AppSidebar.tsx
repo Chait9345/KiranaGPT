@@ -4,11 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
-import { BarChart3, BookOpen, Boxes, LayoutDashboard, LogOut, Menu, MessageCircle, Receipt, ReceiptText, Store } from "lucide-react";
+import { BarChart3, BookOpen, Boxes, LayoutDashboard, LogOut, Menu, MessageCircle, PackageCheck, Receipt, ReceiptText, Store } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { signOut } from "@/lib/actions/auth";
-import { forgetSaleDraft } from "@/lib/sale-draft";
+import { forgetDrafts } from "@/lib/draft-store";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 
@@ -16,6 +16,7 @@ const nav: Array<{ href: string; key: TranslationKey; icon: typeof Menu }> = [
   { href: "/dashboard", key: "nav.dashboard", icon: LayoutDashboard },
   { href: "/pos", key: "nav.quickSell", icon: Receipt },
   { href: "/bills", key: "bill.list", icon: ReceiptText },
+  { href: "/receive", key: "receive.title", icon: PackageCheck },
   { href: "/inventory", key: "nav.stockManager", icon: Boxes },
   { href: "/ledger", key: "nav.udhaarBook", icon: BookOpen },
   { href: "/insights", key: "nav.dimaagAi", icon: BarChart3 },
@@ -73,12 +74,13 @@ export function AppSidebar({
             menuButtonBase,
             forceOpen && "hidden",
           )}
-          aria-label="Menu"
+          aria-label={t("nav.widen")}
+          aria-expanded={isOpen}
         >
           <Menu className="h-5 w-5" />
         </button>
         {isOpen ? (
-          <Link href="/" className="flex items-center" aria-label="Home">
+          <Link href="/" className="flex items-center" aria-label="KiranaGPT">
             <Image
               src="/logo.png"
               alt="KiranaGPT"
@@ -93,7 +95,7 @@ export function AppSidebar({
 
       <nav className={cn("p-2", isOpen && "p-3")}>
         {nav.map((item) => {
-          const active = pathname === item.href;
+          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
 
           return (
@@ -116,7 +118,7 @@ export function AppSidebar({
           );
         })}
 
-        <form action={signOut} onSubmit={forgetSaleDraft} className="mt-2">
+        <form action={signOut} onSubmit={forgetDrafts} className="mt-2">
           <button
             type="submit"
             aria-label={t("nav.signOut")}

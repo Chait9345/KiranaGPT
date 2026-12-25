@@ -267,3 +267,14 @@ test("the Stock page does not touch the camera until asked", async ({ page }) =>
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => (window as unknown as { streams: MediaStream[] }).streams.length)).toBe(0);
 });
+
+test("a photo taken with the Smart Scan camera is read on the Receive screen, and the camera is off again", async ({ page }) => {
+  const row = { a_item: "GLUCO BISCUIT 100G", b_quantity: "10", c_free: null, d_in_one_case: null, e_rate: null, f_amount: "90.00", g_mrp: null };
+  await bench("ai", { replies: [{ content: { a_supplier: "SAMPLE DISTRIBUTORS", b_bill_no: "SD-1", c_date: null, d_items: [row], e_total: "90.00" } }, { content: { matches: [] } }] });
+  await signIn(page, "audit", "/inventory");
+  await page.getByRole("button", { name: "Open camera" }).click();
+  await page.getByRole("button", { name: "Take photo" }).click();
+  await page.waitForURL("**/receive/new");
+  await expect(page.getByRole("list", { name: "Items" }).getByRole("listitem").filter({ hasText: "GLUCO" })).toBeVisible();
+  await expect.poll(() => liveCameras(page)).toBe(0);
+});

@@ -68,7 +68,7 @@ function paint(ctx: CanvasRenderingContext2D, font: string, bill: SavedBill, sho
   if (shop?.name) y += 6;
   add(t("bill.receipt"), { size: 13, color: SOFT, align: "center" });
   rule();
-  pair(billName(bill, t), formatIst(bill.savedAt), { size: 13, bold: true });
+  pair(billName(bill, t), formatIst(bill.savedAt, t("lang")), { size: 13, bold: true });
   if (bill.cancelled) add(t("bill.cancelled"), { bold: true, color: "#A32222" });
   rule();
   for (const line of bill.lines) {

@@ -1,9 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { billFields, toSavedBill, type SavedBill } from "@/lib/bills";
-
-export const isId = (value: unknown): value is string =>
-  typeof value === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+import { isId } from "@/lib/ids";
 
 /** `null` when this shop has no such bill. Throws when the read fails, which is a different thing. */
 export async function getBill(db: SupabaseClient, owner: string, column: "id" | "request_id", value: string): Promise<SavedBill | null> {

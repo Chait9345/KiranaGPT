@@ -8,7 +8,7 @@ import { getTranslate } from "@/lib/i18n/server";
 import { readKhata } from "@/lib/khata";
 import { rupees } from "@/lib/money";
 import { maskedPhone } from "@/lib/phone";
-import { isId } from "@/lib/read-bill";
+import { isId } from "@/lib/ids";
 import { readShop } from "@/lib/shop";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 

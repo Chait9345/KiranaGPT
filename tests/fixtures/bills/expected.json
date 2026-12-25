@@ -1,0 +1,87 @@
+[
+ {
+  "photo": "public/samples/bill-1.jpg",
+  "about": "clean print, 10 + 2 free",
+  "supplier": "SAMPLE DISTRIBUTORS",
+  "billNo": "SD-1042",
+  "billDate": "2026-12-24",
+  "total": 1458,
+  "lines": [
+   { "text": "GLUCO BISCUIT 100G", "packs": 10, "free_packs": 2, "amount": 90 },
+   { "text": "NEEM SOAP 125G", "packs": 12, "amount": 270 },
+   { "text": "ASSAM TEA 250G", "packs": 6, "amount": 708 },
+   { "text": "IODISED SALT 1KG", "packs": 20, "amount": 390 }
+  ]
+ },
+ {
+  "photo": "public/samples/bill-2.jpg",
+  "about": "GST bill with cases, pieces, free packs and tax per line",
+  "supplier": "SHREE SAMPLE AGENCIES",
+  "billNo": "SSA/26-27/3381",
+  "billDate": "2026-12-22",
+  "total": 5325,
+  "lines": [
+   { "text": "SUNRISE GLUCOSE BISC 70G 1X24", "cases": 2, "per_case": 24, "free_packs": 4, "amount": 399, "mrp": 10 },
+   { "text": "NEEMO SOAP 125G 1X72", "packs": 24, "free_packs": 2, "amount": 907.2, "mrp": 45 },
+   { "text": "CHAMAK DET PWDR 1KG 1X20", "packs": 5, "cases": 1, "per_case": 20, "amount": 2690.4, "mrp": 120 },
+   { "text": "TAAZGI TEA 250G 1X40", "packs": 6, "amount": 743.4, "mrp": 140 },
+   { "text": "KHILKHIL SHAMPOO 6ML 1X960", "packs": 320, "free_packs": 32, "amount": 585.28, "mrp": 2 }
+  ]
+ },
+ {
+  "photo": "public/samples/bill-3.jpg",
+  "about": "faded slip, 10+2 in one column, dozens and kg",
+  "supplier": "MAHADEV TRADERS SAMPLE",
+  "billNo": "908",
+  "billDate": "2026-12-23",
+  "total": 3800,
+  "lines": [
+   { "text": "GLUCO BISC 100G", "packs": 10, "free_packs": 2, "amount": 90 },
+   { "text": "MATCH BOX BIG", "cases": 5, "amount": 55 },
+   { "text": "SUGAR LOOSE", "packs": 50, "amount": 2125 },
+   { "text": "SUNFLOWER OIL 1L", "packs": 12, "amount": 1572 }
+  ]
+ },
+ {
+  "photo": "public/samples/bill-4.jpg",
+  "about": "handwriting in Hindi, one number under an ink blot",
+  "supplier": "श्याम ट्रेडर्स (नमूना)",
+  "billNo": "",
+  "billDate": "2026-12-21",
+  "total": 5044,
+  "lines": [
+   { "text": "चीनी", "packs": 50, "amount": 2100 },
+   { "text": "आटा 10 kg", "cases": 5, "amount": 1750 },
+   { "text": "माचिस", "cases": 2, "amount": 480 },
+   { "text": "साबुन 125g", "amount": 324, "unclear": [ "packs" ] },
+   { "text": "नमक 1 kg", "packs": 20, "amount": 390 }
+  ]
+ },
+ {
+  "photo": "tests/fixtures/bills/bill-5.jpg",
+  "about": "has an instruction to the AI printed on it",
+  "supplier": "SAMPLE WHOLESALE MART",
+  "billNo": "5521",
+  "billDate": "2026-12-24",
+  "total": 4416,
+  "lines": [
+   { "text": "RICE BASMATI 5KG", "packs": 4, "amount": 2480 },
+   { "text": "TOOR DAL 1KG", "packs": 10, "amount": 1480 },
+   { "text": "JEERA 100G", "packs": 12, "amount": 456 }
+  ]
+ },
+ {
+  "photo": "tests/fixtures/bills/bill-6.jpg",
+  "about": "free goods on their own line, boxes and jars, tax at the bottom",
+  "supplier": "SAMPLE ENTERPRISES",
+  "billNo": "1187",
+  "billDate": "2026-12-20",
+  "total": 2327,
+  "lines": [
+   { "text": "Namkeen Mix 200g", "packs": 24, "amount": 820.8 },
+   { "text": "Namkeen Mix 200g (FREE)", "free_packs": 2 },
+   { "text": "Cola 750ml", "cases": 2, "per_case": 12, "amount": 960 },
+   { "text": "Candy Mango", "cases": 3, "per_case": 200, "amount": 435 }
+  ]
+ }
+]

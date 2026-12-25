@@ -22,7 +22,7 @@ export function PaginationBar({
   return (
     <div className="flex items-center justify-between gap-3 px-1 text-sm">
       <div className="text-xs text-muted-foreground">
-        Showing {(page - 1) * PAGE_SIZE + 1}-{Math.min(page * PAGE_SIZE, total)} of {total}
+        {t("pagination.showing", { from: (page - 1) * PAGE_SIZE + 1, to: Math.min(page * PAGE_SIZE, total), total })}
       </div>
       <div className="flex items-center gap-2">
         <button
@@ -34,7 +34,7 @@ export function PaginationBar({
           {t("pagination.prev")}
         </button>
         <div className="text-xs text-muted-foreground">
-          Page {page} / {totalPages}
+          {t("pagination.page", { page, pages: totalPages })}
         </div>
         <button
           type="button"

@@ -22,7 +22,7 @@ export function BillView({ bill, shop }: { bill: SavedBill; shop: Shop | null })
         {shop?.name ? <p className="text-center text-lg font-semibold">{shop.name}</p> : null}
         <header className="flex items-baseline justify-between gap-3 border-b border-border pb-3">
           <h1 className="font-semibold">{billName(bill, t)}</h1>
-          <p className="text-sm text-muted-foreground">{formatIst(bill.savedAt)}</p>
+          <p className="text-sm text-muted-foreground">{formatIst(bill.savedAt, t("lang"))}</p>
         </header>
         {bill.cancelled ? <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{t("bill.cancelled")}</p> : null}
         <ul className="divide-y divide-border">

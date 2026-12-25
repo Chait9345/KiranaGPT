@@ -52,6 +52,7 @@ const refreshTokens = new Map();
 const faults = []; // { method?, match, status, body, delay, times }
 const calls = [];
 let aiReplies = [];
+let demoOpen = true; // the switch for demo shops in the project's sign-in settings
 
 const json = (res, status, body) => {
   res.writeHead(status, { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" });
@@ -65,13 +66,12 @@ function verify(token) {
   const claims = JSON.parse(Buffer.from(p, "base64url").toString());
   return claims.exp > Date.now() / 1000 ? claims : null;
 }
-const publicUser = (u) => ({ id: u.id, aud: "authenticated", role: "authenticated", email: u.email, app_metadata: {}, user_metadata: {}, created_at: u.created_at });
-function newSession(user, seconds = 3600) {
-  const refresh_token = randomUUID();
-  refreshTokens.set(refresh_token, user);
+const publicUser = (u) => ({ id: u.id, aud: "authenticated", role: "authenticated", email: u.email, app_metadata: {}, user_metadata: {}, created_at: u.created_at, is_anonymous: u.is_anonymous });
+function newSession(user, seconds = 3600, refresh_token = randomUUID()) {
+  if (!refreshTokens.has(refresh_token)) refreshTokens.set(refresh_token, { user, next: null });
   const expires_at = Math.floor(Date.now() / 1000) + seconds;
   return {
-    access_token: sign({ sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", exp: expires_at }),
+    access_token: sign({ sub: user.id, email: user.email, role: "authenticated", aud: "authenticated", exp: expires_at, is_anonymous: user.is_anonymous }),
     token_type: "bearer", expires_in: seconds, expires_at, refresh_token, user: publicUser(user),
   };
 }
@@ -81,8 +81,13 @@ async function auth(req, res, target) {
   const body = req.method === "POST" ? JSON.parse((await read(req)).toString() || "{}") : {};
   if (target.pathname.endsWith("/token")) {
     if (target.searchParams.get("grant_type") === "refresh_token") {
-      const user = refreshTokens.get(body.refresh_token);
-      return user ? json(res, 200, newSession(user)) : json(res, 400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
+      calls.push("renewed");
+      // Each token works once. The one before the current one gives the current one again, like the live service.
+      const used = refreshTokens.get(body.refresh_token);
+      if (!used) return json(res, 400, { code: 400, error_code: "refresh_token_not_found", msg: "Invalid Refresh Token: Refresh Token Not Found" });
+      if (used.next && refreshTokens.get(used.next)?.next) return json(res, 400, { code: 400, error_code: "refresh_token_already_used", msg: "Invalid Refresh Token: Already Used" });
+      used.next ??= randomUUID();
+      return json(res, 200, newSession(used.user, 3600, used.next));
     }
     const user = await findUser(body.email);
     if (!user || body.password !== PASSWORD) return json(res, 400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
@@ -91,10 +96,15 @@ async function auth(req, res, target) {
   if (target.pathname.endsWith("/user")) {
     const claims = verify(req.headers.authorization?.replace("Bearer ", ""));
     if (!claims?.sub) return json(res, 403, { code: 403, error_code: "bad_jwt", msg: "invalid JWT" });
-    const user = await findUser(claims.email);
+    const { rows: [user] } = await db.query("select * from auth.users where id = $1", [claims.sub]);
     return user ? json(res, 200, publicUser(user)) : json(res, 403, { code: 403, error_code: "user_not_found", msg: "User not found" });
   }
   if (target.pathname.endsWith("/signup")) {
+    if (!body.email) {
+      if (!demoOpen) return json(res, 422, { code: 422, error_code: "anonymous_provider_disabled", msg: "Anonymous sign-ins are disabled" });
+      const { rows: [visitor] } = await db.query("insert into auth.users (is_anonymous) values (true) returning *");
+      return json(res, 200, newSession(visitor));
+    }
     if (await findUser(body.email)) return json(res, 422, { code: 422, error_code: "user_already_exists", msg: "User already registered" });
     const { rows: [user] } = await db.query("insert into auth.users (email) values ($1) returning *", [body.email.toLowerCase()]);
     // The live project asks new owners to confirm their email, so no session comes back.
@@ -123,7 +133,7 @@ createServer(async (req, res) => {
     if (target.pathname.startsWith("/bench/")) {
       const body = JSON.parse((await read(req)).toString() || "{}");
       if (target.pathname === "/bench/reset") {
-        faults.length = 0; calls.length = 0; aiReplies = [];
+        faults.length = 0; calls.length = 0; aiReplies = []; demoOpen = true;
         await db.query("truncate public.transactions, public.inventory, public.khatabook, auth.users cascade");
         await seed(db);
         return json(res, 200, { ok: true });
@@ -132,6 +142,8 @@ createServer(async (req, res) => {
       if (target.pathname === "/bench/heal") { faults.length = 0; return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/ai") { aiReplies = body.replies; return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/calls") return json(res, 200, calls);
+      if (target.pathname === "/bench/demo") { demoOpen = body.open; return json(res, 200, { ok: true }); }
+      if (target.pathname === "/bench/signout") { refreshTokens.clear(); return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/sql") return json(res, 200, (await db.query(body.text, body.values)).rows);
     }
 
@@ -154,6 +166,8 @@ createServer(async (req, res) => {
       const body = JSON.parse((await read(req)).toString());
       calls.push({ ai: body });
       const reply = aiReplies.length > 1 ? aiReplies.shift() : aiReplies[0] ?? { content: '{"items":[],"insights":[]}' };
+      if (reply.delay) await new Promise((r) => setTimeout(r, reply.delay));
+      if (reply.retryAfter) res.setHeader("retry-after", String(reply.retryAfter));
       if (reply.status) return json(res, reply.status, { error: { message: reply.error ?? "bench AI failure" } });
       return json(res, 200, { id: "bench", model: body.model, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: typeof reply.content === "string" ? reply.content : JSON.stringify(reply.content) } }] });
     }
