@@ -87,7 +87,7 @@ function Scanner({ onClose, onDetected, paused = false, children }: Omit<Props, 
   return (
     <div className="mt-3 grid gap-3">
       {/* Kept at zero height, not removed, so the camera is ready again at once. */}
-      <div className={cn("relative overflow-hidden rounded-xl bg-slate-950 text-white", paused ? "invisible -mb-3 h-0" : "min-h-48")}>
+      <div className={cn("relative overflow-hidden rounded-2xl bg-deep text-white", paused ? "invisible -mb-3 h-0" : "min-h-48")}>
         <div ref={box} className="w-full [&_video]:!w-full" />
         {camera.status !== "running" ? (
           <div className="absolute inset-0 grid place-items-center p-5 text-center text-sm">
@@ -95,14 +95,14 @@ function Scanner({ onClose, onDetected, paused = false, children }: Omit<Props, 
               <div className="grid justify-items-center gap-3">
                 <p role="alert">{t(`scanner.${camera.status as "denied" | "busy" | "missing" | "insecure" | "failed"}`)}</p>
                 {camera.status !== "insecure" ? (
-                  <button type="button" onClick={camera.retry} className="inline-flex h-11 items-center rounded-xl bg-white px-4 font-semibold text-slate-950">{t("scanner.tryAgain")}</button>
+                  <button type="button" onClick={camera.retry} className="inline-flex min-h-12 items-center rounded-xl bg-background px-4 font-semibold text-primary">{t("scanner.tryAgain")}</button>
                 ) : null}
               </div>
             ) : <p role="status">{t("scanner.starting")}</p>}
           </div>
         ) : null}
         {camera.status === "running" && camera.switchCamera ? (
-          <button type="button" onClick={camera.switchCamera} aria-label={t("scanner.switch")} className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-xl bg-slate-950/70 text-white">
+          <button type="button" onClick={camera.switchCamera} aria-label={t("scanner.switch")} className="absolute right-2 top-2 grid h-11 w-11 place-items-center rounded-xl bg-deep/80 text-white">
             <SwitchCamera className="h-5 w-5" />
           </button>
         ) : null}
@@ -121,7 +121,7 @@ function Scanner({ onClose, onDetected, paused = false, children }: Omit<Props, 
             onChange={(e) => { setTyped(e.target.value); setTypedError(null); }}
             className={inputClass}
           />
-          <button type="submit" className="inline-flex h-10 shrink-0 items-center rounded-xl border border-border bg-muted px-4 text-sm font-semibold">{t("scanner.useCode")}</button>
+          <button type="submit" className="inline-flex min-h-12 shrink-0 items-center rounded-xl border border-primary bg-card px-4 text-sm font-semibold text-primary">{t("scanner.useCode")}</button>
         </div>
         <FormError>{typedError ? t(typedError) : null}</FormError>
       </form>}

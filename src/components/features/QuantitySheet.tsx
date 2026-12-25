@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { primaryButton } from "@/components/ui/button-styles";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormError, inputClass } from "@/components/ui/field";
 import type { Product } from "@/lib/catalog";
@@ -57,7 +58,7 @@ export function QuantitySheet({ item, quantity, suggested, onSave, onClose }: {
           {(small ? LOOSE : WHOLE).map((n) => (
             <button
               key={n} type="button" disabled={n > item.stock} onClick={() => choose(n)}
-              className="min-h-14 rounded-xl border border-border bg-muted px-2 text-sm font-semibold disabled:opacity-40"
+              className="min-h-16 rounded-xl border border-border bg-card px-2 text-base font-semibold disabled:opacity-40"
             >
               {quantityText(n, small ? item.unit : "")}
               <span className="block text-xs font-normal text-muted-foreground">{rupees(lineAmount(item.price, n))}</span>
@@ -70,19 +71,19 @@ export function QuantitySheet({ item, quantity, suggested, onSave, onClose }: {
           <div className="flex gap-2">
             <input
               id="quantity" autoComplete="off" inputMode={small && unit !== small ? "decimal" : "numeric"} value={typed}
-              onChange={(e) => { setTyped(e.target.value); setError(null); }} className={`${inputClass} h-12 text-base`}
+              onChange={(e) => { setTyped(e.target.value); setError(null); }} className={inputClass}
             />
             {small ? (
-              <div role="group" aria-label={t("item.unit")} className="flex shrink-0 rounded-xl border border-border bg-muted p-1">
+              <div role="group" aria-label={t("item.unit")} className="flex shrink-0 rounded-xl bg-muted">
                 {[small, item.unit].map((u) => (
                   <button key={u} type="button" aria-pressed={u === unit} onClick={() => { setUnit(u); setError(null); }}
-                    className="min-w-12 rounded-lg px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground">{u}</button>
+                    className="min-h-12 min-w-12 rounded-xl px-3 text-sm font-semibold text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground">{u}</button>
                 ))}
               </div>
             ) : null}
           </div>
           <FormError>{error}</FormError>
-          <button type="submit" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
+          <button type="submit" className={`${primaryButton} min-h-13 text-base`}>
             {t(quantity ? "qty.update" : "qty.add")}{amount ? ` · ${quantityText(amount, item.unit)} · ${rupees(lineAmount(item.price, amount))}` : ""}
           </button>
         </form>

@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { primaryButton, secondaryButton, textButton } from "@/components/ui/button-styles";
+import { saveButton, secondaryButton, textButton } from "@/components/ui/button-styles";
+import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { FormError, inputClass } from "@/components/ui/field";
 import { changeDraft, confirmDraft, dropDraft, type Choice, type ConfirmResult, type OpenDraft } from "@/lib/actions/agent";
 import type { SavedPlan } from "@/lib/actions/plan";
@@ -18,7 +19,9 @@ import { cn } from "@/lib/utils";
 export type DraftEnd = Extract<ConfirmResult, { ok: true }> | "dropped" | "over";
 const PAY = { cash: "pos.cash", upi: "pos.upi", udhaar: "pos.udhaar" } as const;
 const box = "grid w-full gap-3 rounded-2xl border border-border bg-background p-3 text-sm";
-const chip = "min-h-11 rounded-xl border border-border bg-card px-3 text-sm font-semibold text-foreground disabled:opacity-60 aria-pressed:border-primary aria-pressed:bg-primary/10";
+/** Not saved yet: always this border, and always the words that say so. */
+const draftBox = "grid w-full gap-3 rounded-2xl border-2 border-dashed border-voice bg-background p-3 text-sm";
+const chip = "min-h-12 rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground disabled:opacity-60 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground";
 
 /** A number that is sent when it is finished, not while it is typed. */
 function Amount({ label, value, suffix, disabled, onDone }: { label: string; value: number | null; suffix: string; disabled: boolean; onDone: (n: number) => void }) {
@@ -26,7 +29,7 @@ function Amount({ label, value, suffix, disabled, onDone }: { label: string; val
   const send = () => { const n = Number(text); if (/^\d+(\.\d+)?$/.test(text.trim()) && n > 0 && n !== value) onDone(n); };
   return (
     <span className="flex items-center gap-2">
-      <input value={text} onChange={(e) => setText(e.target.value)} onBlur={send} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); send(); } }} disabled={disabled} inputMode="decimal" autoComplete="off" aria-label={label} className={cn(inputClass, "h-11 w-24 text-base")} />
+      <input value={text} onChange={(e) => setText(e.target.value)} onBlur={send} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); send(); } }} disabled={disabled} inputMode="decimal" autoComplete="off" aria-label={label} className={cn(inputClass, "w-24")} />
       <span className="text-muted-foreground">{suffix}</span>
     </span>
   );
@@ -36,7 +39,7 @@ function Options({ options, disabled, onChoose }: { options: Option[]; disabled:
   return <span className="flex flex-wrap gap-2">{options.map((o) => <button key={o.id} type="button" disabled={disabled} onClick={() => onChoose(o.id)} className={chip}>{o.name} ({rupees(o.detail)})</button>)}</span>;
 }
 
-const said = "rounded-lg bg-amber-50 px-2 py-1 text-amber-900";
+const said = "rounded-lg bg-voice/15 px-2 py-1 text-check";
 
 export function DraftCard({ open, end, onChange, onEnd }: { open: OpenDraft; end?: DraftEnd; onChange: (next: OpenDraft) => void; onEnd: (end: DraftEnd) => void }) {
   const { t } = useLocale();
@@ -47,8 +50,8 @@ export function DraftCard({ open, end, onChange, onEnd }: { open: OpenDraft; end
 
   if (end) {
     return (
-      <p role="status" className={cn(box, "block")}>
-        {end === "dropped" ? t("draft.dropped") : end === "over" ? t("draft.over") : end.kind === "sale" ? <>{end.billNo ? t("draft.sold", { no: end.billNo, amount: rupees(end.total) }) : t("draft.soldNoNumber", { amount: rupees(end.total) })} <Link href={`/bills/${end.billId}`} className="font-semibold text-primary underline underline-offset-2">{t("draft.seeBill")}</Link></>
+      <p role="status" className={cn(box, "block", end !== "dropped" && end !== "over" && "border-save bg-save font-semibold text-white")}>
+        {end === "dropped" ? t("draft.dropped") : end === "over" ? t("draft.over") : end.kind === "sale" ? <>{end.billNo ? t("draft.sold", { no: end.billNo, amount: rupees(end.total) }) : t("draft.soldNoNumber", { amount: rupees(end.total) })} <Link href={`/bills/${end.billId}`} className="font-semibold underline underline-offset-2">{t("draft.seeBill")}</Link></>
           : t("pay.saved", { amount: rupees(end.amount), balance: rupees(end.balance) })}
       </p>
     );
@@ -82,13 +85,13 @@ export function DraftCard({ open, end, onChange, onEnd }: { open: OpenDraft; end
   );
   const money = draft.kind === "sale" ? draft.total : draft.amount ?? 0;
   return (
-    <section aria-labelledby={name} aria-busy={busy} className={box}>
-      <h2 id={name} className="font-semibold">{t(draft.kind === "sale" ? "draft.sale" : "draft.payment")} <span className="font-normal text-muted-foreground">· {t("draft.notSaved")}</span></h2>
+    <section aria-labelledby={name} aria-busy={busy} className={draftBox}>
+      <h2 id={name} className="flex flex-wrap items-center justify-between gap-2 text-base font-semibold">{t(draft.kind === "sale" ? "draft.sale" : "draft.payment")} <span className="rounded-lg bg-voice/20 px-2 py-1 text-xs font-medium text-check">{t("draft.notSaved")}</span></h2>
       {draft.kind === "sale" ? (
         <ul className="grid gap-3">
           {draft.items.map((line, i) => (
             <li key={`${line.id ?? line.said}-${i}-${line.quantity}-${open.version}`} className="grid gap-2 border-b border-border pb-3">
-              <span className="flex justify-between gap-3"><span className="min-w-0 break-words font-semibold">{line.name}</span><span className="shrink-0 tabular-nums">{line.quantity === null ? "" : rupees(line.amount)}</span></span>
+              <span className="flex items-center gap-3"><GoodsPicture name={line.name} /><span className="min-w-0 flex-1 break-words font-semibold">{line.name}</span><span className="shrink-0 text-base font-semibold tabular-nums">{line.quantity === null ? "" : rupees(line.amount)}</span></span>
               {line.problem ? <span className={said}>{problem(line)}</span> : null}
               {line.options.length ? <Options options={line.options} disabled={busy} onChoose={(id) => change({ item: { place: i, id } })} /> : null}
               <span className="flex flex-wrap items-center justify-between gap-2">
@@ -112,7 +115,7 @@ export function DraftCard({ open, end, onChange, onEnd }: { open: OpenDraft; end
       {draft.kind === "sale" && draft.pay === "udhaar" && !draft.customer ? <span className={said}>{t("draft.sayCustomer")}</span> : null}
       {draft.after !== null && !draft.customer?.problem ? <span>{t("draft.after", { amount: rupees(draft.after) })}</span> : null}
       <FormError>{note ? t(note) : null}</FormError>
-      <button type="button" onClick={confirm} disabled={busy || !draft.ready} className={primaryButton}>{busy ? t("common.saving") : t(draft.kind === "sale" ? "draft.confirmSale" : "draft.confirmPayment", { amount: rupees(money) })}</button>
+      <button type="button" onClick={confirm} disabled={busy || !draft.ready} className={saveButton}>{busy ? t("common.saving") : t(draft.kind === "sale" ? "draft.confirmSale" : "draft.confirmPayment", { amount: rupees(money) })}</button>
       <button type="button" disabled={busy} onClick={() => work(async () => { const done = await dropDraft(open.id).catch(() => null); if (done?.ok) onEnd("dropped"); else setNote("error.notSaved"); })} className={secondaryButton}>{t("draft.drop")}</button>
     </section>
   );

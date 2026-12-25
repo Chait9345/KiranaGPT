@@ -29,7 +29,7 @@ export function PaginationBar({
           type="button"
           onClick={() => onChange(page - 1)}
           disabled={page <= 1}
-          className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground disabled:opacity-40"
+          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground disabled:opacity-40"
         >
           {t("pagination.prev")}
         </button>
@@ -40,7 +40,7 @@ export function PaginationBar({
           type="button"
           onClick={() => onChange(page + 1)}
           disabled={page >= totalPages}
-          className="inline-flex h-9 items-center justify-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground disabled:opacity-40"
+          className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground disabled:opacity-40"
         >
           {t("pagination.next")}
         </button>

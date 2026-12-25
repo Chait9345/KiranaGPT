@@ -1,10 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { GoodsPicture } from "@/components/shop/GoodsPicture";
+import { ShopPicture } from "@/components/shop/ShopPicture";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/field";
 import { cancelDelivery, fixLine, undoFix, type FixResult } from "@/lib/actions/receive";
@@ -18,9 +21,9 @@ import { formatDay, formatIst } from "@/lib/time";
 
 const button = "inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-center text-sm font-semibold disabled:opacity-60";
 const primary = `${button} bg-primary text-primary-foreground`;
-const secondary = `${button} border border-border bg-card text-foreground`;
-const danger = `${button} bg-red-700 text-white`;
-const input = "h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base font-normal tabular-nums";
+const secondary = `${button} border border-primary bg-card text-primary`;
+const danger = `${button} bg-missing text-white`;
+const input = "h-12 w-full min-w-0 rounded-xl border border-border bg-card px-3 text-base font-normal tabular-nums";
 
 type Asking = { line: SavedLine; kind: FixKind } | { line: SavedLine; undo: SavedFix } | "cancel" | "message" | null;
 type Failure = Extract<FixResult, { ok: false }>["error"];
@@ -61,24 +64,27 @@ export function DeliveryView({ delivery, shop, saved, prices, lastCosts }: {
   return (
     <>
       {news && !delivery.cancelled ? (
-        <p role="status" className={`rounded-xl border p-4 text-sm font-semibold ${news === "now" ? "border-emerald-300 bg-emerald-50 text-emerald-950" : "border-amber-300 bg-amber-50 text-amber-950"}`}>
-          {t(news === "now" ? "delivery.saved" : "delivery.savedEarlier")}
+        <p role="status" className={`flex items-center gap-2 rounded-2xl p-4 text-base font-semibold ${news === "now" ? "bg-save text-white" : "border border-voice bg-voice/15 text-check"}`}>
+          {news === "now" ? <CircleCheck className="h-6 w-6 shrink-0" aria-hidden="true" /> : null}{t(news === "now" ? "delivery.saved" : "delivery.savedEarlier")}
         </p>
       ) : null}
 
-      <header className="rounded-2xl border border-border bg-card p-5">
-        <h1 className="text-lg font-semibold">{delivery.supplier || t("delivery.noSupplier")}</h1>
+      <header className="flex items-center gap-4">
+        <ShopPicture of="cartons" className="h-16 w-20" />
+        <div className="min-w-0">
+        <h1 className="break-words text-xl font-semibold">{delivery.supplier || t("delivery.noSupplier")}</h1>
         <p className="text-sm text-muted-foreground">
           {[delivery.billNo && t("delivery.bill", { no: delivery.billNo }), delivery.billDate && formatDay(delivery.billDate, t("lang")), delivery.total !== null && rupees(delivery.total)].filter(Boolean).join(" · ")}
         </p>
         <p className="text-sm text-muted-foreground">{t("delivery.savedOn", { when: formatIst(delivery.savedAt, t("lang")) })}</p>
-        {delivery.cancelled ? <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">{t("delivery.cancelled")}</p> : null}
+        {delivery.cancelled ? <p className="mt-3 rounded-xl bg-missing/10 px-3 py-2 text-sm font-semibold text-missing">{t("delivery.cancelled")}</p> : null}
+        </div>
       </header>
 
       {open.length ? (
-        <section aria-label={t("delivery.waiting")} className="grid gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+        <section aria-label={t("delivery.waiting")} className="grid gap-3 rounded-2xl border border-voice bg-voice/15 p-4 text-check">
           <div>
-            <h2 className="font-semibold">{t("delivery.waiting")}</h2>
+            <h2 className="text-lg font-semibold">{t("delivery.waiting")}</h2>
             {worth > 0 ? <p className="text-sm">{t("delivery.worth", { amount: rupees(worth) })}</p> : null}
           </div>
           <ul className="grid gap-3">
@@ -97,12 +103,12 @@ export function DeliveryView({ delivery, shop, saved, prices, lastCosts }: {
         </section>
       ) : null}
 
-      <ul aria-label={t("receive.items")} className="divide-y divide-border rounded-2xl border border-border bg-card">
+      <ul aria-label={t("receive.items")} className="-mx-4 divide-y divide-border border-y border-border md:mx-0">
         {delivery.lines.map((line) => (
           <LineRow key={line.id} line={line} cancelled={delivery.cancelled} price={prices[line.itemId ?? ""]} lastCost={lastCosts[line.itemId ?? ""]} onUndo={(undo) => setAsking({ line, undo })} />
         ))}
       </ul>
-      {delivery.cancelled ? null : <button type="button" onClick={() => setAsking("cancel")} className="min-h-12 text-sm font-semibold text-red-700 underline underline-offset-2">{t("delivery.cancel")}</button>}
+      {delivery.cancelled ? null : <button type="button" onClick={() => setAsking("cancel")} className="min-h-12 text-sm font-semibold text-missing underline underline-offset-2">{t("delivery.cancel")}</button>}
 
       {asking === "message" ? <MessageDialog text={supplierMessage(delivery, open, shop, t)} onClose={close} />
         : asking === "cancel" ? <ConfirmDialog title={t("delivery.cancelTitle")} hint={t("delivery.cancelHint")} yes={t("delivery.cancelYes")} run={() => cancelDelivery(delivery.id)} onClose={close} />
@@ -123,11 +129,12 @@ function LineRow({ line, cancelled, price, lastCost, onUndo }: { line: SavedLine
   const did = (fix: SavedFix) => fix.kind === "replaced" ? t("delivery.didReplace", { n: n(fix.quantity) })
     : fix.kind === "credit" ? t("delivery.didCredit", { n: n(fix.quantity), amount: rupees(fix.amount) }) : t("delivery.didClose", { n: n(fix.quantity) });
   return (
-    <li className="grid gap-1 p-4 text-sm">
+    <li className="grid gap-1 px-4 py-3 text-sm md:px-2">
       {line.text ? <p className="break-words font-mono text-xs text-muted-foreground">{line.text}</p> : null}
-      <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 break-words font-semibold">{line.name}</p>
-        <p className="shrink-0 font-semibold tabular-nums">{check.good > 0 ? `+${n(check.good)}` : n(0)}</p>
+      <div className="flex items-center gap-3">
+        <GoodsPicture name={line.name} />
+        <p className="min-w-0 flex-1 break-words text-base font-semibold">{line.name}</p>
+        <p className="shrink-0 text-base font-semibold tabular-nums">{check.good > 0 ? `+${n(check.good)}` : n(0)}</p>
       </div>
       <p className="text-muted-foreground">
         {t("delivery.lineBill", { expected: `${n(check.expected)}${line.free > 0 ? ` (${t("receive.paidFree", { paid: line.paid, free: line.free })})` : ""}`, counted: n(line.counted) })}
@@ -138,7 +145,7 @@ function LineRow({ line, cancelled, price, lastCost, onUndo }: { line: SavedLine
           {t("delivery.unitCost", { cost: rupees(check.unitCost) })}
           {lastCost && lastCost !== check.unitCost ? <span className="text-muted-foreground"> · {t("delivery.lastCost", { cost: rupees(lastCost) })}</span> : null}
           {price !== undefined && price > 0 && check.unitCost > price && !cancelled ? (
-            <span className="block font-semibold text-red-700">
+            <span className="block font-semibold text-missing">
               {t("receive.costHigh", { price: rupees(price) })} <Link href={`/inventory?edit=${line.itemId}`} className="underline underline-offset-2">{t("delivery.changePrice")}</Link>
             </span>
           ) : null}
@@ -203,7 +210,7 @@ function FixDialog({ deliveryId, line, kind, onClose }: { deliveryId: string; li
             </label>
           ) : null}
           <FormError>{error ? t(`delivery.error.${error}`, { n: quantityText(line.check.open, line.unit) }) : null}</FormError>
-          <button type="submit" disabled={busy} className={primary}>{busy ? t("common.saving") : t("delivery.save")}</button>
+          <button type="submit" disabled={busy} className={`${primary} bg-save`}>{busy ? t("common.saving") : t("delivery.save")}</button>
         </form>
       </DialogContent>
     </Dialog>
@@ -236,7 +243,7 @@ function MessageDialog({ text: first, onClose }: { text: string; onClose: () => 
         <DialogHeader><DialogTitle>{t("delivery.message")}</DialogTitle><DialogDescription>{t("delivery.messageHint")}</DialogDescription></DialogHeader>
         <div className="mt-4 grid gap-3">
           <label className="grid gap-2 text-sm font-medium">{t("khata.message")}
-            <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-border bg-background p-3 text-base font-normal" />
+            <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-border bg-card p-3 text-base font-normal" />
           </label>
           <a href={whatsappLink(text)} target="_blank" rel="noreferrer" onClick={onClose} className={primary}>{t("khata.openWhatsapp")}</a>
         </div>

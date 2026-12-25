@@ -35,7 +35,9 @@ const MIC_ERRORS: Record<string, TranslationKey> = {
   network: "voice.network",
 };
 
-export function VoiceCommandButton() {
+/** `bar` is the round button in the phone's bottom menu, with its message above the menu. */
+export function VoiceCommandButton({ place = "header" }: { place?: "header" | "bar" }) {
+  const inBar = place === "bar";
   const router = useRouter();
   const { locale, t } = useLocale();
   const recognizer = React.useRef<Recognizer | null>(null);
@@ -158,19 +160,19 @@ export function VoiceCommandButton() {
           if (e.key === " " || e.key === "Enter") stop();
         }}
         className={cn(
-          "inline-flex h-9 w-9 touch-none items-center justify-center rounded-xl",
-          "border border-border bg-card/40 text-foreground",
-          listening && "border-primary/50 bg-primary/10",
+          "inline-flex touch-none items-center justify-center bg-voice text-primary",
+          inBar ? "h-14 w-14 rounded-full" : "h-11 w-11 rounded-xl max-md:hidden",
+          listening && "ring-4 ring-background",
         )}
         aria-label={t("voice.hold")}
         aria-pressed={listening}
       >
-        <Mic className={cn("h-4 w-4", listening && "text-primary")} />
+        <Mic className={inBar ? "h-7 w-7" : "h-5 w-5"} />
       </button>
 
       {toast ? (
-        <div className="pointer-events-none fixed left-1/2 top-[calc(3.75rem+env(safe-area-inset-top))] z-[60] w-[min(92vw,36rem)] -translate-x-1/2">
-          <div role="status" className="rounded-2xl border border-slate-800 bg-slate-950/90 px-4 py-3 text-sm text-white shadow-2xl backdrop-blur">
+        <div className={cn("pointer-events-none fixed left-1/2 z-[60] w-[min(92vw,36rem)] -translate-x-1/2", inBar ? "bottom-[calc(var(--menu-height)+0.75rem)]" : "top-[calc(3.75rem+env(safe-area-inset-top))]")}>
+          <div role="status" className="rounded-2xl bg-deep px-4 py-3 text-sm text-white ring-1 ring-white/20">
             {toast}
           </div>
         </div>

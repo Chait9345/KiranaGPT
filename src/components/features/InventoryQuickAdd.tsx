@@ -9,6 +9,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
+import { primaryButton, saveButton } from "@/components/ui/button-styles";
 import { Field, FormError } from "@/components/ui/field";
 import { quickAddInventoryItem, type ItemState } from "@/lib/actions/inventory";
 
@@ -37,7 +38,7 @@ function QuickAdd() {
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
       <DialogTrigger asChild>
-        <button type="button" className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-3 text-sm font-medium text-primary-foreground">
+        <button type="button" className={primaryButton}>
           {t("inventory.quickAdd")}
         </button>
       </DialogTrigger>
@@ -80,7 +81,7 @@ function QuickAddForm({ initial, onSaved }: { initial: { name: string; stock: st
 
       <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
       <DialogFooter>
-        <button type="submit" disabled={pending} className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-60">
+        <button type="submit" disabled={pending} className={saveButton}>
           {pending ? t("common.saving") : t("item.save")}
         </button>
       </DialogFooter>

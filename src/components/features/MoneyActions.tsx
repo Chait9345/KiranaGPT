@@ -3,7 +3,7 @@
 import * as React from "react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { bigInput, primaryButton, secondaryButton, textButton } from "@/components/ui/button-styles";
+import { bigInput, dangerButton, saveButton, secondaryButton, textButton } from "@/components/ui/button-styles";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FormError, inputClass } from "@/components/ui/field";
 import { saveBatch, saveStockCost, writeOff, type MoneyState } from "@/lib/actions/money";
@@ -31,7 +31,7 @@ export function ThrowAway({ row }: { row: Pick<Dated, "id" | "itemId" | "name" |
           </DialogHeader>
           <div className="mt-4 grid gap-2">
             <FormError>{failed ? t("money.failed") : null}</FormError>
-            <button type="button" disabled={busy} className={primaryButton} onClick={() => startSaving(async () => {
+            <button type="button" disabled={busy} className={dangerButton} onClick={() => startSaving(async () => {
               const result = await writeOff({ itemId: row.itemId, batchId: row.id, quantity: row.remaining, reason: "expired", requestId: request }).catch(() => null);
               if (result?.ok) setAsking(false); else setFailed(true);
             })}>{busy ? t("common.saving") : t("money.throwYes")}</button>
@@ -58,7 +58,7 @@ export function StockCostForm({ id, n, unit }: { id: string; n: number; unit: st
       <Field id={`cost-${id}`} name="cost" label={`${t("money.setCost")} (₹)`} inputMode="decimal" autoComplete="off" className={bigInput} />
       <p className="text-xs text-muted-foreground">{t("money.setCostHint", { n, unit })}</p>
       <FormError>{!pending && state.error ? t("money.failed") : null}</FormError>
-      <button type="submit" disabled={pending} className={primaryButton}>{t("common.saveChanges")}</button>
+      <button type="submit" disabled={pending} className={saveButton}>{t("common.saveChanges")}</button>
     </form>
   );
 }
@@ -81,8 +81,8 @@ export function BatchForm({ items }: { items: Array<{ id: string; name: string }
         </fieldset>
         <div className="col-span-2 grid gap-2">
           <FormError>{!pending && state.error ? t("money.failed") : null}</FormError>
-          <p role="status" className="text-sm font-medium text-emerald-700 empty:hidden">{!pending && state.ok ? t("money.costSaved") : null}</p>
-          <button type="submit" disabled={pending} className={primaryButton}>{t("common.saveChanges")}</button>
+          <p role="status" className="text-sm font-medium text-save empty:hidden">{!pending && state.ok ? t("money.costSaved") : null}</p>
+          <button type="submit" disabled={pending} className={saveButton}>{t("common.saveChanges")}</button>
         </div>
       </form>
     </details>

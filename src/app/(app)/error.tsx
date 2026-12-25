@@ -22,11 +22,11 @@ export default function AppError({
 
   return (
     <div className="grid min-h-[60vh] place-items-center px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
-        <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-red-50 text-red-600">
+      <div className="w-full max-w-md text-center">
+        <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-missing/10 text-missing">
           <AlertTriangle className="h-6 w-6" />
         </div>
-        <div className="mt-4 text-base font-semibold tracking-tight">{t("crash.title")}</div>
+        <div className="mt-4 text-xl font-semibold tracking-tight">{t("crash.title")}</div>
         <div className="mt-2 text-sm text-muted-foreground">
           {t("crash.text")}
         </div>
@@ -41,13 +41,13 @@ export default function AppError({
           <button
             type="button"
             onClick={() => reset()}
-            className="inline-flex h-10 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
           >
             {t("crash.again")}
           </button>
           <Link
             href="/dashboard"
-            className="inline-flex h-10 items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-medium text-foreground"
+            className="inline-flex min-h-12 items-center justify-center rounded-xl border border-primary bg-card px-4 text-sm font-semibold text-primary"
           >
             {t("crash.home")}
           </Link>

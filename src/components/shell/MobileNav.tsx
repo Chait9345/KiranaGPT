@@ -2,92 +2,43 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
-import { BookOpenText, LayoutDashboard, MessageCircle, Package, TrendingUp } from "lucide-react";
+import { BookOpenText, House, Package, ReceiptText } from "lucide-react";
 
-import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { VoiceCommandButton } from "@/components/shell/VoiceCommandButton";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
+import { cn } from "@/lib/utils";
 
-type MobileNavItem = {
-  href: string;
-  key: TranslationKey;
-  icon: typeof LayoutDashboard;
-  primary?: boolean;
-};
-
-const items: MobileNavItem[] = [
-  { href: "/dashboard", key: "nav.dashboard", icon: LayoutDashboard },
-  { href: "/inventory", key: "nav.inventory", icon: Package },
-  { href: "/assistant", key: "nav.askKiranaGpt", icon: MessageCircle, primary: true },
-  { href: "/ledger", key: "nav.ledger", icon: BookOpenText },
-  { href: "/insights", key: "nav.insights", icon: TrendingUp },
+type Place = { href: string; label: TranslationKey; short: TranslationKey; icon: typeof House };
+const left: Place[] = [
+  { href: "/dashboard", label: "nav.dashboard", short: "bar.home", icon: House },
+  { href: "/pos", label: "nav.quickSell", short: "bar.sell", icon: ReceiptText },
+];
+const right: Place[] = [
+  { href: "/inventory", label: "nav.inventory", short: "bar.stock", icon: Package },
+  { href: "/ledger", label: "nav.ledger", short: "bar.khata", icon: BookOpenText },
 ];
 
+/** Its height is --menu-height in globals.css. Change both together. */
 export function MobileNav() {
   const pathname = usePathname();
   const { t } = useLocale();
-
+  const place = ({ href, label, short, icon: Icon }: Place) => {
+    const active = pathname === href || pathname.startsWith(`${href}/`);
+    return (
+      <Link key={href} href={href} aria-label={`${t(short)}, ${t(label)}`} aria-current={active ? "page" : undefined}
+        className={cn("flex h-full flex-col items-center justify-center gap-0.5 text-xs", active && "font-semibold text-white")}>
+        <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.8} aria-hidden="true" />
+        <span>{t(short)}</span>
+      </Link>
+    );
+  };
   return (
-    <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-50 md:hidden">
-      <div className="mx-auto max-w-6xl px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-        <div className="grid grid-cols-5 items-end gap-1 rounded-2xl border border-border bg-card p-2 shadow-lg">
-          {items.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = item.icon;
-
-            if (item.primary) {
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  className="group -mt-6 flex flex-col items-center gap-1 rounded-2xl px-2 py-2"
-                  aria-label={t(item.key)}
-                  aria-current={active ? "page" : undefined}
-                >
-                  <motion.span
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 1.08 }}
-                    transition={{ type: "spring", stiffness: 500, damping: 28 }}
-                    className={cn(
-                      "grid h-14 w-14 place-items-center rounded-2xl bg-primary text-primary-foreground ring-1 ring-primary/30 shadow-lg shadow-primary/20",
-                      active && "ring-2 ring-primary/60",
-                    )}
-                  >
-                    <Icon className="h-6 w-6" />
-                  </motion.span>
-                  <span className="text-[11px] font-medium text-primary">KiranaGPT</span>
-                </Link>
-              );
-            }
-
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={cn(
-                  "flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-muted-foreground",
-                  active && "text-foreground",
-                )}
-                aria-label={t(item.key)}
-                aria-current={active ? "page" : undefined}
-              >
-                <motion.span
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 1.08 }}
-                  transition={{ type: "spring", stiffness: 500, damping: 28 }}
-                  className={cn(
-                    "grid h-10 w-10 place-items-center rounded-2xl",
-                    active && "bg-muted/50",
-                  )}
-                >
-                  <Icon className="h-5 w-5" />
-                </motion.span>
-                <span className="text-[11px] font-medium">{t(item.key)}</span>
-              </Link>
-            );
-          })}
-        </div>
+    <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-50 bg-deep pb-[env(safe-area-inset-bottom)] text-on-deep md:hidden">
+      <div className="mx-auto grid h-[4.75rem] max-w-xl grid-cols-5 items-center">
+        {left.map(place)}
+        <div className="grid place-items-center"><VoiceCommandButton place="bar" /></div>
+        {right.map(place)}
       </div>
     </nav>
   );

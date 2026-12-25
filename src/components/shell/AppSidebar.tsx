@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
@@ -28,35 +27,34 @@ const nav: Array<{ href: string; key: TranslationKey; icon: typeof Menu }> = [
 
 export function AppSidebar({
   className,
-  defaultOpen = false,
   forceOpen,
   onNavigate,
 }: {
   className?: string;
-  defaultOpen?: boolean;
   forceOpen?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   const { t } = useLocale();
-  const [open, setOpen] = React.useState(defaultOpen);
+  // null: nobody chose yet, so the width of the window decides, in CSS.
+  const [open, setOpen] = React.useState<boolean | null>(null);
   const isOpen = forceOpen ?? open;
 
-  const asideBase = "h-full bg-card";
+  const asideBase = "h-full bg-deep text-on-deep";
 
-  const headerBase = "border-b border-border";
+  const headerBase = "border-b border-white/15";
 
-  const itemBase = "text-muted-foreground hover:bg-muted hover:text-foreground";
+  const itemBase = "text-on-deep hover:bg-white/10 hover:text-white";
 
-  const itemActive = "bg-muted text-foreground ring-1 ring-border";
+  const itemActive = "bg-background font-semibold text-primary hover:bg-background hover:text-primary";
 
-  const menuButtonBase = "border border-border bg-muted text-foreground";
+  const menuButtonBase = "text-white hover:bg-white/10";
 
   return (
     <aside
       className={cn(
         asideBase,
-        isOpen ? "w-[240px]" : "w-[70px]",
+        isOpen === null ? "w-[70px] xl:w-[240px]" : isOpen ? "w-[240px]" : "w-[70px]",
         "transition-[width] duration-200",
         className,
       )}
@@ -65,37 +63,30 @@ export function AppSidebar({
         className={cn(
           "flex h-14 items-center gap-2",
           headerBase,
-          isOpen ? "px-4" : "px-2 justify-center",
+          isOpen === null ? "justify-center px-2 xl:justify-start xl:px-4" : isOpen ? "px-4" : "justify-center px-2",
         )}
       >
         <button
           type="button"
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => setOpen((v) => !(v ?? window.matchMedia("(min-width: 80rem)").matches))}
           className={cn(
-            "inline-flex h-10 w-10 items-center justify-center rounded-xl",
+            "inline-flex min-h-12 w-11 items-center justify-center rounded-xl",
             menuButtonBase,
             forceOpen && "hidden",
           )}
           aria-label={t("nav.widen")}
-          aria-expanded={isOpen}
+          aria-expanded={isOpen ?? undefined}
         >
           <Menu className="h-5 w-5" />
         </button>
-        {isOpen ? (
-          <Link href="/" className="flex items-center" aria-label="KiranaGPT">
-            <Image
-              src="/logo.png"
-              alt="KiranaGPT"
-              width={144}
-              height={36}
-              priority
-              className="h-9 w-auto"
-            />
+        {isOpen === false ? null : (
+          <Link href="/" className={cn("min-h-11 items-center text-lg font-semibold text-white", isOpen ? "flex" : "hidden xl:flex")} aria-label="KiranaGPT">
+            KiranaGPT
           </Link>
-        ) : null}
+        )}
       </div>
 
-      <nav className={cn("p-2", isOpen && "p-3")}>
+      <nav className={cn("p-2", isOpen === null && "xl:p-3", isOpen && "p-3")}>
         {nav.map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
@@ -108,14 +99,15 @@ export function AppSidebar({
               aria-label={t(item.key)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
+                "flex items-center justify-center gap-3 min-h-11 rounded-xl px-3 text-sm transition-colors",
+                isOpen === null && "xl:justify-start",
                 isOpen && "justify-start",
                 itemBase,
                 active && itemActive,
               )}
             >
-              <Icon className="h-4 w-4" />
-              {isOpen ? <span>{t(item.key)}</span> : null}
+              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {isOpen === false ? null : <span className={isOpen ? undefined : "hidden xl:inline"}>{t(item.key)}</span>}
             </Link>
           );
         })}
@@ -125,13 +117,14 @@ export function AppSidebar({
             type="submit"
             aria-label={t("nav.signOut")}
             className={cn(
-              "flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
+              "flex w-full items-center justify-center gap-3 min-h-11 rounded-xl px-3 text-sm transition-colors",
+              isOpen === null && "xl:justify-start",
               isOpen && "justify-start",
               itemBase,
             )}
           >
-            <LogOut className="h-4 w-4" />
-            {isOpen ? <span>{t("nav.signOut")}</span> : null}
+            <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
+            {isOpen === false ? null : <span className={isOpen ? undefined : "hidden xl:inline"}>{t("nav.signOut")}</span>}
           </button>
         </form>
       </nav>

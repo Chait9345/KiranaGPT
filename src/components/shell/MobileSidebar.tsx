@@ -16,29 +16,29 @@ export function MobileSidebar() {
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger
         className={cn(
-          "inline-flex h-9 w-9 items-center justify-center rounded-xl",
-          "border border-border bg-card/40 text-foreground",
+          "inline-flex min-h-12 w-11 items-center justify-center rounded-xl",
+          "text-white",
         )}
         aria-label={t("nav.open")}
       >
-        <Menu className="h-4 w-4" />
+        <Menu className="h-6 w-6" />
       </DialogPrimitive.Trigger>
 
       {/* Outside the header, so it covers the bottom menu instead of hiding behind it. */}
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[2px]" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-deep/60" />
         <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-y-0 left-0 z-50 w-80 max-w-[85vw] focus:outline-none">
           <DialogPrimitive.Title className="sr-only">{t("nav.main")}</DialogPrimitive.Title>
-          <div className="flex h-full flex-col rounded-r-2xl bg-card text-foreground shadow-2xl ring-1 ring-border">
-            <div className="flex h-14 shrink-0 items-center justify-end border-b border-border px-3 pt-[env(safe-area-inset-top)]">
+          <div className="flex h-full flex-col rounded-r-2xl bg-deep text-on-deep">
+            <div className="flex h-14 shrink-0 items-center justify-end px-3 pt-[env(safe-area-inset-top)]">
               <DialogPrimitive.Close
                 className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-xl",
-                  "border border-border bg-muted text-foreground",
+                  "inline-flex min-h-12 w-11 items-center justify-center rounded-xl",
+                  "text-white",
                 )}
                 aria-label={t("nav.close")}
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </DialogPrimitive.Close>
             </div>
 

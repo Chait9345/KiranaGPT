@@ -14,9 +14,9 @@ import { cn } from "@/lib/utils";
 
 const SAMPLE = "/samples/bill-1.jpg";
 
-const button = "inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-60";
+const button = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-60";
 const primary = `${button} bg-primary text-primary-foreground`;
-const secondary = `${button} border border-border bg-muted text-foreground`;
+const secondary = `${button} border border-primary bg-card text-primary`;
 
 /** Takes the photo of a supplier bill. The Receive screen reads it, and stock only changes after counting. */
 export function MagicScanner({ owner }: { owner: string }) {
@@ -43,9 +43,9 @@ export function MagicScanner({ owner }: { owner: string }) {
   }
 
   return (
-    <section aria-label={t("scan.title")} className="grid gap-3 rounded-2xl border border-border bg-card p-4">
+    <section aria-label={t("scan.title")} className="grid gap-3 rounded-2xl bg-card p-4">
       <div>
-        <h2 className="text-sm font-semibold">{t("scan.title")}</h2>
+        <h2 className="text-lg font-semibold">{t("scan.title")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{t(unfinished ? "scan.unfinished" : "scan.hint")}</p>
       </div>
 
@@ -54,7 +54,7 @@ export function MagicScanner({ owner }: { owner: string }) {
         <Link href="/receive/new" className={`${primary} justify-self-start`}>{t("scan.continue")}</Link>
       ) : camera === "starting" || camera === "on" ? (
         <div className="grid gap-2">
-          <div className="relative overflow-hidden rounded-xl bg-black">
+          <div className="relative overflow-hidden rounded-2xl bg-deep">
             <Webcam
               ref={webcam}
               audio={false}

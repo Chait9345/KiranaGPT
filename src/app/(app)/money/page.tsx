@@ -2,6 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { BatchForm, KeepSeasonal, StockCostForm, ThrowAway } from "@/components/features/MoneyActions";
+import { GoodsPicture } from "@/components/shop/GoodsPicture";
+import { ShopPicture } from "@/components/shop/ShopPicture";
 import { panel, textButton } from "@/components/ui/button-styles";
 import { FormError } from "@/components/ui/field";
 import { getTranslate } from "@/lib/i18n/server";
@@ -14,7 +16,7 @@ import { istDay, istDayStart } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 const RANGES = { today: 0, week: 6, month: 29 } as const;
-const number = "rounded-2xl border border-border bg-card p-4";
+const number = "rounded-2xl bg-card p-4";
 
 export default async function MoneyPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const db = await createSupabaseServerClient();
@@ -34,19 +36,23 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   const above = data ? data.items.filter((i) => mrps.has(i.id) && i.price > mrps.get(i.id)!) : [];
   const costless = data ? data.items.filter((i) => i.stock > 0 && toThousandths(i.stock) > toThousandths(i.facts.costed)) : [];
   const slowWorth = slow.reduce((sum, s) => sum + (s.worth ?? 0), 0);
+  // What the sales were made of, for the picture only. Without a known profit there is nothing to show.
+  const cost = profit && profit.gross !== null ? profit.costedSales - profit.gross : -1;
+  const parts = profit && profit.gross !== null && profit.gross >= 0 && cost >= 0 && profit.sales > 0
+    ? ([["cost", cost, "bg-primary/25"], ["gross", profit.gross, "bg-save"], ["unknown", profit.uncostedSales, "bg-voice"]] as const).filter(([, part]) => part > 0) : null;
   const dateText = (d: Dated) => (d.state === "bestBefore" ? t(d.days < 0 ? "money.bestPast" : "money.bestSoon", { days: Math.abs(d.days) })
     : d.days < 0 ? t("money.expired", { days: -d.days }) : d.days === 0 ? t("money.expiresToday") : t("money.expires", { days: d.days }));
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4">
       <div>
-        <h1 className="text-lg font-semibold tracking-tight">{t("money.title")}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("money.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("money.hint")}</p>
       </div>
-      <nav aria-label={t("money.title")} className="flex gap-2">
+      <nav aria-label={t("money.title")} className="flex gap-1 rounded-xl bg-muted">
         {(Object.keys(RANGES) as Array<keyof typeof RANGES>).map((key) => (
           <Link key={key} href={`/money?days=${key}`} prefetch={false} aria-current={key === range ? "page" : undefined}
-            className={cn("inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-semibold", key === range ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card")}>{t(`money.${key}`)}</Link>
+            className={cn("inline-flex min-h-12 flex-1 items-center justify-center rounded-xl px-3 text-center text-sm font-semibold", key === range && "bg-primary text-primary-foreground")}>{t(`money.${key}`)}</Link>
         ))}
       </nav>
 
@@ -55,7 +61,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           <div className={number}>
             <h2 className="text-xs text-muted-foreground">{t("money.gross")}</h2>
             <p className="mt-1 text-2xl font-semibold tabular-nums">{profit.gross === null ? t("money.unknown") : rupees(profit.gross)}</p>
-            {profit.uncostedSales > 0 ? <p className="mt-1 text-xs font-medium text-amber-900">{profit.gross === null ? t("money.noneKnown") : t("money.partly", { known: rupees(profit.costedSales), all: rupees(profit.sales) })}</p> : null}
+            {profit.uncostedSales > 0 ? <p className="mt-1 text-xs font-medium text-check">{profit.gross === null ? t("money.noneKnown") : t("money.partly", { known: rupees(profit.costedSales), all: rupees(profit.sales) })}</p> : null}
             {profit.supplierCredit > 0 ? <p className="mt-1 text-xs text-muted-foreground">{t("money.credit", { amount: rupees(profit.supplierCredit) })}</p> : null}
             <p className="mt-1 text-xs text-muted-foreground">{t("money.grossHint")}</p>
           </div>
@@ -70,29 +76,40 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             <p className="mt-1 text-2xl font-semibold tabular-nums">{rupees(profit.received)}</p>
             <p className="mt-1 text-xs text-muted-foreground">{t("money.receivedHint", { cash: rupees(profit.cash + profit.paidBack.cash), upi: rupees(profit.upi + profit.paidBack.upi), back: rupees(profit.paidBack.cash + profit.paidBack.upi) })}</p>
           </div>
+          {parts ? (
+            <div aria-hidden="true" className="sm:col-span-3">
+              <div className="flex h-10 gap-0.5 overflow-hidden rounded-xl">
+                {parts.map(([key, part, look]) => <span key={key} className={look} style={{ flexGrow: part, flexBasis: 0 }} />)}
+              </div>
+              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                {parts.map(([key, , look]) => <span key={key} className="inline-flex items-center gap-1.5"><span className={cn("h-3 w-3 rounded-sm", look)} />{t(`money.bar.${key}`)}</span>)}
+              </p>
+            </div>
+          ) : null}
         </section>
       ) : <FormError>{t("money.notRead")}</FormError>}
 
       {data && worth ? (
         <>
           <section className={panel}>
-            <h2 className="font-semibold">{t("money.blocked")}</h2>
+            <div className="flex items-center gap-3"><ShopPicture of="cash" className="h-12 w-14" /><h2 className="text-lg font-semibold">{t("money.blocked")}</h2></div>
             <dl className="grid gap-2 text-sm">
-              <div className="flex justify-between gap-3"><dt>{t("money.inStock")}</dt><dd className="font-semibold tabular-nums">{rupees(worth.worth)}</dd></div>
+              <div className="flex justify-between gap-3"><dt>{t("money.inStock")}</dt><dd className="text-base font-semibold tabular-nums">{rupees(worth.worth)}</dd></div>
               <div className="flex justify-between gap-3 text-muted-foreground"><dt>{t("money.slowPart")}</dt><dd className="tabular-nums">{rupees(slowWorth)}</dd></div>
-              <div className="flex justify-between gap-3"><dt>{t("money.inUdhaar")}</dt><dd className="font-semibold tabular-nums">{rupees(data.outstanding)}</dd></div>
+              <div className="flex justify-between gap-3"><dt>{t("money.inUdhaar")}</dt><dd className="text-base font-semibold tabular-nums">{rupees(data.outstanding)}</dd></div>
             </dl>
-            {worth.unknown ? <p className="text-xs font-medium text-amber-900">{t("money.inStockUnknown", { n: worth.unknown })}</p> : null}
+            {worth.unknown ? <p className="text-xs font-medium text-check">{t("money.inStockUnknown", { n: worth.unknown })}</p> : null}
             <p className="text-xs text-muted-foreground">{t("money.notAll")}</p>
           </section>
 
           <section className={panel}>
-            <div><h2 className="font-semibold">{t("money.slow")}</h2><p className="mt-1 text-xs text-muted-foreground">{t("money.slowHint", { n: data.settings.slow_days })}</p></div>
+            <div><h2 className="text-lg font-semibold">{t("money.slow")}</h2><p className="mt-1 text-xs text-muted-foreground">{t("money.slowHint", { n: data.settings.slow_days })}</p></div>
             {slow.length ? (
               <ul className="grid gap-2">
                 {slow.slice(0, 30).map((s) => (
-                  <li key={s.id} className="flex items-center justify-between gap-3 border-t border-border pt-2 text-sm">
-                    <span className="min-w-0"><Link href={`/plan/item/${s.id}`} prefetch={false} className="block break-words font-medium">{s.name}</Link>
+                  <li key={s.id} className="flex flex-wrap items-center gap-x-3 border-t border-border pt-2 text-sm">
+                    <GoodsPicture name={s.name} />
+                    <span className="min-w-0 flex-1 basis-48"><Link href={`/plan/item/${s.id}`} prefetch={false} className="flex min-h-11 items-center break-words font-semibold">{s.name}</Link>
                       <span className="text-xs text-muted-foreground">{t(s.why === "slow" ? "money.slowLine" : "money.neverLine", { n: quantityText(s.stock, s.unit), days: s.days })} · {s.worth === null ? t("money.worthUnknown") : t("money.worth", { amount: rupees(s.worth) })}</span></span>
                     <KeepSeasonal id={s.id} name={s.name} />
                   </li>
@@ -102,14 +119,15 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           </section>
 
           <section className={panel}>
-            <h2 className="font-semibold">{t("money.dates")}</h2>
+            <h2 className="text-lg font-semibold">{t("money.dates")}</h2>
             {dated.length ? (
               <>
                 <ul className="grid gap-2">
                   {dated.slice(0, 40).map((d) => (
-                    <li key={d.id} className="flex items-center justify-between gap-3 border-t border-border pt-2 text-sm">
-                      <span className="min-w-0"><span className="block break-words font-medium">{d.name}{d.label ? ` · ${d.label}` : ""}</span>
-                        <span className={cn("text-xs", d.state === "expired" ? "font-semibold text-red-700" : "text-muted-foreground")}>{quantityText(d.remaining, d.unit)} · {dateText(d)} {d.state === "expired" ? t("money.cannotSell") : ""}</span></span>
+                    <li key={d.id} className="flex items-center gap-3 border-t border-border pt-2 text-sm">
+                      <GoodsPicture name={d.name} />
+                      <span className="min-w-0 flex-1"><span className="block break-words font-semibold">{d.name}{d.label ? ` · ${d.label}` : ""}</span>
+                        <span className={cn("text-xs", d.state === "expired" ? "font-semibold text-missing" : "text-muted-foreground")}>{quantityText(d.remaining, d.unit)} · {dateText(d)} {d.state === "expired" ? t("money.cannotSell") : ""}</span></span>
                       {d.state === "soon" ? null : <ThrowAway row={d} />}
                     </li>
                   ))}
@@ -121,14 +139,14 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           </section>
 
           <section className={panel}>
-            <h2 className="font-semibold">{t("money.margins")}</h2>
+            <h2 className="text-lg font-semibold">{t("money.margins")}</h2>
             {look.length || above.length ? (
               <ul className="grid gap-2 text-sm">
                 {look.slice(0, 30).map((m) => (
-                  <li key={m.id} className="border-t border-border pt-2"><Link href={`/inventory?edit=${m.id}`} prefetch={false} className="block break-words font-medium">{m.name}</Link>
-                    <span className={cn("text-xs", m.kind === "loss" ? "font-semibold text-red-700" : "text-muted-foreground")}>{m.kind === "loss" ? t("money.loss", { each: rupees(-m.each!), cost: rupees(m.cost), price: rupees(m.price) }) : t("money.low", { percent: m.percent!, cost: rupees(m.cost), price: rupees(m.price) })}</span></li>
+                  <li key={m.id} className="border-t border-border pt-2"><Link href={`/inventory?edit=${m.id}`} prefetch={false} className="flex min-h-11 items-center break-words font-semibold">{m.name}</Link>
+                    <span className={cn("text-xs", m.kind === "loss" ? "font-semibold text-missing" : "text-muted-foreground")}>{m.kind === "loss" ? t("money.loss", { each: rupees(-m.each!), cost: rupees(m.cost), price: rupees(m.price) }) : t("money.low", { percent: m.percent!, cost: rupees(m.cost), price: rupees(m.price) })}</span></li>
                 ))}
-                {above.map((i) => <li key={`mrp-${i.id}`} className="border-t border-border pt-2"><Link href={`/inventory?edit=${i.id}`} prefetch={false} className="block break-words font-medium">{i.name}</Link><span className="text-xs font-semibold text-red-700">{t("money.aboveMrp", { price: rupees(i.price), mrp: rupees(mrps.get(i.id)) })}</span></li>)}
+                {above.map((i) => <li key={`mrp-${i.id}`} className="border-t border-border pt-2"><Link href={`/inventory?edit=${i.id}`} prefetch={false} className="flex min-h-11 items-center break-words font-semibold">{i.name}</Link><span className="text-xs font-semibold text-missing">{t("money.aboveMrp", { price: rupees(i.price), mrp: rupees(mrps.get(i.id)) })}</span></li>)}
               </ul>
             ) : <p className="text-sm">{t("money.marginsNone")}</p>}
             {costless.length ? (

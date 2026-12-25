@@ -133,6 +133,10 @@ function pdfAround(jpeg: Uint8Array<ArrayBuffer>, width: number, height: number)
 }
 
 export async function receiptFile(bill: SavedBill, shop: Shop | null, t: Translate): Promise<File> {
+  // A canvas does not wait for a font. Without this the first bill could be drawn in another one.
+  const words = JSON.stringify([bill, shop]) + t("bill.receipt") + t("pos.total") + "₹0123456789";
+  const font = getComputedStyle(document.body).fontFamily;
+  await Promise.all(["400", "700"].map((weight) => document.fonts.load(`${weight} 14px ${font}`, words))).catch(() => null);
   await document.fonts.ready;
   const canvas = drawReceipt(bill, shop, t);
   const picture = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));

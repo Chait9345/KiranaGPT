@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -22,12 +23,12 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   const { data, error } = isId(id)
     ? await db.from("khatabook").select("id,customer_name,phone_number,total_debt,credit_limit").eq("owner_id", user.id).eq("id", id).maybeSingle()
     : { data: null, error: null };
-  const back = <Link href="/ledger" className="text-sm font-semibold text-primary underline underline-offset-2">{t("khata.back")}</Link>;
+  const back = <Link href="/ledger" className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-primary"><ArrowLeft className="h-5 w-5" aria-hidden="true" />{t("khata.back")}</Link>;
   if (error || !data) {
     return (
       <div className="mx-auto grid w-full max-w-2xl gap-4">
         {back}
-        {error ? <FormError>{t("error.shopData")}</FormError> : <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm">{t("khata.notFound")}</p>}
+        {error ? <FormError>{t("error.shopData")}</FormError> : <p className="rounded-2xl bg-card p-6 text-center text-sm">{t("khata.notFound")}</p>}
       </div>
     );
   }
@@ -41,15 +42,18 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4">
       {back}
-      <section className="rounded-2xl border border-border bg-card p-5">
-        <h1 className="text-lg font-semibold">{customer.name}</h1>
+      <section>
+        <h1 className="break-words text-xl font-semibold">{customer.name}</h1>
         <p className="text-sm text-muted-foreground">{maskedPhone(customer.phone) || t("khata.noPhone")}</p>
         <p className="mt-4 text-sm text-muted-foreground">{t("khata.owes")}</p>
         <p className="text-3xl font-semibold tabular-nums">{rupees(customer.balance)}</p>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("khata.limit", { amount: rupees(customer.limit) })}
-          {customer.balance >= customer.limit ? <span className="ml-2 font-semibold text-red-700">{t("khata.limitReached")}</span> : null}
+          {customer.balance >= customer.limit ? <span className="ml-2 font-semibold text-missing">{t("khata.limitReached")}</span> : null}
         </p>
+        <div aria-hidden="true" className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
+          <div className={customer.balance >= customer.limit ? "h-full bg-missing" : "h-full bg-leaf"} style={{ width: `${customer.limit > 0 ? Math.max(0, Math.min(100, (customer.balance / customer.limit) * 100)) : customer.balance > 0 ? 100 : 0}%` }} />
+        </div>
         <CustomerActions customer={customer} shop={shop} />
       </section>
       {khata ? <KhataList khata={khata} customerId={customer.id} /> : <FormError>{t("error.shopData")}</FormError>}

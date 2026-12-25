@@ -2,6 +2,18 @@
 
 What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 2026 is the starting point (commit `b7cf53f`, 23 August 2026).
 
+## 25 December 2026, the new look
+
+Only the look changed. What the app does, its prices, stock, udhaar, AI and database are the same.
+
+- The shop itself is the front page: a picture of the shop with its own name on the sign, and today's four numbers around it.
+- One set of colours, the Poppins font for English and Hindi, larger numbers, and buttons that a thumb can hit, on every screen.
+- Plain pictures of goods next to names in Sell, Stock, bills, deliveries and plans. They are chosen from the name and are only decoration.
+- On a phone the bottom bar has Home, Sell, the voice button, Stock and Khata. Everything else is in the menu.
+- Windows open from the bottom on phones. Anything not saved yet has a dashed orange border and says so. Saved things are green with a tick.
+- New: a bar that shows where the plan's money goes, a bar that splits sales into cost and profit, "Missing" next to "You counted", and "Low" and "Near expiry" as words in Stock.
+- Fixed on the way: a very long customer name made the udhaar list wider than the phone.
+
 ## 25 December 2026, corrections by voice (after the first live test)
 
 - "Do nahi, teen kar do" now changes the bill. Before, it was ignored without a word. When a correction is not understood, the app says that nothing changed.

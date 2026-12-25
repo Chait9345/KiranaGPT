@@ -4,13 +4,15 @@ import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 
 import { ReceiptActions } from "@/components/features/ReceiptActions";
+import { GoodsPicture } from "@/components/shop/GoodsPicture";
+import { saveButton } from "@/components/ui/button-styles";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import type { SavedBill } from "@/lib/bills";
 import { rupees } from "@/lib/money";
 import { billName, paymentText } from "@/lib/receipt";
 import type { Shop } from "@/lib/shop";
 
-const link = "font-semibold underline underline-offset-2";
+const link = "inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4";
 
 export function SavedSalePanel({ bill, shop, earlier, onNewSale }: {
   bill: SavedBill;
@@ -21,22 +23,25 @@ export function SavedSalePanel({ bill, shop, earlier, onNewSale }: {
 }) {
   const { t } = useLocale();
   return (
-    <div className="mt-3 rounded-2xl border border-emerald-600/30 bg-emerald-50 p-4 text-emerald-950">
-      <div role="status">
+    <div className="mt-1 overflow-hidden rounded-2xl border border-save bg-card text-foreground">
+      <div role="status" className="bg-save p-4 text-white">
         {earlier ? <p className="mb-2 text-sm">{t("sale.earlier")}</p> : null}
-        <p className="flex items-center gap-2 font-semibold">
-          <CircleCheck className="h-5 w-5 shrink-0 text-emerald-700" aria-hidden="true" />
+        <p className="flex items-center gap-2 text-lg font-semibold">
+          <CircleCheck className="h-6 w-6 shrink-0" aria-hidden="true" />
           {t("sale.saved")} · {billName(bill, t)} · {rupees(bill.total)}
         </p>
         <p className="mt-1 text-sm">{paymentText(bill, t).join(" · ")}</p>
+        <div aria-hidden="true" className="-mb-1 mt-3 flex gap-2">
+          {bill.lines.slice(0, 5).map((line, i) => <GoodsPicture key={i} name={line.name} className="h-14 w-14 bg-transparent" />)}
+        </div>
       </div>
-      <div className="mt-3 grid gap-2">
+      <div className="grid gap-2 p-4 pb-2">
         <ReceiptActions bill={bill} shop={shop} />
-        <button type="button" onClick={onNewSale} className="inline-flex min-h-12 items-center justify-center rounded-xl border border-border bg-card px-4 text-sm font-semibold text-foreground">
+        <button type="button" onClick={onNewSale} className={saveButton}>
           {t("sale.newSale")}
         </button>
       </div>
-      <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <p className="flex flex-wrap items-center gap-x-4 px-4 pb-2 text-sm">
         <Link href={`/bills/${bill.id}`} prefetch={false} className={link}>{t("bill.open")}</Link>
         {shop ? null : <Link href="/settings" className={link}>{t("bill.addShopName")}</Link>}
       </p>

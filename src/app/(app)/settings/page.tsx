@@ -14,7 +14,7 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto grid w-full max-w-lg gap-4">
       <div>
-        <h1 className="text-lg font-semibold tracking-tight">{t("shop.title")}</h1>
+        <h1 className="text-xl font-semibold tracking-tight">{t("shop.title")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("shop.hint")}</p>
       </div>
       <ShopForm shop={shop} />

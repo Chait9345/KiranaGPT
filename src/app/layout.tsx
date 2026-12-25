@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
 import { SerwistProvider } from "@serwist/turbopack/react";
+import "./fonts.css";
 import "./globals.css";
 
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
@@ -28,7 +27,7 @@ export const viewport: Viewport = {
   // People may zoom in: small print on a phone is hard to read for many.
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f5f7f8",
+  themeColor: "#103d46",
   viewportFit: "cover",
 };
 
@@ -41,7 +40,7 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} suppressHydrationWarning>
-      <body className={`${GeistSans.variable} ${GeistMono.variable} min-h-dvh bg-background text-foreground antialiased`}>
+      <body className="min-h-dvh bg-background text-foreground antialiased">
         {/* Its defaults reload the page when the internet returns, which would empty a
             half-filled cart, and store visited pages on a phone that may be shared. */}
         <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false} cacheOnNavigation={false}>

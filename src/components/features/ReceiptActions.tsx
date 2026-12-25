@@ -20,7 +20,7 @@ function canShareFiles() {
 }
 
 const button = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold disabled:opacity-60";
-const plain = `${button} border border-border bg-card text-foreground`;
+const plain = `${button} border border-primary bg-card text-primary`;
 
 /**
  * Send, share or keep a saved bill. The bill is already safe in the database, so

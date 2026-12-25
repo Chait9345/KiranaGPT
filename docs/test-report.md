@@ -14,6 +14,22 @@ They also run on GitHub for every pull request.
 
 The newer part (demand, money, voice actions) has its own record with checks 19 to 53: [phases-7-8-9-12.md](phases-7-8-9-12.md).
 
+## The new look, 25 December 2026
+
+Run on the private copy, on the branch `redesign/smart-kirana`.
+
+| Kind | Tests | Passed |
+|---|---|---|
+| Calculations and rules | 100 | 100 |
+| Database | 94 | 94 |
+| The app in a real browser (Chrome) | 126 | 126 |
+
+- No existing test was changed or removed, and nothing in the server actions, database or API changed.
+- `looks.spec.ts` checks 20 pages in both languages for readable colours, words under 13 px, small buttons and the font. The page of a single bill is not in it, because its address is new every time.
+- Every word, link and button on 22 pages was compared with the version before. Only Home and the phone's bottom bar lost something: Home lost "Welcome", "Today's shop snapshot", "Outstanding across customers" and the button "Open Stock manager" (the Low Stock number opens the same list), and the bar no longer has Insights (it is in the menu).
+- The 13 demo steps by a script on a phone-sized screen in Hindi, a Hindi PDF looked at by eye, and one sale with only the keyboard and reduced motion.
+- Not checked: real phones, a real camera, a real microphone and Safari.
+
 ## The 18 checks from the audit
 
 "Passed" means an automatic test proves it on the private copy. "Partly" means something is left that only a person, a real phone or a real bill can show.

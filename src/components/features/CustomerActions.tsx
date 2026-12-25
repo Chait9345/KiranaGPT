@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { saveButton } from "@/components/ui/button-styles";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FormError, inputClass } from "@/components/ui/field";
 import { updateKhatabookCustomer, type CustomerState } from "@/lib/actions/khatabook";
@@ -17,7 +18,7 @@ type Customer = { id: string; name: string; phone: string; balance: number; limi
 
 const button = "inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-center text-sm font-semibold disabled:opacity-50";
 const primary = `${button} bg-primary text-primary-foreground`;
-const secondary = `${button} border border-border bg-muted text-foreground`;
+const secondary = `${button} border border-primary bg-card text-primary`;
 
 export function CustomerActions({ customer, shop }: { customer: Customer; shop: Shop | null }) {
   const { t } = useLocale();
@@ -30,16 +31,16 @@ export function CustomerActions({ customer, shop }: { customer: Customer; shop: 
     <>
       {/* Gone as soon as the balance moves on, for example when the payment is taken back. */}
       {thanks && thanks.balance === customer.balance ? (
-        <div className="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
-          <p role="status" className="font-semibold">{t("pay.saved", { amount: rupees(thanks.amount), balance: rupees(thanks.balance) })}</p>
+        <div className="mt-4 rounded-2xl bg-save p-4 text-sm text-white">
+          <p role="status" className="text-base font-semibold">{t("pay.saved", { amount: rupees(thanks.amount), balance: rupees(thanks.balance) })}</p>
           {reachable ? (
             <a href={whatsappLink(t("pay.message", { name: customer.name, amount: rupees(thanks.amount), balance: rupees(thanks.balance), shop: shop?.name ? ` ${shop.name}` : "" }), customer.phone)}
-              target="_blank" rel="noreferrer" className="mt-2 inline-block font-semibold underline underline-offset-2">{t("pay.tell")}</a>
+              target="_blank" rel="noreferrer" className="mt-1 inline-flex min-h-11 items-center font-semibold underline underline-offset-2">{t("pay.tell")}</a>
           ) : null}
         </div>
       ) : null}
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <button type="button" disabled={customer.balance <= 0} onClick={() => { setThanks(null); setOpen("pay"); }} className={primary}>{t("pay.record")}</button>
+        <button type="button" disabled={customer.balance <= 0} onClick={() => { setThanks(null); setOpen("pay"); }} className={saveButton}>{t("pay.record")}</button>
         <Link href={`/pos?customer=${customer.id}`} prefetch={false} className={secondary}>{t("khata.giveUdhaar")}</Link>
         <button type="button" disabled={!reachable || customer.balance <= 0} onClick={() => setOpen("remind")} className={secondary}>{t("khata.remind")}</button>
         <button type="button" onClick={() => setOpen("edit")} className={secondary}>{t("customer.editTitle")}</button>
@@ -85,7 +86,7 @@ function PayDialog({ customer, onClose, onSaved }: { customer: Customer; onClose
         <form noValidate onSubmit={save} className="mt-4 grid gap-3">
           <Field id="pay_amount" label={t("pay.amount")}>
             <div className="flex gap-2">
-              <input id="pay_amount" inputMode="decimal" autoComplete="off" autoFocus value={typed} onChange={(e) => { setTyped(e.target.value); setError(null); }} className={`${inputClass} h-12 text-base`} />
+              <input id="pay_amount" inputMode="decimal" autoComplete="off" autoFocus value={typed} onChange={(e) => { setTyped(e.target.value); setError(null); }} className={inputClass} />
               <button type="button" onClick={() => { setTyped(String(customer.balance)); setError(null); }} className={`${secondary} shrink-0`}>{t("pay.full")}</button>
             </div>
           </Field>
@@ -95,7 +96,7 @@ function PayDialog({ customer, onClose, onSaved }: { customer: Customer; onClose
             ))}
           </div>
           <FormError>{error ? t(`pay.error.${error}`) : null}</FormError>
-          <button type="submit" disabled={busy} className={primary}>{busy ? t("common.saving") : t("pay.save")}</button>
+          <button type="submit" disabled={busy} className={saveButton}>{busy ? t("common.saving") : t("pay.save")}</button>
         </form>
       </DialogContent>
     </Dialog>
@@ -118,7 +119,7 @@ function RemindDialog({ customer, shop, onClose }: { customer: Customer; shop: S
         </DialogHeader>
         <div className="mt-4 grid gap-3">
           <label className="grid gap-2 text-sm font-medium">{t("khata.message")}
-            <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-border bg-background p-3 text-base font-normal" />
+            <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} className="w-full rounded-xl border border-border bg-card p-3 text-base font-normal" />
           </label>
           <a href={whatsappLink(text, customer.phone)} target="_blank" rel="noreferrer" onClick={onClose} className={primary}>{t("khata.openWhatsapp")}</a>
         </div>
@@ -149,7 +150,7 @@ function EditDialog({ customer, onClose }: { customer: Customer; onClose: () => 
             <Field id="edit_credit_limit" name="credit_limit" inputMode="decimal" label={t("customer.creditLimit")} defaultValue={String(customer.limit)} />
           </div>
           <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
-          <button type="submit" disabled={pending} className={primary}>{pending ? t("common.saving") : t("common.saveChanges")}</button>
+          <button type="submit" disabled={pending} className={saveButton}>{pending ? t("common.saving") : t("common.saveChanges")}</button>
         </form>
       </DialogContent>
     </Dialog>
