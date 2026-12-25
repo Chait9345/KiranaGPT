@@ -2,6 +2,17 @@
 
 What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 2026 is the starting point (commit `b7cf53f`, 23 August 2026).
 
+## 25 December 2026, demand, money and voice actions (not live yet)
+
+- **What to buy:** a plan within a budget, with a reason for each line. It never spends more, never breaks a pack and never changes stock.
+- **How long the stock lasts**, as a range, only for items with enough sales.
+- **Profit and money:** what sold goods cost, gross profit, money in stock and udhaar, slow goods, margins.
+- **Dates:** several batches per item. The earliest goes first, and expired goods cannot be sold.
+- **Bills, payments, corrections and plans by voice or text**, saved only after a tap.
+- Every change of stock is recorded.
+- Measured: [forecast, plan and speed](forecast-and-plan.md). Record of what is done and what is not: [phases-7-8-9-12.md](phases-7-8-9-12.md). Audit: [audit-phase-7.md](audit-phase-7.md).
+- Fixed on the way: forecasts were slow in big shops (5 s, now about 1 s), and sudden changes in sales were noticed too late.
+
 ## 24 and 25 December 2026, stage 4
 
 **Receive goods**

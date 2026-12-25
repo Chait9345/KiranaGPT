@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import { parseVoiceIntent, type VoiceIntent } from "@/lib/actions/voice-intent";
-import { spokenQuestion } from "@/lib/handoff";
+import { quickTask } from "@/lib/agent-ai";
+import { openInAssistant, spokenQuestion } from "@/lib/handoff";
 import { rupees } from "@/lib/money";
 import { SCREENS, screenFor } from "@/lib/voice";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -80,6 +81,7 @@ export function VoiceCommandButton() {
       const screen = screenFor(heard);
       show(`“${heard}”`, !screen); // always show what was heard before acting on it
       if (screen) return router.push(SCREENS[screen]);
+      if (openInAssistant.now || quickTask(heard)) return ask(heard);
       const result = await parseVoiceIntent(heard).catch(() => ({ ok: false as const, error: "aiFailed" as const }));
       if (turn.current !== mine) return;
       if (result.ok) act(result.intent, heard);
@@ -92,6 +94,12 @@ export function VoiceCommandButton() {
     }
   }
 
+  function ask(heard: string) {
+    setToast("");
+    spokenQuestion.give(heard);
+    router.push(SCREENS.open_assistant);
+  }
+
   // Voice only opens or fills in screens. It never sells or saves by itself.
   function act({ action, item, search, matches, quantity, unit }: VoiceIntent, heard: string) {
     // Makes each command a new visit, so the same words work twice in a row.
@@ -101,10 +109,7 @@ export function VoiceCommandButton() {
 
     switch (action) {
       case "unknown": return show(t("voice.unclear"));
-      case "ask":
-        setToast("");
-        spokenQuestion.give(heard);
-        return router.push(SCREENS.open_assistant);
+      case "ask": return ask(heard);
       case "sell":
         show(`“${heard}”`);
         return item ? go(SCREENS.sell, { item: search, ...(matches.length === 1 && amount ? { quantity: amount } : {}) }) : router.push(SCREENS.sell);

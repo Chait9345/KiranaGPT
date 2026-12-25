@@ -112,6 +112,23 @@ test("@phone every screen and window: all in Hindi, nothing too wide, and usable
   await check("payment");
   await close();
 
+  await sql("insert into public.item_plans (owner_id, inventory_id, buy_price, typical_daily) select owner_id, id, 20, 9 from public.inventory where item_name in ('Soap', 'Salt 1 kg')");
+  await open("/plan");
+  await page.locator("main input").first().fill("2000");
+  await page.locator("main form button").first().click();
+  await expect(page.locator("main").getByText(/₹\d/).first()).toBeVisible();
+  await check("plan");
+  await open("/plan/item/10000000-0000-4000-8000-000000000006");
+  await open("/money");
+  await open("/assistant");
+  const said = (b_items: unknown[], more = {}) => ({ content: { a_task: "sell", b_items, c_customer: "Sample", d_customer_in_english_letters: null, e_pay: "udhaar", f_amount: null, g_keep_back: null, h_days: null, i_period: null, j_what: null, ...more } });
+  const spoken = (a_name: string, b_name_in_english: string, d_quantity: string | null) => ({ a_name, b_name_in_english, c_name_in_english_letters: a_name, d_quantity, e_unit: "kg", f_remove: false });
+  await bench("ai", { replies: [said([spoken("चावल", "rice", "दो"), spoken("चीनी", "sugar", null)])] });
+  await page.locator("textarea").fill("दो किलो चावल और चीनी Sample के उधार में लिख दो");
+  await page.locator("textarea").press("Enter");
+  await expect(page.getByText("अभी सेव नहीं हुआ")).toBeVisible();
+  await check("bill by words");
+
   await bench("ai", { replies: [{ content: { a_first: { a_id: 1, b_reason: "नमक जल्दी ख़त्म होगा।" } } }] });
   for (const path of ["/insights", "/assistant", "/settings", "/receive"]) await open(path);
 

@@ -28,3 +28,6 @@ export function createHandoff<T>() {
 
 export const billPhoto = createHandoff<Blob>();
 export const spokenQuestion = createHandoff<string>();
+/** True while a bill, payment or plan is open in the assistant. What is said then is about that. */
+export const openInAssistant = { now: false };
+onForget(() => { openInAssistant.now = false; });

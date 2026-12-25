@@ -24,9 +24,16 @@ const CUSTOMERS: Array<[string, number, number, number]> = [["Sunita (demo)", 18
 const DELIVERY: Array<[string, string, number, number, number, number]> = [
   ["WASHING POWDER 1KG", "Washing Powder 1 kg", 10, 2, 10, 620], ["IODISED SALT 1KG", "Iodised Salt 1 kg", 20, 0, 20, 390], ["MILK 500ML", "Milk 500 ml", 24, 0, 24, 840],
 ];
+/** Made-up past sales, so the forecast has something to go on: name, usual amount a day, what one cost, pack, and the last day it sold. */
+const PAST: Array<[string, number, number, number, number]> = [
+  ["Basmati Rice", 9, 78, 25, 1], ["Sugar", 6, 40, 10, 1], ["Toor Dal", 3.5, 128, 10, 1], ["Sunflower Oil 1 L", 6, 138, 12, 1], ["Gluco Biscuit 100 g", 14, 7.5, 24, 1],
+  ["Neem Soap 125 g", 4, 22, 12, 1], ["Iodised Salt 1 kg", 3, 19.5, 20, 1], ["Milk 500 ml", 12, 35, 12, 1], ["Washing Powder 1 kg", 2, 62, 10, 1], ["Matchbox", 5, 1.2, 50, 1], ["Assam Tea 250 g", 1, 118, 6, 44],
+];
+const PAST_DAYS = 56;
+const ESSENTIAL = ["Basmati Rice", "Sugar", "Toor Dal", "Iodised Salt 1 kg", "Milk 500 ml"];
 const PAID = { by: "Ramesh (demo)", amount: 100 };
 const SALES: Array<{ pay: PaymentMethod; to?: string; items: Array<[string, number]> }> = [
-  { pay: "cash", items: [["Instant Noodles 70 g", 3], ["Sugar", 0.5]] }, { pay: "upi", items: [["Assam Tea 250 g", 1]] },
+  { pay: "cash", items: [["Instant Noodles 70 g", 3], ["Sugar", 0.5]] }, { pay: "upi", items: [["Sunflower Oil 1 L", 1]] },
   { pay: "udhaar", to: "Ramesh (demo)", items: [["Basmati Rice", 2], ["Sunflower Oil 1 L", 1]] },
 ];
 
@@ -46,6 +53,22 @@ export async function fillDemoShop(db: SupabaseClient, owner: string): Promise<b
   const item = (name: string) => stock.data.find((row) => row.item_name === name)!;
   const customer = (name?: string) => people.data.find((row) => row.customer_name === name)?.id ?? null;
 
+  // The same numbers for every visitor. Weekends sell more.
+  const past = Array.from({ length: PAST_DAYS }, (_, i) => PAST_DAYS - i).map((ago, i) => {
+    const day = daysAgo(ago), weekend = [0, 6].includes(new Date(istDay(day)).getUTCDay()) ? 1.4 : 1;
+    const items = PAST.flatMap(([name, usual, cost, , last], n) => {
+      const { id, price_per_unit } = item(name), price = Number(price_per_unit);
+      const quantity = ago < last ? 0 : Math.max(0, Math.round(usual * weekend * (0.7 + (((i * 7 + n * 13) % 11) / 10) * 0.6)));
+      return quantity ? [{ inventory_id: id, item_name: name, unit_type: ITEMS.find((row) => row[0] === name)![3], quantity, price_per_unit: price, amount: Math.round(quantity * price * 100) / 100, cost: Math.round(quantity * cost * 100) / 100 }] : [];
+    });
+    return { owner_id: owner, bill_no: i + 1, created_at: day.toISOString(), payment_status: "paid", payment_method: i % 3 ? "cash" : "upi", items, total_amount: Math.round(items.reduce((sum, line) => sum + line.amount * 100, 0)) / 100 };
+  });
+  const [history, plans] = await Promise.all([
+    db.from("transactions").insert(past),
+    db.from("item_plans").insert(PAST.map(([name, , cost, pack]) => ({ owner_id: owner, inventory_id: item(name).id, buy_price: cost, pack, essential: ESSENTIAL.includes(name) }))),
+    ...PAST.filter(([name]) => ITEMS.find((row) => row[0] === name)![1] > 0).map(([name, , cost]) => db.rpc("set_stock_cost", { p_item: item(name).id, p_unit_cost: cost })),
+  ]);
+
   const delivery = await saveDelivery({
     requestId: crypto.randomUUID(), fromPhoto: false, supplier: SUPPLIER, billNo: "SD-1031", billDate: istDay(daysAgo(1)), total: DELIVERY.reduce((sum, line) => sum + line[5], 0), share: false, returned: 0, again: false,
     lines: DELIVERY.map(([text, name, paid, free, counted, amount]) => ({ itemId: item(name).id, fresh: null, text, perCase: null, paid, free, counted, damaged: 0, amount, read: null })),
@@ -58,7 +81,7 @@ export async function fillDemoShop(db: SupabaseClient, owner: string): Promise<b
       items: items.map(([name, quantity]) => ({ id: item(name).id, quantity, price: Number(item(name).price_per_unit) })),
     }));
   }
-  const complete = delivery.ok && payment.ok && sales.every((sale) => sale.ok);
+  const complete = !history.error && !plans.error && delivery.ok && payment.ok && sales.every((sale) => sale.ok);
   if (!complete) console.error("Demo shop only partly filled");
   return complete;
 }

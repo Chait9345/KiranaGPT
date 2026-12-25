@@ -12,6 +12,8 @@ All tests ran on a **private copy** with made-up shops: a real Postgres database
 
 They also run on GitHub for every pull request.
 
+The newer part (demand, money, voice actions) has its own record with checks 19 to 53: [phases-7-8-9-12.md](phases-7-8-9-12.md).
+
 ## The 18 checks from the audit
 
 "Passed" means an automatic test proves it on the private copy. "Partly" means something is left that only a person, a real phone or a real bill can show.

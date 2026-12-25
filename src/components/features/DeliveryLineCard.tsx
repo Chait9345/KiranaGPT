@@ -175,7 +175,13 @@ export function DeliveryLineCard({ line, cost, strict, onChange, onPick, onSearc
         </div>
       ) : null}
       {damage || line.damaged ? <div className="grid grid-cols-2 gap-3">{box("damaged", t("receive.damaged"))}</div> : null}
+      {line.expiry === undefined ? null : (
+        <label className="grid gap-1 text-xs font-medium text-muted-foreground">{t("receive.expiry")}
+          <input type="date" value={line.expiry} aria-label={`${t("receive.expiry")}, ${name}`} onChange={(e) => onChange({ expiry: e.target.value })} className="h-12 w-full min-w-0 rounded-xl border border-border bg-background px-3 text-base text-foreground" />
+        </label>
+      )}
       <div className="flex flex-wrap gap-x-5 empty:hidden">
+        {line.expiry === undefined ? <button type="button" onClick={() => onChange({ expiry: "" })} className={link}>{t("receive.addExpiry")}</button> : null}
         {damage || line.damaged ? null : <button type="button" onClick={() => setDamage(true)} className={link}>{t("receive.someDamaged")}</button>}
         {open ? null : <button type="button" onClick={() => setEditing(true)} className={link}>{t("receive.editNumbers")}</button>}
       </div>

@@ -12,9 +12,13 @@ A shop app for Indian kirana (neighbourhood grocery) stores: stock, billing and 
 - **Read a supplier bill:** take or upload a photo. AI fills a list for you to check. Anything unclear stays empty until you fill it in.
 - **Udhaar Book:** balances, credit limits and WhatsApp reminders you review before sending.
 - **Dimaag AI and Ask KiranaGPT:** suggestions and answers based on totals the app works out itself.
-- **Voice:** opens or fills in screens. It never sells or saves by itself.
+- **Receive goods:** the bill is counted against what really came. Missing packs stay on a list until they come.
+- **What to buy:** "I have ₹5,000, what should I order?" A list worked out from sales, stock, buying prices and packs, with a reason for every line. [How it works and how good it is](docs/forecast-and-plan.md)
+- **Profit and money:** gross profit from real buying prices, money standing still, goods close to their date.
+- **Voice and text:** "Do kilo chawal aur teen biscuit Gupta ji ke udhaar mein" prepares the bill. It is saved only after a tap. [How it stays safe](docs/voice-actions.md)
+- **Demo shop:** one tap, no account.
 
-Current limits: stock is whole units only (no 250 g yet), no bill numbers or bill history yet, and udhaar payments cannot be recorded yet. Progress is in [docs/changelog.md](docs/changelog.md).
+What is live and what is still waiting is in [docs/changelog.md](docs/changelog.md) and [docs/database.md](docs/database.md). Known limits: no returns of part of a bill, no rent or wages, no "forgot password".
 
 ## How it is built
 
@@ -23,7 +27,7 @@ Current limits: stock is whole units only (no 250 g yet), no bill numbers or bil
 - **Groq:** `openai/gpt-oss-120b` for text, `qwen/qwen3.8-27b` for photos. Both can be changed in the environment.
 - **html5-qrcode** for barcodes, **Serwist** for installing the app. Only the app's own files are stored on the phone, never shop data.
 
-What is sent to the AI: bill photos you choose, item names with stock and price, customer names with balances, and recent bill lines. Phone numbers and account ids are not sent.
+What is sent to the AI: bill photos you choose, item names with stock and price, customer names with balances (only for questions to the assistant), recent bill lines, and what you say or type to it. Phone numbers and account ids are not sent.
 
 ## Run it
 

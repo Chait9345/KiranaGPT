@@ -1,4 +1,4 @@
-import { askAI } from "./ai.ts";
+import { askAI, type AiCall } from "./ai.ts";
 import { aiLanguageInstruction } from "./i18n/dictionary.ts";
 import { mentioned } from "./match.ts";
 import { questionLanguage } from "./question-language.ts";
@@ -11,7 +11,7 @@ const MAX_HISTORY = 8;
 export type ShopFacts = { stock: { items: Array<{ name: string }> } } & Record<string, unknown>;
 
 /** Answers the owner from facts that were worked out from the shop's own records. The AI adds nothing up itself. */
-export function answerFromFacts(facts: ShopFacts, question: string, history: Array<{ role: "user" | "assistant"; content: string }>): Promise<string> {
+export function answerFromFacts(facts: ShopFacts, question: string, history: Array<{ role: "user" | "assistant"; content: string }>, log?: (call: AiCall) => void): Promise<string> {
   // The answer follows the way the question was typed, not the menu language.
   const replyIn = {
     hindi: aiLanguageInstruction.hi,
@@ -50,5 +50,6 @@ export function answerFromFacts(facts: ShopFacts, question: string, history: Arr
       `${items.length ? `The question names these items: ${JSON.stringify(items)}\n\n` : ""}Owner: ${question}`,
     maxTokens: 700,
     timeoutMs: 25_000,
+    log,
   });
 }

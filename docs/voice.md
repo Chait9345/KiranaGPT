@@ -5,7 +5,7 @@ Hold the microphone button, speak, let go. The phone turns speech into text. Wha
 1. **Opening a screen** ("स्टॉक दिखाओ", "udhaar kholo", "माल आया है") needs no AI and happens at once. The words are in `src/lib/voice.ts`.
 2. **Everything else** goes to the AI as text. It answers only with what to do, the item's name, how much and the unit (`src/lib/voice-ai.ts`).
 3. **Which item is meant is decided by the shop's own list**, not by the AI. Everyday names count as the same thing: चावल, chawal and rice (`src/lib/kirana-words.ts`). The same list helps the search boxes and the matching of supplier bills. When several items fit, all are shown.
-4. **Nothing is sold or saved.** Voice opens the right window with the numbers typed in, and the owner taps. A question goes to the assistant, which can only read.
+4. **Nothing is sold or saved.** Voice opens the right window with the numbers typed in, and the owner taps. Sentences with several items, a customer or money go to the assistant, which prepares a card to check: [voice-actions.md](voice-actions.md).
 
 ## Measured
 
