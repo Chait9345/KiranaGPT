@@ -59,6 +59,20 @@ export function spokenNumber(said: string): number | null {
 }
 
 const pieces = (text: string) => plain(text).replace(/(\d),(?=\d)/g, "$1").match(/\d+(?:\.\d+)?|[\p{L}\p{M}]+/gu) ?? [];
+// "Likh do" and "teen kar do" ask for something to be done. That do is not the number two.
+const VERB = /(^|\s)(de|kar|bana|likh|hata|laga|daal|dal|bata|jod|rakh|nikal|दे|कर|बना|लिख|हटा|लगा|डाल|बता|जोड|जोड़|रख|निकाल) (do|दो)(?!\s+(?:kilo|kg|gram|litre|liter|packet|pcs|piece|darjan|dozen|sau|hazaar|hazar|किलो|ग्राम|लीटर|पैकेट|दर्जन|सौ|हज़ार|हजार))(?=\s|$)/gu;
+
+/** The number the AI read, but only when that same number was really said: "ek", "एक" and "1" are one number. */
+export function numberSaid(read: string, whole: string): number | null {
+  const n = spokenNumber(read);
+  if (n === null) return null;
+  const words = pieces(pieces(whole).join(" ").replace(VERB, "$1$2"));
+  for (let from = 0; from < words.length; from++) {
+    for (let length = 1; length <= 6 && from + length <= words.length; length++) if (spokenNumber(words.slice(from, from + length).join(" ")) === n) return n;
+  }
+  return null;
+}
+
 /** True when every word is really in what was said, so the AI cannot add a number of its own. */
 export function wasSaid(part: string, whole: string): boolean {
   const said = new Set(pieces(whole));

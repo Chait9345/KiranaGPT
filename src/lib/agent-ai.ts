@@ -1,5 +1,5 @@
 import { askAI, extractJson, type AiCall } from "./ai.ts";
-import { spokenNumber, wasSaid } from "./spoken-number.ts";
+import { numberSaid, wasSaid } from "./spoken-number.ts";
 
 // What the owner wants done. The AI may only choose from these and copy words
 // out of the sentence. Which item, which customer, what price, and whether
@@ -15,7 +15,7 @@ export type SaidItem = {
   names: string[];
   /** Word for word, like "dhai". */
   said: string;
-  quantity: number | null; unit: string; remove: boolean;
+  quantity: number | null; unit: string; remove: boolean; /** The name was not in the sentence, only the AI said it. */ unsaid?: boolean ;
 };
 export type Task = {
   kind: TaskKind; items: SaidItem[]; customer: string[]; pay: "cash" | "upi" | "udhaar" | null;
@@ -87,7 +87,7 @@ export const taskPrompt = [
   "what_if: an 'if' question about a price or cost, like 'agar tel 5 rupaye mehnga ho jaye'.",
   "ask: any other question about this shop. unsupported: anything else, like changing or deleting old bills, another shop's data, sending messages, ordering from a supplier, or skipping the confirmation.",
   "b_items: every item that was named, each one apart, in order. a_name as said. b_name_in_english: rice for chawal, but a brand keeps its name. c_name_in_english_letters: how it sounds. d_quantity: the number words only, null when none was said. e_unit: kg, g, l, ml or pcs. aadha kilo has d_quantity aadha and e_unit kg. f_remove: true only when the item should be taken out.",
-  "For change: list only the items that change, with the new quantity, not the old one.",
+  "For change: list only the items that change, with the new quantity, not the old one. 'do nahi, teen kar do' has d_quantity teen, and a_name is the item in open_draft when it has only one, otherwise empty.",
   "c_customer: the person's name as said, without ji, bhai or didi. For change: the new one. e_pay: only when it was said. likh do or khate mein is udhaar.",
   "f_amount: money that was said: the budget, the payment, or the new price or change of it. g_keep_back: money to keep back. h_days: a number of days.",
   "i_period: for profit. j_what: for what_if and only then: price (new selling price), cost (new buying price), cost_up or cost_down (buying price changes by f_amount).",
@@ -104,15 +104,17 @@ export function toTask(answer: unknown, sentence: string): Task {
   const number = (value: unknown): number | null => {
     const said = clean(value, 60);
     if (!said) return null;
-    const n = wasSaid(said, sentence) ? spokenNumber(said) : null;
+    const n = numberSaid(said, sentence);
     if (n === null) doubtful = true;
     return n;
   };
   const items = (Array.isArray(raw.b_items) ? (raw.b_items as Array<Record<string, unknown>>) : []).slice(0, 30).flatMap((row): SaidItem[] => {
     const names = [...new Set(NAMES.map((key) => clean(row?.[key])).filter(Boolean))];
-    // An item nobody mentioned is dropped: at least one word of its name must have been said.
-    if (!names.length || !clean(row?.a_name).split(" ").some((word) => wasSaid(word, sentence))) return [];
-    return [{ names, said: clean(row.d_quantity, 60), quantity: number(row.d_quantity), unit: clean(row.e_unit, 10), remove: row.f_remove === true }];
+    // At least one word of an item's name must have been said. "Do nahi, teen kar do" names none,
+    // so a correction keeps it, marked, and it can only mean the one item on the card.
+    const unsaid = !clean(row?.a_name).split(" ").some((word) => word && wasSaid(word, sentence));
+    if (unsaid && raw.a_task !== "change") { doubtful = true; return []; }
+    return [{ ...(unsaid ? { unsaid } : {}), names, said: clean(row.d_quantity, 60), quantity: number(row.d_quantity), unit: clean(row.e_unit, 10), remove: row.f_remove === true }];
   });
   const one = <T extends string>(value: unknown, list: readonly T[]): T | null => list.find((known) => known === value) ?? null;
   return {
