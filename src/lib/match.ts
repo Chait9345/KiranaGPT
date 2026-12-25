@@ -6,7 +6,7 @@ import { commonName } from "./kirana-words.ts";
 
 /** A name without capitals, signs and extra spaces, in any script. */
 export function textKey(text: string): string {
-  return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}.]+/gu, " ").replace(/(?<!\d)\.|\.(?!\d)/g, " ").replace(/\s+/g, " ").trim();
+  return text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}.]+/gu, " ").replace(/\./g, (dot, at: number, all: string) => (/\d/.test(all[at - 1] ?? "") && /\d/.test(all[at + 1] ?? "") ? dot : " ")).replace(/\s+/g, " ").trim();
 }
 
 const GRAMS = "kgs?|kilo|kilograms?|किलो|किग्रा|gms?|grams?|g|ग्राम";

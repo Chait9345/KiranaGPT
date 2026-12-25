@@ -21,7 +21,7 @@ function bones(word: string): string {
     out = out.replace(/\u0001/g, "c").replace(/[^a-zA-Z]/g, "").replace(/[aeiou]/g, "");
   }
   // Double letters, and a last y or h, are not always written: Pandey and पांडे.
-  out = out.replace(/(.)\1+/g, "$1").replace(/(?<=.)[yh]$/, "");
+  out = out.replace(/(.)\1+/g, "$1").replace(/(.)[yh]$/, "$1");
   return (/^[aeiou\u0904-\u0914]/.test(text) ? "a" : "") + out;
 }
 

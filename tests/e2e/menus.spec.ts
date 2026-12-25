@@ -3,6 +3,14 @@ import { bench, signIn, sql } from "./helpers";
 
 test.beforeEach(() => bench("reset"));
 
+test("a tap goes through the welcome logo, even if a phone never takes it away", async ({ page }) => {
+  await page.goto("/sign-in", { waitUntil: "commit" });
+  await page.addStyleTag({ content: ".welcome { animation: none !important; opacity: 0; }" });
+  await page.locator("#email").click({ timeout: 3000 });
+  await page.keyboard.type("a@b.c");
+  await expect(page.locator("#email")).toHaveValue("a@b.c");
+});
+
 test("the welcome logo greets, then fades out by itself, even when the page's scripts never load", async ({ page }) => {
   await page.route(/_next\/static\/.*\.js/, (route) => route.abort());
   await page.goto("/sign-in");
