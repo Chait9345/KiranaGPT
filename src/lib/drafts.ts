@@ -4,6 +4,7 @@
 
 import type { SaidItem, Task } from "./agent-ai.ts";
 import { inOurUnit } from "./bill-reading.ts";
+import { sameSound } from "./letters.ts";
 import { printedSize, textKey } from "./match.ts";
 import { lineAmount, sumRupees } from "./money.ts";
 import { readQuantity } from "./quantity.ts";
@@ -32,7 +33,7 @@ const nameKey = (name: string) => textKey(name.replace(HONORIFICS, " "));
 export function peopleNamed(names: string[], customers: Customer[]): Customer[] {
   const said = [...new Set(names.map(nameKey).filter(Boolean))];
   const exact = customers.filter((c) => said.includes(nameKey(c.customer_name)));
-  const part = customers.filter((c) => { const own = nameKey(c.customer_name).split(" "); return said.some((name) => name.split(" ").every((word) => own.includes(word))); });
+  const part = customers.filter((c) => { const own = nameKey(c.customer_name).split(" "); return said.some((name) => name.split(" ").every((word) => own.some((mine) => mine === word || sameSound(mine, word)))); });
   // "Sharma" fits Sharma and Ravi Sharma: the owner chooses, even when one fits exactly.
   return part.length ? part : exact;
 }

@@ -4,7 +4,7 @@
 const GROUPS = `
 sugar chini cheeni shakkar चीनी शक्कर
 rice chawal chaval चावल
-atta aata aatta आटा आटे
+atta aata aatta आटा आटे wheat
 maida मैदा
 besan बेसन
 suji sooji rava semolina सूजी रवा
