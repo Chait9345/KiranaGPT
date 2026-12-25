@@ -1,4 +1,5 @@
 import { askAI, extractJson, type AiCall } from "./ai.ts";
+import { commonName } from "./kirana-words.ts";
 import { numberSaid, wasSaid } from "./spoken-number.ts";
 
 // What the owner wants done. The AI may only choose from these and copy words
@@ -101,6 +102,7 @@ const clean = (value: unknown, most = 80) => (typeof value === "string" ? value.
 export function toTask(answer: unknown, sentence: string): Task {
   const raw = (answer ?? {}) as Record<string, unknown>;
   let doubtful = false;
+  const spoken = new Set((sentence.match(/[\p{L}\p{M}]+/gu) ?? []).map(commonName));
   const number = (value: unknown): number | null => {
     const said = clean(value, 60);
     if (!said) return null;
@@ -112,7 +114,8 @@ export function toTask(answer: unknown, sentence: string): Task {
     const names = [...new Set(NAMES.map((key) => clean(row?.[key])).filter(Boolean))];
     // At least one word of an item's name must have been said. "Do nahi, teen kar do" names none,
     // so a correction keeps it, marked, and it can only mean the one item on the card.
-    const unsaid = !clean(row?.a_name).split(" ").some((word) => word && wasSaid(word, sentence));
+    // बिस्कुट, biskut and biscuit are one word here (kirana-words.ts).
+    const unsaid = !clean(row?.a_name).split(" ").some((word) => word && wasSaid(word, sentence)) && !names.some((name) => spoken.has(commonName(name)));
     if (unsaid && raw.a_task !== "change") { doubtful = true; return []; }
     return [{ ...(unsaid ? { unsaid } : {}), names, said: clean(row.d_quantity, 60), quantity: number(row.d_quantity), unit: clean(row.e_unit, 10), remove: row.f_remove === true }];
   });
