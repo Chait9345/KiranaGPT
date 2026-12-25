@@ -4,6 +4,7 @@
 
 import type { SaidItem, Task } from "./agent-ai.ts";
 import { inOurUnit } from "./bill-reading.ts";
+import { sameSound } from "./letters.ts";
 import { printedSize, textKey } from "./match.ts";
 import { lineAmount, sumRupees } from "./money.ts";
 import { readQuantity } from "./quantity.ts";
@@ -32,7 +33,7 @@ const nameKey = (name: string) => textKey(name.replace(HONORIFICS, " "));
 export function peopleNamed(names: string[], customers: Customer[]): Customer[] {
   const said = [...new Set(names.map(nameKey).filter(Boolean))];
   const exact = customers.filter((c) => said.includes(nameKey(c.customer_name)));
-  const part = customers.filter((c) => { const own = nameKey(c.customer_name).split(" "); return said.some((name) => name.split(" ").every((word) => own.includes(word))); });
+  const part = customers.filter((c) => { const own = nameKey(c.customer_name).split(" "); return said.some((name) => name.split(" ").every((word) => own.some((mine) => mine === word || sameSound(mine, word)))); });
   // "Sharma" fits Sharma and Ravi Sharma: the owner chooses, even when one fits exactly.
   return part.length ? part : exact;
 }
@@ -101,21 +102,36 @@ export function startDraft(task: Task, shop: Shop): Draft | null {
 }
 
 /** Applies a correction. Everything that was not mentioned stays as it was. */
-export function correct(draft: Draft, task: Task, shop: Shop): Draft {
+/** `missed` is true when part of the correction could not be placed. The owner is told. */
+export function correct(draft: Draft, task: Task, shop: Shop): { draft: Draft; missed: boolean } {
+  let missed = task.doubtful;
   const customer = task.customer.length ? person(task.customer[0], task.customer, shop.customers, null) : draft.customer;
-  if (draft.kind === "payment") return settle({ ...draft, customer: customer!, amount: task.amount ?? draft.amount, pay: task.pay === "upi" || task.pay === "cash" ? task.pay : draft.pay }, shop);
+  if (draft.kind === "payment") return { draft: settle({ ...draft, customer: customer!, amount: task.amount ?? draft.amount, pay: task.pay === "upi" || task.pay === "cash" ? task.pay : draft.pay }, shop), missed };
   let items = [...draft.items];
   for (const said of task.items) {
+    if (said.unsaid) { // no name was said: clear only when there is one item, and the AI does not mean another
+      const only = draft.items.length === 1 ? items[0] : undefined;
+      if (!only || (said.names.length > 0 && !spokenItems(said.names, [{ name: only.name }]).length && !only.names.some((name) => said.names.some((other) => textKey(name) === textKey(other))))) { missed = true; continue; }
+      items = said.remove ? [] : [{ ...only, asked: { quantity: said.quantity ?? only.asked.quantity, unit: said.unit || only.asked.unit } }];
+      continue;
+    }
     const match = spokenItems(said.names, items.map((line) => ({ line, name: line.name })));
     const byWords = match.length ? match.map((m) => m.line) : items.filter((line) => line.names.some((name) => said.names.some((other) => textKey(name) === textKey(other))));
-    if (said.remove) { items = items.filter((line) => !byWords.includes(line)); continue; }
+    if (said.remove) { if (byWords.length !== 1) missed = true; else items = items.filter((line) => line !== byWords[0]); continue; }
     if (byWords.length === 1) items = items.map((line) => (line === byWords[0] ? { ...line, asked: { quantity: said.quantity ?? line.asked.quantity, unit: said.unit || line.asked.unit } } : line));
     else if (!byWords.length) items.push(item(asked(said), shop, null));
+    else missed = true;
   }
   // "do nahi, teen kar do" names no item: clear only when there is one.
   if (!task.items.length && task.amount !== null && items.length === 1) items = [{ ...items[0], asked: { ...items[0].asked, quantity: task.amount } }];
-  return settle({ ...draft, items, customer, pay: task.pay ?? draft.pay }, shop);
+  return { draft: settle({ ...draft, items, customer, pay: task.pay ?? draft.pay }, shop), missed };
 }
+
+/** Everything on the card, to notice when a correction changed nothing. */
+export const sameCard = (a: Draft, b: Draft): boolean => {
+  const all = (d: Draft) => JSON.stringify([draftKey(d), d.customer?.id, d.customer?.said, d.kind === "sale" ? d.items.map((i) => [i.said, i.asked]) : null]);
+  return all(a) === all(b);
+};
 
 /** What the owner agrees to. When any of it is different later, it is shown again first. */
 export const draftKey = (draft: Draft): string => JSON.stringify(draft.kind === "sale"

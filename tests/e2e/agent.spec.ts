@@ -76,8 +76,20 @@ test("corrections change the open bill, and never one that is saved", async ({ p
   await expect(page.getByText(/saved, ₹360/)).toBeVisible();
   const saved = await books();
   await say(page, "chawal paanch kilo kar do");
-  await expect(page.getByText("There is no open bill to change.")).toBeVisible();
+  await expect(page.getByText("Badalne ke liye koi khula bill nahi hai.")).toBeVisible();
   expect(await books()).toEqual(saved);
+});
+
+test("a correction without the item's name works, and one that is not understood says so", async ({ page }) => {
+  await signIn(page, "audit", "/assistant");
+  await ai(task("sell", [["sabun", "soap", "1", "pcs"]], { e_pay: "cash" }), task("change", [["Soap", "soap", "teen", "pcs"]]), task("change", [["Ghee", "ghee", "do", "pcs"]]));
+  await say(page, "ek sabun ka bill cash");
+  await expect(bill(page).getByRole("button", { name: "Save this bill, ₹25" })).toBeVisible(); // ek and 1 are one number
+  await say(page, "ek nahi, teen kar do");
+  await expect(bill(page).getByRole("button", { name: "Save this bill, ₹75" })).toBeVisible();
+  await say(page, "teen nahi, do kar do");
+  await expect(page.getByText("Samajh nahi aaya ki kya badalna hai, isliye kuch nahi badla.")).toBeVisible();
+  await expect(bill(page).getByRole("button", { name: "Save this bill, ₹75" })).toBeVisible();
 });
 
 test("a price, stock or balance that changed meanwhile is shown again before anything is saved", async ({ page }) => {

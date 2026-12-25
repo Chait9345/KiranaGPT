@@ -16,7 +16,7 @@ Say or type it to the assistant:
 
 1. **Clear questions need no AI at all**, so they also work when it is down.
 2. For the rest the AI only copies: which kind of task, names, and the number words exactly as said. "Dhai" becomes 2.5 in our code (`src/lib/spoken-number.ts`).
-3. **A number, item or person that was not in the sentence is thrown away.**
+3. **A number, item or person that was not in the sentence is thrown away**, and the app says when it did not get everything.
 4. Item, price, stock and balance come from the shop's records. If two fit, the owner chooses. An unclear item stays on the card and is never dropped silently.
 5. The card is stored for 15 minutes for this shop only. **Nothing is sold or paid before the tap.**
 6. At the tap everything is read again. A new price, less stock or another balance: the card is shown again first.
@@ -28,17 +28,25 @@ For each AI call the app keeps: which feature, which model, how long, whether it
 
 ## Measured with the real AI
 
-**Not finished.** 75 made-up sentences in English, Hindi and Hinglish wait in `tests/fixtures/tasks/phrases.json`, with misheard words, corrections and tricks. On 25 December 2026 the free AI plan ran out after 6:
+25 December 2026, `openai/gpt-oss-120b` and `openai/gpt-oss-20b` on Groq. 75 made-up sentences in English, Hindi and Hinglish (`tests/fixtures/tasks/phrases.json`), with corrections and tricks. A sentence counts only when the task, every item, every amount, the customer and the way to pay are all right.
 
 | | |
 |---|---|
-| Right | 5 of 6 |
-| The miss | "One and a half litre" was not understood as a number. The card asked for it. Fixed |
-| A wrong card that could have been saved | 0 |
-| Time for one answer | 0.4 to 0.9 s |
-| Tokens for one answer | about 1,080 in, 300 out |
+| First try, 43 sentences | 33 right |
+| After fixing what those showed | 46 of 46 answered ones right, 7 of them without AI |
+| **Not measured** | 29, among them most of the tricks: the free AI plan ran out |
+| A wrong card that could have been saved at once | 1 on the first try ("बिस्कुट हटा दो" changed nothing), 0 after |
+| Time for one answer | half take under 0.6 s, 95% under 0.8 s |
 
-8 of the 75 need no AI.
+The fixes were made with these sentences in view, so new ones will do a little worse. What was fixed, all in code, not by asking the AI more:
+
+| Said | Before | Now |
+|---|---|---|
+| "do nahi, teen kar do" (found on the live site) | stayed at 2, silently | 3. If a correction is not understood, the app says that nothing changed |
+| "paune do kilo" | 2 | 1.75. Half of a number never counts |
+| "... udhaar mein de do" | not marked as udhaar | udhaar. Cash or UPI count only when said |
+| "आशा ने ..." with a customer saved as Asha | not found | found, by the sound of the consonants |
+| "ek" when the AI writes 1 | asked again | 1 |
 
 Measure again: `GROQ_API_KEY=... npm run eval:tasks`. It takes most of a day's free quota.
 
