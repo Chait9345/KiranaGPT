@@ -28,7 +28,7 @@ export async function askFestival(input: { id?: string; name?: string; day?: str
   if (!stock) return { ok: false, error: "shopData" };
 
   const items = stock.map((i) => ({ id: i.id, name: i.item_name, unit: i.unit_type, price: i.price_per_unit }));
-  const kind = `festival:${known?.id ?? factsKey([name.toLowerCase(), day]).slice(0, 16)}`;
+  const kind = `sells:${known?.id ?? factsKey([name.toLowerCase(), day]).slice(0, 16)}`;
   const key = factsKey([locale, name, day, items.map((i) => [i.id, i.name])]);
   const before = await readNote<Ideas>(access.db, access.user.id, kind, key);
   if (before) return { ok: true, ideas: before };
