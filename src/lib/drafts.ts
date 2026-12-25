@@ -2,7 +2,7 @@
 // file decides what in it is clear and what the owner still has to say. It never
 // saves anything.
 
-import type { SaidItem, Task } from "./agent-ai.ts";
+import type { SaidItem, Task } from "./quick-task.ts";
 import { inOurUnit } from "./bill-reading.ts";
 import { sameSound } from "./letters.ts";
 import { printedSize, textKey } from "./match.ts";

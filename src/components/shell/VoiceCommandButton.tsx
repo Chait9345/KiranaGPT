@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
 import { parseVoiceIntent, type VoiceIntent } from "@/lib/actions/voice-intent";
-import { quickTask } from "@/lib/agent-ai";
+import { quickTask } from "@/lib/quick-task";
 import { openInAssistant, spokenQuestion } from "@/lib/handoff";
 import { rupees } from "@/lib/money";
 import { SCREENS, screenFor } from "@/lib/voice";

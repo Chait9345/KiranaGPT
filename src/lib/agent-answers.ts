@@ -1,6 +1,6 @@
 // Answers about money and stock, worked out from the records. No AI in here.
 
-import type { Task } from "./agent-ai.ts";
+import type { Task } from "./quick-task.ts";
 import type { Say } from "./agent-words.ts";
 import { peopleNamed } from "./drafts.ts";
 import { daysLeft, type Forecast } from "./forecast.ts";

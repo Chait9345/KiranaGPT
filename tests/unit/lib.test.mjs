@@ -198,3 +198,9 @@ test("best sellers add up the same item over many bills, without cancelled ones"
   assert.deepEqual(bestSellers(bills, new Date("2026-12-20T00:00:00Z")), [line("Rice", 1.35, 121.5, "kg"), line("Soap", 2, 50)]);
   assert.deepEqual(bestSellers(bills, new Date("2026-12-20T00:00:00Z"), 1).map((l) => l.item_name), ["Rice"]);
 });
+
+test("no code that iPhones before iOS 16.4 cannot read: one such line stops the whole page", async () => {
+  const { readdir, readFile } = await import("node:fs/promises");
+  const root = new URL("../../src/", import.meta.url);
+  for (const file of (await readdir(root, { recursive: true })).filter((f) => /\.tsx?$/.test(f))) assert.ok(!/\(\?<[=!]/.test(await readFile(new URL(file, root), "utf8")), file);
+});
