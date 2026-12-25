@@ -21,7 +21,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   if (!user) redirect("/sign-in");
 
   const { data, error } = isId(id)
-    ? await db.from("khatabook").select("id,customer_name,phone_number,total_debt,credit_limit").eq("owner_id", user.id).eq("id", id).maybeSingle()
+    ? await db.from("khatabook").select("id,customer_name,phone_number,total_debt,credit_limit,offers_since").eq("owner_id", user.id).eq("id", id).maybeSingle()
     : { data: null, error: null };
   const back = <Link href="/ledger" className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-primary"><ArrowLeft className="h-5 w-5" aria-hidden="true" />{t("khata.back")}</Link>;
   if (error || !data) {
@@ -35,7 +35,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
   const customer = {
     id: String(data.id), name: String(data.customer_name ?? ""), phone: String(data.phone_number ?? ""),
-    balance: Number(data.total_debt ?? 0), limit: Number(data.credit_limit ?? 2000),
+    balance: Number(data.total_debt ?? 0), limit: Number(data.credit_limit ?? 2000), offers: Boolean(data.offers_since),
   };
   const [khata, shop] = await Promise.all([readKhata(db, user.id, customer.id, customer.balance), readShop(db, user.id)]);
 

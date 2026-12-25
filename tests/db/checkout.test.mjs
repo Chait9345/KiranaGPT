@@ -120,10 +120,9 @@ test("checkout", async (t) => {
     await refusedWithoutChange(db, () => db.as(shopA, (s) => sell(s, shopA, [])), /Cart is empty/);
   });
 
-  await t.test("payment type and customer must agree", async () => {
+  await t.test("payment type must be known, and udhaar needs a customer", async () => {
     const item = await addItem(db, shopA);
-    const buyer = await addCustomer(db, shopA);
-    for (const options of [{ status: "pending" }, { status: "paid", customer: buyer }, { status: "free" }, { status: null }]) {
+    for (const options of [{ status: "pending" }, { status: "free" }, { status: null }]) {
       await refusedWithoutChange(db, () => db.as(shopA, (s) => sell(s, shopA, [line(item, 1, 10)], options)), /Check payment type/);
     }
   });

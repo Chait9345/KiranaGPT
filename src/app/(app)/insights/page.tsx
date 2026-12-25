@@ -6,6 +6,8 @@ import { ToDoList, ToDoPicture } from "@/components/features/ToDoList";
 import { secondaryButton } from "@/components/ui/button-styles";
 import { PageHead } from "@/components/ui/page-head";
 import { FormError } from "@/components/ui/field";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { factsKey, keepNote, readNote } from "@/lib/ai-notes";
 import type { AiCall } from "@/lib/ai";
 import { logAi } from "@/lib/ai-access";
 import { pickWithAi } from "@/lib/dimaag-ai";
@@ -17,15 +19,20 @@ import { readShopNow } from "@/lib/read-todo";
 import { readBillsSince } from "@/lib/shop-data";
 import { creditFacts, LOW_STOCK_BELOW, overdue, salesBetween, stockFacts, type Bill, type SalesTotals } from "@/lib/shop-facts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { istDayStart } from "@/lib/time";
+import { istDay, istDayStart } from "@/lib/time";
 import { firstOnes, todoRow, type ToDo, type ToDoRow } from "@/lib/todo";
 import { cn } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
-async function FirstJobs({ todos, bills, now, log }: { todos: ToDo[]; bills: Bill[]; now: Date; log: (call: AiCall) => void }) {
+async function FirstJobs({ db, owner, todos, bills, now, log }: { db: SupabaseClient; owner: string; todos: ToDo[]; bills: Bill[]; now: Date; log: (call: AiCall) => void }) {
   const [locale, t] = await Promise.all([getLocale(), getTranslate()]);
-  const picks = await pickWithAi(todos, bills, locale, now, log).catch(() => []);
+  // The same jobs give the same answer, so opening this screen again costs no AI call.
+  const key = factsKey([locale, istDay(now), todos]);
+  const kept = await readNote<Array<{ id: string; reason: string }>>(db, owner, "dimaag", key);
+  const keptPicks = (kept ?? []).flatMap(({ id, reason }) => { const todo = todos.find((other) => other.id === id); return todo ? [{ todo, reason }] : []; });
+  const picks = keptPicks.length ? keptPicks : await pickWithAi(todos, bills, locale, now, log).catch(() => []);
+  if (!keptPicks.length && picks.length) await keepNote(db, owner, "dimaag", key, picks.map(({ todo, reason }) => ({ id: todo.id, reason })));
   const rows = picks.length ? picks.map(({ todo, reason }) => ({ ...todoRow(todo, t), ...(reason ? { reason } : {}) })) : firstOnes(todos).map((todo) => todoRow(todo, t));
   return (
     <>
@@ -143,7 +150,7 @@ export default async function InsightsPage() {
             {todos.length ? (
               // The numbers above show at once. Only this part waits for the AI.
               <Suspense fallback={<p role="status" className="mt-3 text-sm text-muted-foreground">{t("insights.thinking")}</p>}>
-                <FirstJobs log={logAi({ db: supabase, user }, "dimaag")} todos={todos} bills={bills} now={now} />
+                <FirstJobs db={supabase} owner={user.id} log={logAi({ db: supabase, user }, "dimaag")} todos={todos} bills={bills} now={now} />
               </Suspense>
             ) : complete ? <p className="mt-3 text-sm text-foreground">{t("dashboard.nothingWaiting")}</p> : null}
           </section>

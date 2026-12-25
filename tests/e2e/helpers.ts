@@ -27,7 +27,7 @@ export const pay = (page: Page, how: "Cash" | "UPI" | "Add to Udhaar") => cart(p
 
 export async function chooseCustomer(page: Page, name: string) {
   await cart(page).getByRole("button", { name: "Udhaar", exact: true }).click();
-  await page.getByPlaceholder("Search customer for Udhaar…").fill(name.slice(0, 5));
+  await page.getByPlaceholder("Customer name or phone…").fill(name.slice(0, 5));
   await cart(page).getByRole("button", { name: new RegExp(name) }).click();
 }
 

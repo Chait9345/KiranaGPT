@@ -44,7 +44,7 @@ export async function readMoneyData(db: SupabaseClient, owner: string): Promise<
       return {
         id: i.id, name: i.item_name, unit: i.unit_type, stock: i.stock_level, price: i.price_per_unit,
         facts: { ...f, costed: Number(f?.costed ?? 0), worth: Number(f?.worth ?? 0) },
-        lastCost: own?.buy_price ?? costs.get(i.id) ?? null, slowDays: own?.slow_days ?? null, paused: own?.paused ?? false,
+        lastCost: own?.buy_price ?? costs.get(i.id) ?? null, typical: own?.typical_daily ?? null, slowDays: own?.slow_days ?? null, paused: own?.paused ?? false,
       };
     }),
   };

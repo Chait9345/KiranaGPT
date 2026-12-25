@@ -2,6 +2,31 @@
 
 What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 2026 is the starting point (commit `b7cf53f`, 23 August 2026).
 
+## 25 December 2026, selling, profit and forecast (database update 0011)
+
+**Selling**
+- A customer can be chosen, or added by name and phone, on every bill. Only udhaar adds to what they owe. A phone number that is already known is not added twice.
+- UPI shows a QR with the exact amount. The bill is saved only after the owner has seen the money and says so: the app cannot see the bank.
+- Type what the customer gave, and the change is shown.
+- Offers go only to customers who said yes to them. The owner sends each message.
+
+**Profit**
+- Buying price next to selling price, with what is earned on each. One page to fill in all items.
+- Real profit: gross profit minus the monthly costs for those days and goods thrown away. An estimate.
+- Counting the cash at the end of the day.
+
+**Forecast**
+- Festivals (dates for 2027 are in the app) and the weather of the shop's city now change the forecast. How much more sells is an estimate, and the screens say so.
+- The AI suggests goods for any festival or event. It may only link items the shop really has, and at most +150%.
+- A new shop without sales: the AI guesses the daily sale, the owner corrects it. Real sales replace it.
+- A forecast card on Home. Dimaag and festival answers are kept, so the same question costs one AI call.
+
+**Smaller things**
+- The mic: one tap to speak, always an answer on the screen, and a question asked too early waits for its turn.
+- Ask AI in the middle of the bottom bar, the mic at the top, one small button for the language, a side menu that scrolls.
+- "Add item" under the plus button, a list of units, a warning level for each item. Smart Scan is gone from Stock. Bill photos stay in Receive goods.
+- An optional second AI provider: `BACKUP_AI_URL`, `BACKUP_AI_KEY`, `BACKUP_AI_MODEL`.
+
 ## 25 December 2026, the new look
 
 Only the look changed. What the app does, its prices, stock, udhaar, AI and database are the same.

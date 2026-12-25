@@ -32,6 +32,7 @@ The live project has no Supabase CLI migration history, because every change so 
 | 0005 | 24 Dec 2026, 17:19 | SQL Editor, added to the repo afterwards |
 | 0006 | 24 Dec 2026, 22:27 | Supabase connector, with the owner's OK. Rows compared before and after: no change |
 | 0007, 0008, 0009, 0010 | 25 Dec 2026, 11:05 | Supabase connector, with the owner's OK. Run without comments, and without the four functions of 0007 that 0008 replaces. Tested to give exactly the same database |
+| 0011 | 25 Dec 2026, 16:45 | Supabase connector, with the owner's OK. Rows compared before and after: no change |
 
 Before and after the last four, items, customers, bills, payments and cancellations were compared: identical. The live structure was then compared with the tested one: identical.
 

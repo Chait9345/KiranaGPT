@@ -98,7 +98,7 @@ test("bills", async (t) => {
     assert.deepEqual([saved.customer_name, Number(saved.balance_after)], ["Asha", 35]);
   });
 
-  await t.test("cash, UPI and udhaar are kept apart, and must match the customer", async () => {
+  await t.test("cash, UPI and udhaar are kept apart, and udhaar needs a customer", async () => {
     const item = await addItem(db, shopA, { stock_level: 9 });
     const buyer = await addCustomer(db, shopA);
     const kept = async (options) => {
@@ -109,7 +109,8 @@ test("bills", async (t) => {
     assert.deepEqual(await kept({}), ["paid", "cash"]);
     assert.deepEqual(await kept({ payment: "upi" }), ["paid", "upi"]);
     assert.deepEqual(await kept({ customer: buyer }), ["pending", null]);
-    for (const options of [{ payment: "udhaar" }, { payment: "upi", customer: buyer }, { payment: "card" }, { payment: null }]) {
+    assert.deepEqual(await kept({ payment: "upi", customer: buyer }), ["paid", "upi"]); // since 0011
+    for (const options of [{ payment: "udhaar" }, { payment: "card" }, { payment: null }]) {
       await refused(db, () => db.as(shopA, (s) => sell(s, shopA, [line(item, 1, 10)], options)), /Check payment type/);
     }
   });

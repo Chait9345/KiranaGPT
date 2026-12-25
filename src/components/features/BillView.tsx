@@ -44,6 +44,7 @@ export function BillView({ bill, shop }: { bill: SavedBill; shop: Shop | null })
         <p className="flex items-baseline justify-between border-t border-border pt-3">
           <span className="text-base font-semibold">{t("pos.total")}</span><span className="text-3xl font-semibold tabular-nums">{rupees(bill.total)}</span>
         </p>
+        {bill.customer && bill.payment !== "udhaar" ? <p className="mt-1 text-sm font-semibold">{bill.customer.name}</p> : null}
         {paymentText(bill, t).map((text) => <p key={text} className="mt-1 text-sm">{text}</p>)}
       </article>
 

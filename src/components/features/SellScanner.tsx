@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { CircleCheck } from "lucide-react";
 
 import { BarcodeScannerModal } from "@/components/features/BarcodeScannerModal";
+import { UnitField } from "@/components/features/ItemFields";
 import { useCatalog } from "@/components/features/useCatalog";
 import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -222,7 +223,7 @@ function NewForm({ code, name, onSaved, children }: { code: string; name: string
       <div className="grid grid-cols-3 gap-3">
         <Field id="scan_price" name="price_per_unit" type="number" inputMode="decimal" step="0.01" min="0" label={t("sellScan.price")} />
         <Field id="scan_stock" name="stock_level" inputMode="decimal" autoComplete="off" label={t("item.stock")} />
-        <Field id="scan_unit" name="unit_type" label={t("item.unit")} defaultValue="pcs" />
+        <UnitField id="scan_unit" initial="pcs" />
       </div>
       <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
       <button type="submit" disabled={pending} className={primary}>{pending ? t("common.saving") : t("sellScan.save")}</button>

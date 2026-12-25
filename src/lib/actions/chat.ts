@@ -59,7 +59,7 @@ export async function askShopAssistant(history: ChatMessage[], message: string):
     stock: {
       products: stock.products,
       total_value: rupees(stock.value),
-      low_stock_rule: `fewer than ${LOW_STOCK_BELOW} left`,
+      low_stock_rule: `fewer than ${LOW_STOCK_BELOW} left, or below the limit the owner set for that item`,
       low_stock_count: stock.low.length,
       low_stock_items: stock.low.slice(0, 25).map((i) => ({ name: i.item_name, left: quantityText(i.stock_level, i.unit_type) })),
       items_listed_here: `${shown.size} of ${items.length}`,

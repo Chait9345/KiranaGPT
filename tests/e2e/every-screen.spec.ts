@@ -77,6 +77,13 @@ test("@phone every screen and window: all in Hindi, nothing too wide, and usable
   await page.getByRole("button", { name: "उधार", exact: true }).click();
   await page.getByPlaceholder(/ग्राहक/).click();
   await check("cart");
+  await page.getByRole("button", { name: "नया ग्राहक जोड़ें" }).click();
+  await check("new customer in the cart");
+  await page.getByRole("button", { name: "बंद करें" }).last().click();
+  await page.getByRole("button", { name: "UPI", exact: true }).click();
+  await check("UPI QR");
+  await close();
+  await page.getByPlaceholder(/ग्राहक/).click();
   await page.getByRole("button", { name: /Asha/ }).click();
   await page.getByRole("button", { name: "उधार में जोड़ें" }).click();
   await expect(page.getByText("बिक्री सेव हो गई")).toBeVisible();
@@ -120,6 +127,9 @@ test("@phone every screen and window: all in Hindi, nothing too wide, and usable
   await check("plan");
   await open("/plan/item/10000000-0000-4000-8000-000000000006");
   await open("/money");
+  await open("/inventory/setup");
+  await sql("update public.khatabook set offers_since = now() where customer_name = 'Asha Sample'");
+  await open("/ledger/offers");
   await open("/assistant");
   const said = (b_items: unknown[], more = {}) => ({ content: { a_task: "sell", b_items, c_customer: "Sample", d_customer_in_english_letters: null, e_pay: "udhaar", f_amount: null, g_keep_back: null, h_days: null, i_period: null, j_what: null, ...more } });
   const spoken = (a_name: string, b_name_in_english: string, d_quantity: string | null) => ({ a_name, b_name_in_english, c_name_in_english_letters: a_name, d_quantity, e_unit: "kg", f_remove: false });

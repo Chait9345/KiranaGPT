@@ -72,6 +72,10 @@ Only with records named "QA Test". On 24 December: a cash sale, an udhaar sale, 
 
 On 25 December, after updates 0007 to 0010: a delivery, a bill by words, a correction, a plan, profit and Dimaag. Both test records were cancelled again, and all records of the shop had the same fingerprint before and after. The demo shop waits for a switch in Supabase. Speech and the new Hindi have **not** been checked on the live site yet.
 
+## Smart shop changes (branch feature/smart-shop, not live yet)
+
+25 December, private copy with made-up shops: 107 unit, 100 database and 132 browser tests passed. Database update 0011 was run only on the private copy. **Not checked:** real AI answers about festivals and first guesses, the real weather service, a UPI QR scanned with a real UPI app, and the microphone on a real phone.
+
 ## What only a person can check
 
 | Check | How | Phone and result |
@@ -82,6 +86,7 @@ On 25 December, after updates 0007 to 0010: a delivery, a bill by words, a corre
 | PDF | Share a bill into WhatsApp | |
 | Installed app | Add it to the home screen, then sell once and scan once | |
 | Offline | Switch on flight mode during a sale, switch it off: one bill, not two | |
+| UPI QR | Scan it with a UPI app, check name and amount | |
 | iPhone | Scanner, voice and PDF in Safari | |
 
 ## What these tests found and what changed

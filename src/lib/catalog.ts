@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { barcodeSpellings } from "./barcode.ts";
+import { cleanUnit } from "./units.ts";
 import { otherNames } from "./kirana-words.ts";
 
 export const stockFields = "id,item_name,stock_level,price_per_unit,unit_type,barcode";
@@ -15,7 +16,7 @@ export type Product = { id: string; name: string; unit: string; price: number; s
 export function toProduct(row: Row): Product {
   const number = (value: unknown) => (Number.isFinite(Number(value ?? 0)) ? Number(value ?? 0) : 0);
   return {
-    id: row.id, name: String(row.item_name ?? "Item"), unit: String(row.unit_type ?? ""),
+    id: row.id, name: String(row.item_name ?? "Item"), unit: cleanUnit(String(row.unit_type ?? "")),
     price: number(row.price_per_unit), stock: number(row.stock_level), barcode: String(row.barcode ?? ""),
   };
 }

@@ -1,35 +1,17 @@
 "use client";
 
-import { Languages } from "lucide-react";
-
-import { locales, localeLabels } from "@/lib/i18n/dictionary";
+import { localeLabels } from "@/lib/i18n/dictionary";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { cn } from "@/lib/utils";
 
+/** Shows the language it switches to, in that language, so it can be found by someone who cannot read the page. */
 export function LanguageToggle() {
-  const { locale, setLocale, t } = useLocale();
-
+  const { locale, setLocale } = useLocale();
   return (
-    <div
-      className="inline-flex items-center gap-1 rounded-xl bg-card p-1 text-foreground"
-      role="group"
-      aria-label={t("topbar.language")}
+    <button
+      type="button" lang={locale === "en" ? "hi" : "en"} onClick={() => setLocale(locale === "en" ? "hi" : "en")}
+      className="grid h-11 min-w-11 place-items-center rounded-xl px-1 text-xs font-semibold text-white"
     >
-      <Languages className="ml-1 h-4 w-4 max-sm:hidden text-muted-foreground" aria-hidden="true" />
-      {locales.map((l) => (
-        <button
-          key={l}
-          type="button"
-          onClick={() => setLocale(l)}
-          className={cn(
-            "min-h-11 rounded-lg px-3 text-xs font-medium transition-colors",
-            l === locale ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-          )}
-          aria-pressed={l === locale}
-        >
-          {localeLabels[l]}
-        </button>
-      ))}
-    </div>
+      <span className="rounded-lg border border-on-deep px-2 py-0.5">{localeLabels[locale === "en" ? "hi" : "en"]}</span>
+    </button>
   );
 }

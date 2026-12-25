@@ -13,7 +13,7 @@ export type SavedBill = {
   payment: PaymentMethod;
   total: number;
   lines: SavedLine[];
-  /** Udhaar bills only. `balance` is what they owed right after this bill. */
+  /** Who bought, when that was noted. `balance` is only on udhaar bills: what they owed right after this one. */
   customer: { id: string | null; name: string; phone: string; balance: number | null } | null;
   cancelled: boolean;
 };
@@ -37,9 +37,9 @@ export function toSavedBill(row: Record<string, unknown>, phone = ""): SavedBill
       itemId: String(l?.inventory_id ?? ""), name: String(l?.item_name ?? ""), unit: String(l?.unit_type ?? ""),
       quantity: number(l?.quantity), price: number(l?.price_per_unit), amount: number(l?.amount),
     })),
-    customer: udhaar ? {
+    customer: udhaar || row.customer_id ? {
       id: row.customer_id ? String(row.customer_id) : null, name: String(row.customer_name ?? ""), phone,
-      balance: row.balance_after == null ? null : number(row.balance_after),
+      balance: !udhaar || row.balance_after == null ? null : number(row.balance_after),
     } : null,
     cancelled: Array.isArray(cancelled) ? cancelled.length > 0 : Boolean(cancelled),
   };

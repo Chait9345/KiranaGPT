@@ -15,12 +15,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { PriceFields, UnitField } from "@/components/features/ItemFields";
 import { BarcodeField } from "@/components/features/BarcodeField";
 import { updateInventoryItem, type ItemState } from "@/lib/actions/inventory";
 import { otherNames } from "@/lib/kirana-words";
 import { rupees } from "@/lib/money";
 import { quantityText, toThousandths } from "@/lib/quantity";
-import { isLowStock } from "@/lib/shop-facts";
+import { isLowStock, LOW_STOCK_BELOW } from "@/lib/shop-facts";
 import { Field, FormError, inputClass } from "@/components/ui/field";
 import { saveButton } from "@/components/ui/button-styles";
 import { GoodsPicture } from "@/components/shop/GoodsPicture";
@@ -35,6 +36,8 @@ type InventoryRow = {
   unit_type?: unknown;
   expiry_date?: unknown;
   barcode?: unknown;
+  low_at?: number | null;
+  buy_price?: number | null;
 };
 
 function EditInventoryDialog({ row, add, onClose }: { row: InventoryRow; add: number; onClose: () => void }) {
@@ -62,10 +65,11 @@ function EditInventoryDialog({ row, add, onClose }: { row: InventoryRow; add: nu
           <Field id="edit_item_name" name="item_name" label={t("item.name")} defaultValue={String(row.item_name ?? "")} />
           <div className="grid grid-cols-2 gap-3">
             <Field id="edit_stock_level" name="stock_level" inputMode="decimal" autoComplete="off" label={t("item.stock")} defaultValue={String(more ?? stock)} />
-            <Field id="edit_unit_type" name="unit_type" label={t("item.unit")} defaultValue={String(row.unit_type ?? "")} />
+            <UnitField id="edit_unit_type" initial={String(row.unit_type ?? "")} />
           </div>
           {more !== null ? <p role="status" className="text-sm text-primary">{t("item.added", { was: quantityText(stock, String(row.unit_type ?? "")), n: quantityText(add, String(row.unit_type ?? "")) })}</p> : null}
-          <Field id="edit_price_per_unit" name="price_per_unit" type="number" inputMode="decimal" step="0.01" min="0" label={t("item.price")} defaultValue={String(row.price_per_unit ?? 0)} />
+          <PriceFields prefix="edit_" price={String(row.price_per_unit ?? 0)} cost={row.buy_price == null ? "" : String(row.buy_price)} />
+          <Field id="edit_low_at" name="low_at" inputMode="decimal" autoComplete="off" label={t("item.lowAt")} placeholder={String(LOW_STOCK_BELOW)} defaultValue={row.low_at == null ? "" : String(row.low_at)} />
           <BarcodeField id="edit_barcode" label={t("item.barcode")} initial={String(row.barcode ?? "")} itemId={String(row.id ?? "")} />
 
           <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
@@ -81,11 +85,11 @@ function EditInventoryDialog({ row, add, onClose }: { row: InventoryRow; add: nu
 }
 
 /** What to look at, in words: a colour alone would not say it. */
-function Look({ stock, expirySoon }: { stock: number; expirySoon: boolean }) {
+function Look({ stock, lowAt, expirySoon }: { stock: number; lowAt?: number | null; expirySoon: boolean }) {
   const { t } = useLocale();
   return (
     <>
-      {stock === 0 ? <span className="block text-xs font-medium text-missing">{t("pos.outOfStock")}</span> : isLowStock(stock) ? <span className="block text-xs font-medium text-check">{t("inventory.low")}</span> : null}
+      {stock === 0 ? <span className="block text-xs font-medium text-missing">{t("pos.outOfStock")}</span> : isLowStock(stock, lowAt) ? <span className="block text-xs font-medium text-check">{t("inventory.low")}</span> : null}
       {expirySoon ? <span className="block text-xs font-medium text-check">{t("inventory.nearDate")}</span> : null}
     </>
   );
@@ -130,7 +134,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
       const name = String(r.item_name ?? "").toLowerCase();
       const stock = Number(r.stock_level ?? 0) || 0;
 
-      if (lowStockOnly && !isLowStock(stock)) return false;
+      if (lowStockOnly && !isLowStock(stock, r.low_at)) return false;
       if (q && !name.includes(q) && !others.some((word) => ` ${name}`.includes(` ${word}`)) && !String(r.barcode ?? "").startsWith(q)) return false;
       return true;
     });
@@ -151,8 +155,8 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
         const aPrice = Number(a.price_per_unit ?? 0) || 0;
         const bPrice = Number(b.price_per_unit ?? 0) || 0;
 
-        const aPriority = (isLowStock(aStock) ? 2 : 0) + (aPrice >= highPriceThreshold ? 1 : 0);
-        const bPriority = (isLowStock(bStock) ? 2 : 0) + (bPrice >= highPriceThreshold ? 1 : 0);
+        const aPriority = (isLowStock(aStock, a.low_at) ? 2 : 0) + (aPrice >= highPriceThreshold ? 1 : 0);
+        const bPriority = (isLowStock(bStock, b.low_at) ? 2 : 0) + (bPrice >= highPriceThreshold ? 1 : 0);
         if (bPriority !== aPriority) return bPriority - aPriority;
 
         if (aStock !== bStock) return aStock - bStock;
@@ -235,7 +239,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                 </div>
                 <div className="shrink-0 text-right">
                   <div className="text-base font-semibold tabular-nums"><span className="sr-only">{t("inventory.colStock")} </span>{quantityText(stock, unit)}</div>
-                  <Look stock={stock} expirySoon={expirySoon} />
+                  <Look stock={stock} lowAt={r.low_at} expirySoon={expirySoon} />
                 </div>
                 <button
                   type="button"
@@ -296,7 +300,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
                     </td>
                     <td className="px-4 py-2">
                       <span className="block text-base font-semibold tabular-nums">{quantityText(stock, "")}</span>
-                      <Look stock={stock} expirySoon={expirySoon} />
+                      <Look stock={stock} lowAt={r.low_at} expirySoon={expirySoon} />
                     </td>
                     <td className="px-4 py-2 text-muted-foreground">{unit || "-"}</td>
                     <td className="px-4 py-2 tabular-nums">{rupees(price)}</td>

@@ -47,9 +47,9 @@ export function toDoList({ deliveries, items, costs, customers, now }: {
     } satisfies ToDo }];
   }).sort((a, b) => b.loss - a.loss).map(({ todo }) => todo);
 
-  const low = items.filter((item) => isLowStock(item.stock_level)).sort((a, b) => a.stock_level - b.stock_level || a.item_name.localeCompare(b.item_name));
+  const low = items.filter((item) => isLowStock(item.stock_level, item.low_at)).sort((a, b) => a.stock_level - b.stock_level || a.item_name.localeCompare(b.item_name));
   const order = low.map((item): ToDo => ({
-    id: `stock-${item.id}`, kind: "stock", urgency: item.stock_level <= 0 ? "high" : item.stock_level <= LOW_STOCK_BELOW / 2 ? "medium" : "low", href: `/inventory?edit=${item.id}`, title: { key: "todo.order", values: { item: item.item_name } },
+    id: `stock-${item.id}`, kind: "stock", urgency: item.stock_level <= 0 ? "high" : item.stock_level <= (item.low_at ?? LOW_STOCK_BELOW) / 2 ? "medium" : "low", href: `/inventory?edit=${item.id}`, title: { key: "todo.order", values: { item: item.item_name } },
     reason: item.stock_level > 0 ? { key: "todo.low", values: { n: quantityText(item.stock_level, item.unit_type) } } : { key: "todo.out" },
   }));
 

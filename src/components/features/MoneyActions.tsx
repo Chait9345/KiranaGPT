@@ -6,8 +6,9 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { bigInput, dangerButton, saveButton, secondaryButton, textButton } from "@/components/ui/button-styles";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Field, FormError, inputClass } from "@/components/ui/field";
-import { saveBatch, saveStockCost, writeOff, type MoneyState } from "@/lib/actions/money";
+import { saveBatch, saveCashCount, saveMonthlyCosts, saveStockCost, writeOff, type MoneyState } from "@/lib/actions/money";
 import { keepSeasonal } from "@/lib/actions/plan";
+import { rupees, sumRupees } from "@/lib/money";
 import type { Dated } from "@/lib/shop-money";
 import { quantityText } from "@/lib/quantity";
 
@@ -86,5 +87,40 @@ export function BatchForm({ items }: { items: Array<{ id: string; name: string }
         </div>
       </form>
     </details>
+  );
+}
+
+export function MonthlyCostsForm({ value }: { value: number | null }) {
+  const { t } = useLocale();
+  const [state, action, pending] = React.useActionState(saveMonthlyCosts, start);
+  return (
+    <form action={action} noValidate onReset={(e) => e.preventDefault()} className="grid gap-2">
+      <Field id="monthly" name="monthly" label={t("money.monthly")} inputMode="decimal" autoComplete="off" defaultValue={value ?? ""} />
+      <FormError>{!pending && state.error ? t("money.failed") : null}</FormError>
+      <p role="status" className="text-sm font-medium text-save empty:hidden">{!pending && state.ok ? t("cash.saved") : null}</p>
+      <button type="submit" disabled={pending} className={secondaryButton}>{pending ? t("common.saving") : t("common.saveChanges")}</button>
+    </form>
+  );
+}
+
+/** At the end of the day: what should be in the drawer, and what is. */
+export function CashCount({ cashIn, saved }: { cashIn: number; saved: { opening: number; out: number; counted: number | null } }) {
+  const { t } = useLocale();
+  const [state, action, pending] = React.useActionState(saveCashCount, start);
+  const [boxes, setBoxes] = React.useState({ opening: String(saved.opening || ""), out: String(saved.out || ""), counted: saved.counted === null ? "" : String(saved.counted) });
+  const n = (text: string) => (/^\d{1,8}(\.\d{1,2})?$/.test(text.trim()) ? Number(text) : 0);
+  const expected = sumRupees([n(boxes.opening), cashIn, -n(boxes.out)]);
+  const off = sumRupees([n(boxes.counted), -expected]);
+  const box = (id: keyof typeof boxes, label: string) => <Field id={`cash-${id}`} name={id} label={`${label} (₹)`} inputMode="decimal" autoComplete="off" value={boxes[id]} onChange={(e) => setBoxes((all) => ({ ...all, [id]: e.target.value }))} />;
+  return (
+    <form action={action} noValidate onReset={(e) => e.preventDefault()} className="grid gap-3">
+      <div className="grid grid-cols-2 items-end gap-3">{box("opening", t("cash.opening"))}{box("out", t("cash.out"))}</div>
+      <p className="text-sm text-muted-foreground">{t("cash.in", { amount: rupees(cashIn) })}</p>
+      <p className="text-lg font-semibold">{t("cash.expected", { amount: rupees(expected) })}</p>
+      {box("counted", t("cash.counted"))}
+      <p role="status" className="text-base font-semibold empty:hidden">{!boxes.counted.trim() ? null : off === 0 ? <span className="text-save">{t("cash.matches")}</span> : <span className="text-missing">{t(off < 0 ? "cash.less" : "cash.more", { amount: rupees(Math.abs(off)) })}</span>}</p>
+      <FormError>{!pending && state.error ? t("money.failed") : null}</FormError>
+      <button type="submit" disabled={pending} className={secondaryButton}>{pending ? t("common.saving") : !pending && state.ok ? t("cash.saved") : t("common.saveChanges")}</button>
+    </form>
   );
 }

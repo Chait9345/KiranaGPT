@@ -3,10 +3,11 @@
 
 import { readTypedCode } from "./barcode.ts";
 import { readQuantity, smallUnit } from "./quantity.ts";
+import { cleanUnit } from "./units.ts";
 
 export type FormError =
   | "nameMissing" | "stockMissing" | "stockWhole" | "stockLoose" | "stockTooBig" | "upiInvalid"
-  | "priceMissing" | "priceInvalid" | "amountInvalid" | "limitInvalid" | "phoneInvalid" | "barcodeInvalid";
+  | "priceMissing" | "priceInvalid" | "costInvalid" | "amountInvalid" | "limitInvalid" | "phoneInvalid" | "barcodeInvalid";
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; error: FormError };
 
@@ -35,7 +36,7 @@ export function parseItemForm(form: FormData): Parsed<ItemForm> {
   const item_name = text(form, "item_name").slice(0, 160);
   if (!item_name) return { ok: false, error: "nameMissing" };
 
-  const unit_type = text(form, "unit_type").slice(0, 20);
+  const unit_type = cleanUnit(text(form, "unit_type")).slice(0, 20);
   const stock = parseStock(text(form, "stock_level"), unit_type);
   if (!stock.ok) return stock;
 
@@ -52,6 +53,24 @@ export function parseItemForm(form: FormData): Parsed<ItemForm> {
       price_per_unit: price.value, barcode: readTypedCode(barcode)?.code ?? null,
     },
   };
+}
+
+/** What the owner pays, and when to warn. Undefined when the form has no such box, null when it was left empty. */
+export function parseItemExtras(form: FormData): Parsed<{ buy_price?: number | null; reorder_level?: number | null }> {
+  const value: { buy_price?: number | null; reorder_level?: number | null } = {};
+  if (form.has("cost")) {
+    const raw = text(form, "cost");
+    const cost = raw ? money(raw, "costInvalid", "costInvalid") : null;
+    if (cost && (!cost.ok || cost.value <= 0 || cost.value > 1_000_000)) return { ok: false, error: "costInvalid" };
+    value.buy_price = cost?.ok ? cost.value : null;
+  }
+  if (form.has("low_at")) {
+    const raw = text(form, "low_at");
+    const level = raw ? readQuantity(raw, "kg") : null;
+    if (raw && Number(raw) !== 0 && level === null) return { ok: false, error: "stockLoose" };
+    value.reorder_level = level;
+  }
+  return { ok: true, value };
 }
 
 function parsePerson(form: FormData): Parsed<{ customer_name: string; phone_number: string }> {

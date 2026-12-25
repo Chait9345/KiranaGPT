@@ -42,7 +42,7 @@ export async function fillDemoShop(db: SupabaseClient, owner: string): Promise<b
   const now = Date.now();
   const daysAgo = (days: number) => new Date(now - days * 24 * 60 * 60 * 1000);
   const [shop, stock, people] = await Promise.all([
-    db.from("shops").insert({ owner_id: owner, name: SHOP, address: "Made-up shop for trying things out" }),
+    db.from("shops").insert({ owner_id: owner, name: SHOP, address: "Made-up shop for trying things out", upi_id: "demo@kiranagptdemo", city: "Indore", latitude: 22.718, longitude: 75.833 }),
     db.from("inventory").insert(ITEMS.map(([item_name, stock_level, price_per_unit, unit_type]) => ({ owner_id: owner, item_name, stock_level, price_per_unit, unit_type }))).select("id,item_name,price_per_unit"),
     db.from("khatabook").insert(CUSTOMERS.map(([customer_name, total_debt, credit_limit, days]) => ({ owner_id: owner, customer_name, total_debt, credit_limit, last_transaction_at: daysAgo(days).toISOString() }))).select("id,customer_name"),
   ]);

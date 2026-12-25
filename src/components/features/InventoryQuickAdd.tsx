@@ -4,6 +4,7 @@ import * as React from "react";
 import { useActionState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { PriceFields, UnitField } from "@/components/features/ItemFields";
 import { BarcodeField } from "@/components/features/BarcodeField";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
@@ -73,9 +74,9 @@ function QuickAddForm({ initial, onSaved }: { initial: { name: string; stock: st
       <Field id="item_name" name="item_name" label={t("item.name")} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
       <div className="grid grid-cols-2 gap-3">
         <Field id="stock_level" name="stock_level" inputMode="decimal" autoComplete="off" label={t("item.stock")} defaultValue={initial.stock} />
-        <Field id="unit_type" name="unit_type" label={t("item.unit")} placeholder={t("item.unitHint")} defaultValue={initial.unit} />
+        <UnitField id="unit_type" initial={initial.unit} />
       </div>
-      <Field id="price_per_unit" name="price_per_unit" type="number" inputMode="decimal" step="0.01" min="0" label={t("item.price")} />
+      <PriceFields prefix="" price="" cost="" />
       {/* A found name only fills an empty box. It never overwrites what the owner typed. */}
       <BarcodeField id="barcode" label={t("item.barcodeOptional")} initial={initial.barcode} onName={(found) => setName((typed) => typed || found)} />
 

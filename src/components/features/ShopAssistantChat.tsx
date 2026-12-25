@@ -45,6 +45,9 @@ export function ShopAssistantChat() {
   const [input, setInput] = React.useState("");
   const [pending, setPending] = React.useState(false);
   const scrollRef = React.useRef<HTMLDivElement>(null);
+  /** Asked while the last answer was still on its way. It is sent right after it. */
+  const waiting = React.useRef<string | null>(null);
+  const [next, setNext] = React.useState("");
 
   // To the newest message, at its start: a bill is read from the top. Tapping something on it does not scroll.
   React.useEffect(() => {
@@ -54,7 +57,8 @@ export function ShopAssistantChat() {
 
   async function send(text: string) {
     const trimmed = text.trim();
-    if (!trimmed || pending) return;
+    if (!trimmed) return;
+    if (pending) { waiting.current = trimmed; setNext(trimmed); return; }
 
     const history = messages.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.content }));
     const userMsg: DisplayMessage = { id: newId(), role: "user", content: trimmed };
@@ -99,6 +103,15 @@ export function ShopAssistantChat() {
     const stop = spokenQuestion.onGiven(() => answerSpoken());
     return () => { window.clearTimeout(timer); stop(); };
   }, []);
+
+  const sendWaiting = React.useEffectEvent(() => {
+    const question = waiting.current;
+    if (!question) return;
+    waiting.current = null;
+    setNext("");
+    void send(question);
+  });
+  React.useEffect(() => { if (!pending) sendWaiting(); }, [pending]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -167,6 +180,7 @@ export function ShopAssistantChat() {
                 <div className="rounded-2xl rounded-bl-md bg-card px-4 py-3 text-sm text-muted-foreground" role="status">{t("assistant.thinking")}</div>
               </div>
             ) : null}
+            {next ? <p className="justify-self-end rounded-2xl rounded-br-md border border-dashed border-voice px-4 py-3 text-base">{next}</p> : null}
           </div>
         )}
       </div>

@@ -40,6 +40,8 @@ test("every visitor gets a shop of their own, and leaving it leads to a new acco
   await first.getByRole("button", { name: /Toor Dal/ }).click();
   await first.getByRole("dialog").getByRole("button", { name: /^1 kg/ }).click();
   await pay(first, "UPI");
+  await expect(first.getByRole("img", { name: "Scan to pay" })).toBeVisible();
+  await first.getByRole("button", { name: /received, save bill/ }).click();
   await expect(first.getByText(/Sale saved/)).toBeVisible();
   await second.goto("/bills");
   await expect(second.getByRole("link", { name: /^Bill 59/ })).toBeVisible(); // 56 made-up older ones and today's three

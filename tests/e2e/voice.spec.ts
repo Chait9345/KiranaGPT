@@ -10,25 +10,27 @@ test.beforeEach(async ({ page }) => {
     const w = window as unknown as Fake & { SpeechRecognition: unknown };
     w.SpeechRecognition = class {
       onstart?: () => void; onend?: () => void; onerror?: (e: unknown) => void; onresult?: (e: unknown) => void;
-      start() { this.onstart?.(); }
-      stop() {
+      stopped = false;
+      start() { this.onstart?.(); this.finish(60); }
+      stop() { this.finish(0); }
+      finish(wait: number) {
         const { words, micError } = w;
         setTimeout(() => {
+          if (this.stopped) return;
+          this.stopped = true;
           if (micError) this.onerror?.({ error: micError });
           else if (words) this.onresult?.({ results: [[{ transcript: words }]] });
           this.onend?.();
-        }, 20);
+        }, wait);
       }
-      abort() { this.onend?.(); }
+      abort() { this.stopped = true; this.onend?.(); }
     };
   });
 });
 
 async function say(page: Page, words: string) {
   await page.evaluate((text) => { (window as unknown as Fake).words = text; }, words);
-  await page.getByRole("button", { name: "Hold to speak" }).hover();
-  await page.mouse.down();
-  await page.mouse.up();
+  await page.getByRole("button", { name: "Speak", exact: true }).click(); // one tap, and the phone hears when it is over
 }
 const meant = (a_action: string, b_item: string | null = null, english: string | null = null, quantity: number | null = null, unit: string | null = null) =>
   bench("ai", { replies: [{ content: { a_action, b_item, c_item_in_english: english, d_item_in_english_letters: null, e_quantity: quantity, f_unit: unit } }] });
@@ -137,4 +139,23 @@ test("an answer that comes after signing out does nothing", async ({ page }) => 
   await page.waitForTimeout(3000);
   await expect(page.getByText(/Rice|in stock/)).toHaveCount(0);
   await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("a tap, a second tap and silence are all answered, and a question asked too early is not lost", async ({ page }) => {
+  await signIn(page, "audit");
+  const mic = page.getByRole("button", { name: "Speak", exact: true });
+  await page.evaluate(() => { (window as unknown as Fake).words = ""; });
+  await mic.click();
+  await expect(toast(page)).toContainText("Didn't hear anything"); // never silence without a word
+  await expect(mic).toHaveAttribute("aria-pressed", "false");
+
+  await page.goto("/assistant");
+  await page.route("**/assistant", async (route) => {
+    if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await say(page, "kitna paisa phansa hai");
+  await expect(page.getByText("kitna paisa phansa hai")).toBeVisible();
+  await say(page, "aaj ka munafa"); // while the first one is still being answered
+  await expect(page.locator("[data-message]")).toHaveCount(4);
 });

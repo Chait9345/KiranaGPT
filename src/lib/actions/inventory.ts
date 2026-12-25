@@ -4,18 +4,21 @@ import { revalidatePath } from "next/cache";
 
 import { readTypedCode } from "@/lib/barcode";
 import { stockFields, type Row } from "@/lib/catalog";
-import { parseItemForm, type FormError } from "@/lib/forms";
+import { parseItemExtras, parseItemForm, type FormError } from "@/lib/forms";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { saveCost } from "@/lib/costs";
 
 export type ItemState = { ok: boolean; error?: FormError | "signin" | "notSaved"; item?: Row };
 
 function refreshStockScreens() {
-  for (const path of ["/dashboard", "/pos", "/inventory", "/insights"]) revalidatePath(path);
+  for (const path of ["/dashboard", "/pos", "/inventory", "/insights", "/plan", "/money"]) revalidatePath(path);
 }
 
 export async function quickAddInventoryItem(_previous: ItemState, formData: FormData): Promise<ItemState> {
   const item = parseItemForm(formData);
   if (!item.ok) return item;
+  const extras = parseItemExtras(formData);
+  if (!extras.ok) return extras;
 
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -27,6 +30,7 @@ export async function quickAddInventoryItem(_previous: ItemState, formData: Form
     console.error("Item not added", error.code);
     return { ok: false, error: "notSaved" };
   }
+  if (!await saveCost(supabase, user.id, data.id, extras.value)) return { ok: true, item: data }; // the item itself is safe
   refreshStockScreens();
   return { ok: true, item: data };
 }
@@ -54,6 +58,8 @@ export async function updateInventoryItem(_previous: ItemState, formData: FormDa
   const id = String(formData.get("id") ?? "").trim();
   const item = parseItemForm(formData);
   if (!item.ok) return item;
+  const extras = parseItemExtras(formData);
+  if (!extras.ok) return extras;
 
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -66,6 +72,7 @@ export async function updateInventoryItem(_previous: ItemState, formData: FormDa
     console.error("Item not updated", error?.code);
     return { ok: false, error: "notSaved" };
   }
+  if (!await saveCost(supabase, user.id, id, extras.value)) return { ok: false, error: "notSaved" };
   refreshStockScreens();
   return { ok: true };
 }

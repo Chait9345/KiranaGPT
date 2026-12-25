@@ -21,5 +21,8 @@ export const appEnv = {
   GROQ_API_KEY: "bench",
   AI_CALL_LIMIT: "10000",
   GROQ_BASE_URL: `http://127.0.0.1:${GATEWAY_PORT}/groq`,
+  FESTIVALS: "off",
+  WEATHER_URL: `http://127.0.0.1:${GATEWAY_PORT}/weather`,
+  PLACES_URL: `http://127.0.0.1:${GATEWAY_PORT}/places`,
   NEXT_TELEMETRY_DISABLED: "1",
 };

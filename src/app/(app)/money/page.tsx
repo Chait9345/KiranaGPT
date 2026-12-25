@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { BatchForm, KeepSeasonal, StockCostForm, ThrowAway } from "@/components/features/MoneyActions";
+import { BatchForm, CashCount, KeepSeasonal, MonthlyCostsForm, StockCostForm, ThrowAway } from "@/components/features/MoneyActions";
 import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { ShopPicture } from "@/components/shop/ShopPicture";
 import { panel, textButton } from "@/components/ui/button-styles";
 import { FormError } from "@/components/ui/field";
 import { getTranslate } from "@/lib/i18n/server";
-import { rupees } from "@/lib/money";
+import { rupees, sumRupees } from "@/lib/money";
 import { readMoneyData, readProfit } from "@/lib/money-data";
 import { quantityText, toThousandths } from "@/lib/quantity";
 import { datedStock, margins, slowStock, stockWorth, type Dated } from "@/lib/shop-money";
@@ -25,7 +25,18 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
   const asked = String((await searchParams).days ?? "");
   const range = asked in RANGES ? (asked as keyof typeof RANGES) : "today";
   const now = new Date();
-  const [t, profit, data] = await Promise.all([getTranslate(), readProfit(db, istDayStart(now, RANGES[range]), new Date(now.getTime() + 60_000)), readMoneyData(db, user.id)]);
+  const [t, profit, data, other, last] = await Promise.all([
+    getTranslate(), readProfit(db, istDayStart(now, RANGES[range]), new Date(now.getTime() + 60_000)), readMoneyData(db, user.id),
+    range === "today" ? null : readProfit(db, istDayStart(now), new Date(now.getTime() + 60_000)),
+    db.from("cash_counts").select("day,opening,taken_out,counted").eq("owner_id", user.id).order("day", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const today = range === "today" ? profit : other;
+  // The drawer starts the day with what was counted last.
+  const count = last.data;
+  const drawer = count?.day === istDay(now) ? { opening: Number(count.opening), out: Number(count.taken_out), counted: Number(count.counted) } : { opening: Number(count?.counted ?? 0), out: 0, counted: null };
+  const days = RANGES[range] + 1;
+  const monthly = data?.settings.monthly_costs ?? null;
+  const share = monthly === null ? 0 : Math.round((monthly / 30) * days * 100) / 100;
 
   const worth = data && stockWorth(data.items);
   const slow = data ? slowStock(data.items, now, data.settings.slow_days) : [];
@@ -55,6 +66,8 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             className={cn("inline-flex min-h-12 flex-1 items-center justify-center rounded-xl px-3 text-center text-sm font-semibold", key === range && "bg-primary text-primary-foreground")}>{t(`money.${key}`)}</Link>
         ))}
       </nav>
+
+      {costless.length ? <Link href="/inventory/setup" className="rounded-2xl border border-voice bg-voice/15 p-4 text-sm font-semibold text-check">{t("setup.missingCost", { n: costless.length })} <span className="underline underline-offset-4">{t("setup.title")}</span></Link> : null}
 
       {profit ? (
         <section className="grid gap-3 sm:grid-cols-3">
@@ -88,6 +101,28 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
           ) : null}
         </section>
       ) : <FormError>{t("money.notRead")}</FormError>}
+
+      {profit && data ? (
+        <section className={panel}>
+          <div>
+            <h2 className="text-lg font-semibold">{t("money.real")}</h2>
+            {monthly !== null && profit.gross !== null ? (
+              <>
+                <p className={cn("mt-1 text-2xl font-semibold tabular-nums", profit.gross - share - profit.writtenOff < 0 && "text-missing")}>{rupees(sumRupees([profit.gross, -share, -profit.writtenOff]))}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t("money.realHint", { costs: rupees(share), days, lost: rupees(profit.writtenOff) })}</p>
+              </>
+            ) : <p className="mt-1 text-sm text-muted-foreground">{t("money.realNeeds")}</p>}
+          </div>
+          <MonthlyCostsForm key={monthly} value={monthly} />
+        </section>
+      ) : null}
+
+      {today ? (
+        <section className={panel}>
+          <h2 className="text-lg font-semibold">{t("cash.title")}</h2>
+          <CashCount key={count?.day} cashIn={sumRupees([today.cash, today.paidBack.cash])} saved={drawer} />
+        </section>
+      ) : null}
 
       {data && worth ? (
         <>

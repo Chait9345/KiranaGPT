@@ -72,7 +72,7 @@ test.describe("Quick Sell", () => {
     await page.getByPlaceholder("Search product or exact barcode…").fill("00000201");
     await expect(page.getByRole("button", { name: /Item 201/ })).toBeVisible();
     await page.getByRole("region", { name: "Cart" }).getByRole("button", { name: "Udhaar", exact: true }).click();
-    await page.getByPlaceholder("Search customer for Udhaar…").fill("Buyer 051");
+    await page.getByPlaceholder("Customer name or phone…").fill("Buyer 051");
     await expect(page.getByRole("button", { name: /Buyer 051/ })).toBeVisible();
   });
 });
@@ -163,14 +163,14 @@ test.describe("stock and customer forms", () => {
     await page.getByRole("button", { name: "Quick Add" }).click();
     await page.getByLabel("Item Name").fill("Dal 1 kg");
     await page.getByLabel("Stock Level").fill("12");
-    await page.getByLabel("Unit", { exact: true }).fill("pcs");
-    await page.getByLabel("Price per Unit").fill("130");
+    await page.getByLabel("Unit", { exact: true }).selectOption("pcs");
+    await page.getByLabel("Selling price").fill("130");
     await bench("fail", { match: "POST /rest/v1/inventory", times: 1 });
     await page.getByRole("button", { name: "Save Item" }).click();
     await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
     await expect(page.getByLabel("Item Name")).toHaveValue("Dal 1 kg");
     await expect(page.getByLabel("Stock Level")).toHaveValue("12");
-    await expect(page.getByLabel("Price per Unit")).toHaveValue("130");
+    await expect(page.getByLabel("Selling price")).toHaveValue("130");
     await page.getByRole("button", { name: "Save Item" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("cell", { name: "Dal 1 kg", exact: true })).toBeVisible();
