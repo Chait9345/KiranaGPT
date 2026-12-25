@@ -34,7 +34,7 @@ async function readAll<T>(label: string, page: (from: number, to: number) => Ans
 
 export function readStock(db: SupabaseClient, owner: string): Read<StockItem> {
   return readAll("inventory", (from, to) => db.from("inventory")
-    .select(`${stockFields},expiry_date`).eq("owner_id", owner).order("id").range(from, to), toStockItem);
+    .select(`${stockFields},expiry_date,item_plans(reorder_level,buy_price)`).eq("owner_id", owner).order("id").range(from, to), toStockItem);
 }
 
 export function readCustomers(db: SupabaseClient, owner: string): Read<Customer> {

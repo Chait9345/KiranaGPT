@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Camera, Plus, Receipt, UserPlus } from "lucide-react";
+import { Camera, PackagePlus, Plus, Receipt, UserPlus } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -26,6 +26,11 @@ export function FloatingActionButton() {
       key: "fab.quickSell",
       icon: Receipt,
       onClick: () => router.push("/pos"),
+    },
+    {
+      key: "fab.addItem",
+      icon: PackagePlus,
+      onClick: () => router.push("/inventory?addItem=1"),
     },
     {
       key: "fab.scanBill",

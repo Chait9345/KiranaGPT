@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { UserPlus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { OffersTick } from "@/components/features/CustomerPicker";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
@@ -60,6 +61,7 @@ function AddCustomerForm({ onSaved }: { onSaved: () => void }) {
         <Field id="phone" name="phone" type="tel" inputMode="tel" label={t("customer.phone")} autoComplete="off" />
         <Field id="initial_debt" name="initial_debt" type="number" inputMode="decimal" step="0.01" min="0" label={t("customer.initialDebt")} defaultValue="0" />
       </div>
+      <OffersTick />
       <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
       <DialogFooter>
         <button type="submit" disabled={pending} className={saveButton}>

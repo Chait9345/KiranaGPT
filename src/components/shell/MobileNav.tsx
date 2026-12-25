@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpenText, House, Package, ReceiptText } from "lucide-react";
+import { BookOpenText, House, MessageCircle, Package, ReceiptText } from "lucide-react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { VoiceCommandButton } from "@/components/shell/VoiceCommandButton";
 import type { TranslationKey } from "@/lib/i18n/dictionary";
 import { cn } from "@/lib/utils";
 
@@ -37,7 +36,11 @@ export function MobileNav() {
     <nav aria-label={t("nav.main")} className="fixed inset-x-0 bottom-0 z-50 bg-deep pb-[env(safe-area-inset-bottom)] text-on-deep md:hidden">
       <div className="mx-auto grid h-[4.75rem] max-w-xl grid-cols-5 items-center">
         {left.map(place)}
-        <div className="grid place-items-center"><VoiceCommandButton place="bar" /></div>
+        <Link href="/assistant" aria-label={`${t("bar.ask")}, ${t("nav.askKiranaGpt")}`} aria-current={pathname === "/assistant" ? "page" : undefined}
+          className={cn("flex h-full flex-col items-center justify-center gap-0.5 text-xs", pathname === "/assistant" && "font-semibold text-white")}>
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-background text-primary"><MessageCircle className="h-6 w-6" aria-hidden="true" /></span>
+          <span>{t("bar.ask")}</span>
+        </Link>
         {right.map(place)}
       </div>
     </nav>

@@ -115,7 +115,8 @@ test("a saved bill is read back as it was saved", () => {
   assert.equal(toSavedBill({ ...row, bill_cancellations: { bill_id: "b1" } }).cancelled, true);
   assert.equal(toSavedBill({ ...row, bill_cancellations: [] }).cancelled, false);
   const paid = toSavedBill({ ...row, payment_status: "paid", payment_method: "upi" });
-  assert.deepEqual([paid.payment, paid.customer], ["upi", null]);
+  assert.deepEqual([paid.payment, paid.customer], ["upi", { id: "c1", name: "Asha", phone: "", balance: null }]);
+  assert.equal(toSavedBill({ ...row, payment_status: "paid", customer_id: null }).customer, null);
 });
 
 test("phone numbers in lists show only the last four digits", () => {

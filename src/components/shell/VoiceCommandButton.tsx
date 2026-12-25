@@ -35,9 +35,14 @@ const MIC_ERRORS: Record<string, TranslationKey> = {
   network: "voice.network",
 };
 
-/** `bar` is the round button in the phone's bottom menu, with its message above the menu. */
-export function VoiceCommandButton({ place = "header" }: { place?: "header" | "bar" }) {
-  const inBar = place === "bar";
+/** Held longer than this, it stops when the finger lifts. A shorter tap keeps listening until the owner is quiet. */
+const HOLD_MS = 450;
+
+/**
+ * One tap to speak. The phone hears by itself when the sentence is over. A second
+ * tap ends it earlier, and holding the button works as well.
+ */
+export function VoiceCommandButton() {
   const router = useRouter();
   const { locale, t } = useLocale();
   const recognizer = React.useRef<Recognizer | null>(null);
@@ -45,6 +50,7 @@ export function VoiceCommandButton({ place = "header" }: { place?: "header" | "b
   // An answer that comes after signing out, or after the next command, is ignored.
   const turn = React.useRef(0);
   const [listening, setListening] = React.useState(false);
+  const pressed = React.useRef(0);
   const [toast, setToast] = React.useState("");
 
   React.useEffect(() => () => {
@@ -65,21 +71,36 @@ export function VoiceCommandButton({ place = "header" }: { place?: "header" | "b
     if (!Recognition) return show(t("voice.unsupported"));
 
     const mine = ++turn.current;
-    recognizer.current?.abort();
+    let heardAny = false, told = false;
+    const before = recognizer.current;
+    if (before) {
+      // What the last one still sends is not about this turn.
+      before.onstart = before.onend = before.onerror = before.onresult = null;
+      try { before.abort(); } catch { /* it had already ended */ }
+    }
     const rec = new Recognition();
     recognizer.current = rec;
     rec.continuous = false;
     rec.interimResults = false;
     rec.lang = speechLang[locale];
-    rec.onstart = () => setListening(true);
-    rec.onend = () => setListening(false);
-    rec.onerror = (event) => {
+    setListening(true);
+    show(t("voice.listening"), true);
+    rec.onend = () => {
+      if (recognizer.current !== rec) return;
+      recognizer.current = null;
       setListening(false);
-      if (event.error !== "aborted" && turn.current === mine) show(t(MIC_ERRORS[event.error ?? ""] ?? "voice.failed"));
+      if (!heardAny && !told && turn.current === mine) show(t("voice.noSpeech"));
+    };
+    rec.onerror = (event) => {
+      if (turn.current !== mine) return;
+      told = true;
+      setListening(false);
+      show(t(MIC_ERRORS[event.error ?? ""] ?? "voice.failed"));
     };
     rec.onresult = async (event) => {
       const heard = String(event.results?.[0]?.[0]?.transcript ?? "").trim();
       if (!heard || turn.current !== mine) return;
+      heardAny = true;
       const screen = screenFor(heard);
       show(`“${heard}”`, !screen); // always show what was heard before acting on it
       if (screen) return router.push(SCREENS[screen]);
@@ -92,6 +113,9 @@ export function VoiceCommandButton({ place = "header" }: { place?: "header" | "b
     try {
       rec.start();
     } catch {
+      told = true;
+      recognizer.current = null;
+      setListening(false);
       show(t("voice.failed"));
     }
   }
@@ -133,45 +157,35 @@ export function VoiceCommandButton({ place = "header" }: { place?: "header" | "b
     }
   }
 
-  const stop = () => recognizer.current?.stop();
+  const stop = () => { try { recognizer.current?.stop(); } catch { /* it had already ended */ } };
   return (
     <>
       <button
         type="button"
         onPointerDown={(e) => {
           e.preventDefault();
+          if (listening) { pressed.current = 0; return stop(); }
+          pressed.current = Date.now();
           start();
         }}
         onPointerUp={(e) => {
           e.preventDefault();
-          stop();
-        }}
-        onPointerCancel={(e) => {
-          e.preventDefault();
-          stop();
+          if (pressed.current && Date.now() - pressed.current > HOLD_MS) stop();
         }}
         onContextMenu={(e) => e.preventDefault()}
-        onKeyDown={(e) => {
-          if ((e.key !== " " && e.key !== "Enter") || e.repeat) return;
-          e.preventDefault();
-          start();
-        }}
-        onKeyUp={(e) => {
-          if (e.key === " " || e.key === "Enter") stop();
-        }}
+        onClick={(e) => { if (e.detail === 0) { if (listening) stop(); else start(); } }} // the keyboard, or a screen reader
         className={cn(
-          "inline-flex touch-none items-center justify-center bg-voice text-primary",
-          inBar ? "h-14 w-14 rounded-full" : "h-11 w-11 rounded-xl max-md:hidden",
-          listening && "ring-4 ring-background",
+          "inline-flex h-12 min-w-12 touch-manipulation select-none items-center justify-center gap-2 rounded-full bg-voice px-3 text-primary",
+          listening && "ring-4 ring-background motion-safe:animate-pulse",
         )}
-        aria-label={t("voice.hold")}
+        aria-label={t("voice.speak")}
         aria-pressed={listening}
       >
-        <Mic className={inBar ? "h-7 w-7" : "h-5 w-5"} />
+        <Mic className="h-6 w-6" aria-hidden="true" /><span className="text-sm font-semibold max-[359px]:hidden">{t("voice.speak")}</span>
       </button>
 
       {toast ? (
-        <div className={cn("pointer-events-none fixed left-1/2 z-[60] w-[min(92vw,36rem)] -translate-x-1/2", inBar ? "bottom-[calc(var(--menu-height)+0.75rem)]" : "top-[calc(3.75rem+env(safe-area-inset-top))]")}>
+        <div className="pointer-events-none fixed left-1/2 top-[calc(3.75rem+env(safe-area-inset-top))] z-[60] w-[min(92vw,36rem)] -translate-x-1/2">
           <div role="status" className="rounded-2xl bg-deep px-4 py-3 text-sm text-white ring-1 ring-white/20">
             {toast}
           </div>

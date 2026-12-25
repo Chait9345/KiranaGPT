@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 
 import { DashboardEliteGrid, type ActivityItem } from "@/components/features/DashboardEliteGrid";
+import { OutlookCard } from "@/components/features/OutlookCard";
 import { getTranslate } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
 import { readShopNow } from "@/lib/read-todo";
@@ -62,6 +64,8 @@ export default async function DashboardPage() {
       collected={payments && collectedSince(payments, dayStart)}
       todos={{ first: firstOnes(todos).map((todo) => todoRow(todo, t)), all: todos.length, complete }}
       activity={activity}
+      // Everything else shows at once. The forecast reads three months of sales, so it follows.
+      outlook={items?.length ? <Suspense fallback={<div className="h-48 animate-pulse rounded-2xl bg-muted" />}><OutlookCard owner={user.id} /></Suspense> : null}
     />
   );
 }

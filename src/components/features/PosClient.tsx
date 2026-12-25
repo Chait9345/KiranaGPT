@@ -9,6 +9,7 @@ import { CustomerPicker, toBuyer } from "@/components/features/CustomerPicker";
 import { QuantitySheet } from "@/components/features/QuantitySheet";
 import { SavedSalePanel } from "@/components/features/SavedSalePanel";
 import { SellScanner } from "@/components/features/SellScanner";
+import { UpiPay } from "@/components/features/UpiPay";
 import { useCatalog } from "@/components/features/useCatalog";
 import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -51,11 +52,14 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
   const { t } = useLocale();
   const { lines: cart, buyer, requestId, unsure } = useSaleDraft(owner);
   const [busy, setBusy] = React.useState(false);
-  const [saved, setSaved] = React.useState<{ bill: SavedBill; earlier: boolean } | null>(null);
+  const [saved, setSaved] = React.useState<{ bill: SavedBill; earlier: boolean; change?: number } | null>(null);
   const [error, setError] = React.useState<CheckoutError | null>(null);
   const [itemQuery, setItemQuery] = React.useState(initialQuery);
   const [udhaarOpen, setUdhaarOpen] = React.useState(Boolean(initialCustomer) || missingCustomer);
   const [scannerOpen, setScannerOpen] = React.useState(false);
+  const [showQr, setShowQr] = React.useState(false);
+  /** What the customer handed over, as typed. Only for the change: it is never saved. */
+  const [given, setGiven] = React.useState("");
   const [sizing, setSizing] = React.useState<Product | null>(spoken && spoken.item.price > 0 && spoken.item.stock > 0 ? spoken.item : null);
 
   const stock = useCatalog("inventory", itemQuery, items);
@@ -63,6 +67,8 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
   const total = sumRupees(cart.map((l) => lineAmount(l.price, l.quantity)));
   const inCart = (id: string) => cart.find((l) => l.id === id)?.quantity ?? 0;
   const blocked = cart.some((l) => l.changed === "gone" || l.quantity > l.stock);
+  const handed = /^\d{1,7}(\.\d{1,2})?$/.test(given.trim()) ? Number(given) : null;
+  const back = handed === null ? 0 : sumRupees([handed, -total]);
   const overLimit = buyer !== null && buyer.debt + total > buyer.limit;
 
   // Opened from a customer's page: that customer is chosen once.
@@ -112,14 +118,16 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
     setError(null);
     setSaved(null);
     const result = await checkoutPos({
-      requestId, payment, customerId: payment === "udhaar" ? buyer!.id : null,
+      requestId, payment, customerId: buyer?.id ?? null,
       items: cart.map((l) => ({ id: l.id, quantity: l.quantity, price: l.price })),
     }).catch(() => null);
     setBusy(false);
 
     if (result?.ok) {
-      setSaved({ bill: result.bill, earlier: false });
+      setSaved({ bill: result.bill, earlier: false, change: payment === "cash" && back > 0 ? back : 0 });
       setUdhaarOpen(false);
+      setShowQr(false);
+      setGiven("");
       startNextSale(owner);
     } else if (result?.error === "used" && result.bill) {
       // An earlier tap did go through, and the cart was changed after it.
@@ -129,6 +137,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
       // Signed out meanwhile, for example from another phone. The cart waits for the same shop.
       return router.push("/sign-in?error=expired");
     } else {
+      setShowQr(false);
       setError(result?.error ?? "unknown");
       const rows = result?.items;
       updateSaleDraft(owner, ({ lines }) => ({
@@ -237,7 +246,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
             ) : null}
           </div>
 
-          {saved ? <SavedSalePanel bill={saved.bill} earlier={saved.earlier} shop={shop} onNewSale={() => setSaved(null)} /> : null}
+          {saved ? <SavedSalePanel bill={saved.bill} earlier={saved.earlier} change={saved.change} shop={shop} onNewSale={() => setSaved(null)} /> : null}
           {saved?.earlier && cart.length ? <p className="mt-3 text-sm font-medium">{t("sale.stillInCart")}</p> : null}
 
           <ul className="mt-2 divide-y divide-border">
@@ -277,11 +286,25 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
               <span className="text-3xl font-semibold tabular-nums">{rupees(total)}</span>
             </div>
 
+            <div className="mt-3 grid gap-3">
+              <CustomerPicker customers={customers} buyer={buyer} missing={missingCustomer} onChange={(next) => { setError(null); updateSaleDraft(owner, () => ({ buyer: next })); }} />
+              {cart.length ? (
+                <div className="grid gap-1">
+                  <label className="flex items-center justify-between gap-3 text-sm">{t("pos.given")}
+                    <input value={given} onChange={(e) => setGiven(e.target.value)} inputMode="decimal" autoComplete="off" className={cn(inputClass, "max-w-32 text-right tabular-nums")} />
+                  </label>
+                  <p role="status" className="text-right text-base font-semibold empty:hidden">
+                    {handed === null ? null : back >= 0 ? <span className="text-save">{t("pos.change", { amount: rupees(back) })}</span> : <span className="text-missing">{t("pos.short", { amount: rupees(-back) })}</span>}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+
             <div role="group" aria-label={t("pos.payment")} className="mt-3 grid grid-cols-3 gap-2">
               <button type="button" disabled={!cart.length || busy || blocked} onClick={() => checkout("cash")} className={saveButton}>
                 {busy ? t("common.saving") : t("pos.cash")}
               </button>
-              <button type="button" disabled={!cart.length || busy || blocked} onClick={() => checkout("upi")} className={saveButton}>
+              <button type="button" disabled={!cart.length || busy || blocked} onClick={() => (shop?.upiId ? setShowQr(true) : void checkout("upi"))} className={saveButton}>
                 {busy ? t("common.saving") : t("pos.upi")}
               </button>
               <button type="button" disabled={busy} aria-expanded={udhaarOpen} onClick={() => setUdhaarOpen((open) => !open)} className={`${secondaryButton} min-h-13 text-base`}>
@@ -291,7 +314,6 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
 
             {udhaarOpen ? (
               <div className="mt-3 grid gap-2">
-                <CustomerPicker customers={customers} buyer={buyer} missing={missingCustomer} onChange={(next) => { setError(null); updateSaleDraft(owner, () => ({ buyer: next })); }} />
                 {buyer && cart.length ? (
                   <p className="text-sm text-muted-foreground">{t("pos.newBalance", { amount: rupees(sumRupees([buyer.debt, total])), limit: rupees(buyer.limit) })}</p>
                 ) : null}
@@ -308,6 +330,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
         </section>
       </div>
 
+      {showQr && shop && cart.length ? <UpiPay shop={shop} amount={total} busy={busy} onReceived={() => checkout("upi")} onClose={() => setShowQr(false)} /> : null}
       {cart.length && !payInView ? (
         <button
           type="button" data-floating onClick={() => payRef.current?.scrollIntoView({ block: "end", behavior: "smooth" })}

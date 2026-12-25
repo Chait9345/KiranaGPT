@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { InventoryClient } from "@/components/features/InventoryClient";
 import { InventoryQuickAdd } from "@/components/features/InventoryQuickAdd";
-import { MagicScanner } from "@/components/features/MagicScanner";
 import { secondaryButton } from "@/components/ui/button-styles";
 import { getTranslate } from "@/lib/i18n/server";
 import { readStock } from "@/lib/shop-data";
@@ -27,16 +26,13 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           <h1 className="text-xl font-semibold tracking-tight">{t("inventory.title")}</h1>
         </div>
         <div className="flex items-center gap-2">
-          <Link href="#smart-scan" className={secondaryButton}>{t("inventory.smartScan")}</Link>
+          <Link href="/inventory/setup" className={secondaryButton}>{t("setup.open")}</Link>
           <InventoryQuickAdd />
         </div>
       </div>
 
       {/* A voice command can come while this screen is open, so it starts fresh. */}
       <InventoryClient key={String((await searchParams).at ?? "")} rows={rows} />
-      <div id="smart-scan" className="scroll-mt-20">
-        <MagicScanner owner={user.id} />
-      </div>
     </div>
   );
 }

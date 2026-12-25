@@ -61,7 +61,7 @@ export async function checkoutPos(input: SaleRequest): Promise<SaleResult> {
     p_owner_id: user.id,
     p_items: items.map((it) => ({ inventory_id: it.id, quantity: it.quantity, price_per_unit: it.price })),
     p_payment: input.payment,
-    p_customer_id: udhaar ? input.customerId : null,
+    p_customer_id: isId(input.customerId) ? input.customerId : null,
     p_request_id: input.requestId,
   });
 
@@ -86,7 +86,7 @@ export async function checkoutPos(input: SaleRequest): Promise<SaleResult> {
   const bill = await getBill(db, user.id, "id", saved.bill_id).catch(() => null);
   return { ok: true, bill: bill ?? toSavedBill({
     id: saved.bill_id, bill_no: saved.bill_no, created_at: saved.created_at, total_amount: saved.total, items: saved.items,
-    payment_status: udhaar ? "pending" : "paid", payment_method: udhaar ? null : input.payment, customer_id: input.customerId,
+    payment_status: udhaar ? "pending" : "paid", payment_method: udhaar ? null : input.payment, customer_id: udhaar ? input.customerId : null,
   }) };
 }
 

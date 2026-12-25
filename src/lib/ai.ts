@@ -108,8 +108,40 @@ export async function askAI(input: AskInput): Promise<string> {
       }
     }
   }
+  const spare = input.image ? null : await askSpare(input, deadline);
+  if (spare) {
+    input.log?.({ model: spare.model, ms: Date.now() - started, ok: true });
+    return spare.text;
+  }
   input.log?.({ model: null, ms: Date.now() - started, ok: false, problem: code });
   throw new AiError(code);
+}
+
+/**
+ * A second provider for when the first one is full. Any service with the same kind
+ * of chat address works. Off until BACKUP_AI_URL, BACKUP_AI_KEY and BACKUP_AI_MODEL
+ * are set on the server.
+ */
+async function askSpare(input: AskInput, deadline: number): Promise<{ model: string; text: string } | null> {
+  const { BACKUP_AI_URL: url, BACKUP_AI_KEY: key, BACKUP_AI_MODEL: model } = process.env;
+  const left = deadline - Date.now();
+  if (!url || !key || !model || left < 1_500) return null;
+  try {
+    const shape = typeof input.json === "object" ? ` Answer only with JSON that follows this schema: ${JSON.stringify(input.json.schema)}` : "";
+    const res = await fetch(url, {
+      method: "POST", signal: AbortSignal.timeout(left), headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, temperature: 0, max_tokens: input.maxTokens ?? 1024, messages: [{ role: "system", content: input.system + shape }, { role: "user", content: input.text }], ...(input.json ? { response_format: { type: "json_object" } } : {}) }),
+    });
+    if (!res.ok) {
+      console.error("Backup AI failed", res.status);
+      return null;
+    }
+    const text = String(((await res.json()) as { choices?: Array<{ message?: { content?: string } }> }).choices?.[0]?.message?.content ?? "").trim();
+    return text ? { model, text } : null;
+  } catch {
+    console.error("Backup AI failed");
+    return null;
+  }
 }
 
 /** Parses JSON out of a model response, tolerating markdown code fences. */

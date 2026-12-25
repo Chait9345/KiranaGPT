@@ -12,7 +12,7 @@ test("the full demo: 13 steps, and the records are right after each one", async 
     const w = window as unknown as { words?: string; SpeechRecognition: unknown };
     w.SpeechRecognition = class {
       onstart?: () => void; onend?: () => void; onresult?: (e: unknown) => void;
-      start() { this.onstart?.(); }
+      start() { this.onstart?.(); this.stop(); }
       stop() { setTimeout(() => { this.onresult?.({ results: [[{ transcript: w.words }]] }); this.onend?.(); }, 20); }
       abort() { this.onend?.(); }
     };
@@ -58,9 +58,7 @@ test("the full demo: 13 steps, and the records are right after each one", async 
   const [bills, debt] = [await count("transactions"), await owed()];
   const speak = async (words: string) => {
     await page.evaluate((text) => { (window as unknown as { words: string }).words = text; }, words);
-    await page.getByRole("button", { name: "Hold to speak" }).hover();
-    await page.mouse.down();
-    await page.mouse.up();
+    await page.getByRole("button", { name: "Speak", exact: true }).click();
   };
   const item = (a_name: string, b: string, d_quantity: string, e_unit: string) => ({ a_name, b_name_in_english: b, c_name_in_english_letters: a_name, d_quantity, e_unit, f_remove: false });
   await bench("ai", { replies: [

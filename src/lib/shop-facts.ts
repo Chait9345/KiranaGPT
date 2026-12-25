@@ -2,11 +2,13 @@
 // assistant all use these, so they can never disagree with each other.
 
 import { rupees } from "./money.ts";
+import { cleanUnit } from "./units.ts";
 
 export const LOW_STOCK_BELOW = 5;
-export const isLowStock = (stock: number) => stock < LOW_STOCK_BELOW;
+/** `level` is the owner's own limit for one item. */
+export const isLowStock = (stock: number, level?: number | null) => stock < (level ?? LOW_STOCK_BELOW);
 
-export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string; barcode: string; expiry_date: string | null };
+export type StockItem = { id: string; item_name: string; stock_level: number; price_per_unit: number; unit_type: string; barcode: string; expiry_date: string | null; low_at?: number | null; buy_price?: number | null };
 export type Customer = { id: string; customer_name: string; phone: string; total_debt: number; credit_limit: number; last_transaction_at: string | null };
 export type BillLine = { item_name: string; unit: string; quantity: number; amount: number };
 export type Bill = {
@@ -21,10 +23,12 @@ const num = (value: unknown) => {
 const paise = (value: number) => Math.round(value * 100);
 
 export function toStockItem(row: Record<string, unknown>): StockItem {
+  const own = [row.item_plans].flat()[0] as { reorder_level?: unknown; buy_price?: unknown } | null | undefined;
   return {
-    id: String(row.id), item_name: String(row.item_name ?? ""), unit_type: String(row.unit_type ?? ""),
+    id: String(row.id), item_name: String(row.item_name ?? ""), unit_type: cleanUnit(String(row.unit_type ?? "")),
     stock_level: num(row.stock_level), price_per_unit: num(row.price_per_unit), barcode: String(row.barcode ?? ""),
     expiry_date: row.expiry_date ? String(row.expiry_date) : null,
+    low_at: own?.reorder_level == null ? null : num(own.reorder_level), buy_price: own?.buy_price == null ? null : num(own.buy_price),
   };
 }
 
@@ -50,7 +54,7 @@ export function stockFacts(items: StockItem[]) {
   return {
     products: items.length,
     value: items.reduce((sum, i) => sum + paise(i.stock_level * i.price_per_unit), 0) / 100,
-    low: items.filter((i) => isLowStock(i.stock_level))
+    low: items.filter((i) => isLowStock(i.stock_level, i.low_at))
       .sort((a, b) => a.stock_level - b.stock_level || a.item_name.localeCompare(b.item_name)),
   };
 }

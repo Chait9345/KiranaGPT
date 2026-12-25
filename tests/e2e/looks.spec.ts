@@ -5,7 +5,7 @@ import { bench, signIn, sql } from "./helpers";
 // The new look, screen by screen. A screen is added here when it is finished, and stays checked from then on.
 const FINISHED = [
   "/dashboard", "/pos", "/inventory", "/ledger", "/ledger/20000000-0000-4000-8000-000000000001", "/bills", "/receive", "/receive/new",
-  "/plan", "/plan/item/10000000-0000-4000-8000-000000000006", "/money", "/assistant", "/insights", "/settings", "/offline", "/no-such-page",
+  "/plan", "/plan/item/10000000-0000-4000-8000-000000000006", "/money", "/inventory/setup", "/ledger/offers", "/assistant", "/insights", "/settings", "/offline", "/no-such-page",
 ];
 /** What someone sees before signing in. */
 const DOOR = ["/", "/sign-in", "/sign-up", "/demo"];

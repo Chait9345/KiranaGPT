@@ -36,6 +36,7 @@ async function coveredAtTheEnd(page: Page) {
 // Small, usual and large phones, a tablet, and a 1280-pixel laptop zoomed to 200%.
 for (const [width, height] of [[320, 640], [360, 700], [390, 780], [768, 1024], [640, 400]]) {
   test(`@phone nothing is covered or cut off at ${width} by ${height}`, async ({ page }) => {
+    test.setTimeout(60_000); // twenty screens, each waited for
     await page.setViewportSize({ width, height });
     const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     for (const open of ["/", "/sign-in", "/sign-up", "/demo"]) {
@@ -43,7 +44,7 @@ for (const [width, height] of [[320, 640], [360, 700], [390, 780], [768, 1024], 
       expect(await sideways(), `${open} scrolls sideways`).toBeLessThanOrEqual(0);
     }
     await signIn(page, "audit");
-    for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant", "/bills", "/settings", "/receive", "/receive/new", "/plan", "/plan/item/10000000-0000-4000-8000-000000000006", "/money", "/ledger/20000000-0000-4000-8000-000000000001"]) {
+    for (const screen of ["/dashboard", "/pos", "/inventory", "/ledger", "/insights", "/assistant", "/bills", "/settings", "/receive", "/receive/new", "/plan", "/plan/item/10000000-0000-4000-8000-000000000006", "/money", "/inventory/setup", "/ledger/offers", "/ledger/20000000-0000-4000-8000-000000000001"]) {
       await page.goto(screen);
       await page.waitForLoadState("networkidle");
       expect(await coveredAtTheEnd(page), screen).toEqual([]);

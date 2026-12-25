@@ -162,6 +162,12 @@ createServer(async (req, res) => {
       await read(req);
       return json(res, 400, { statusCode: "403", error: "Unauthorized", message: "new row violates row-level security policy" });
     }
+    // Made-up, mild weather: it changes no forecast. And one town that exists.
+    if (target.pathname === "/weather") {
+      const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + 330 * 60_000 + i * 86_400_000).toISOString().slice(0, 10));
+      return json(res, 200, { daily: { time: days, temperature_2m_max: days.map(() => 27), temperature_2m_min: days.map(() => 17), precipitation_sum: days.map(() => 0) } });
+    }
+    if (target.pathname === "/places") return json(res, 200, target.searchParams.get("name") === "Indore" ? { results: [{ country_code: "IN", latitude: 22.71792, longitude: 75.8333 }] } : {});
     if (target.pathname.endsWith("/chat/completions")) {
       const body = JSON.parse((await read(req)).toString());
       calls.push({ ai: body });

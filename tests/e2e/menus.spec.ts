@@ -71,9 +71,9 @@ test("@phone the menu holds the keyboard, closes with Escape and reaches every s
   await page.waitForURL("**/sign-in");
 });
 
-test("@phone the quick-action button leads to selling, a supplier bill and a new customer", async ({ page }) => {
+test("@phone the quick-action button leads to selling, a new item, a supplier bill and a new customer", async ({ page }) => {
   await signIn(page, "audit");
-  for (const [name, path] of [["Quick Sell", "/pos"], ["Scan Bill", "/receive/new"], ["Add Customer", "/ledger?addCustomer=1"]]) {
+  for (const [name, path] of [["Quick Sell", "/pos"], ["Add item", "/inventory?addItem=1"], ["Scan Bill", "/receive/new"], ["Add Customer", "/ledger?addCustomer=1"]]) {
     await page.goto("/dashboard");
     await page.getByRole("button", { name: "Open actions" }).click();
     await page.getByRole("button", { name, exact: true }).click();

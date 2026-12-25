@@ -40,7 +40,7 @@ export function AppSidebar({
   const [open, setOpen] = React.useState<boolean | null>(null);
   const isOpen = forceOpen ?? open;
 
-  const asideBase = "h-full bg-deep text-on-deep";
+  const asideBase = "h-full overflow-y-auto overscroll-contain bg-deep text-on-deep";
 
   const headerBase = "border-b border-white/15";
 

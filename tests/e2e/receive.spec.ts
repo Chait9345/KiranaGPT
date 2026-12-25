@@ -305,9 +305,8 @@ test("the delivery being checked survives a refresh, a language change and other
   await expect(page.getByRole("textbox", { name: /आपने गिने, Gluco/ })).toHaveValue("7");
   await page.getByRole("button", { name: "English" }).click();
   await page.getByRole("link", { name: "Stock manager" }).click();
-  await expect(page.getByText("You have a delivery you haven't finished checking.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Try a sample bill" })).toHaveCount(0); // two bills are never mixed
-  await page.getByRole("link", { name: "Continue checking" }).click();
+  await page.waitForURL("**/inventory");
+  await page.goto("/receive/new");
   await expect(counted(page, "GLUCO")).toHaveValue("7");
   await page.getByRole("button", { name: "Sign Out" }).click();
   await page.waitForURL("**/sign-in");
@@ -395,6 +394,9 @@ test("an empty shop fills its stock from the first bill, and the dashboard and D
 
   await bench("ai", { replies: [{ status: 500 }] });
   await page.reload();
+  await expect(dimaag.getByText("Every soap loses you money until the price goes up.")).toBeVisible(); // the answer was kept
+  await sql("delete from public.ai_notes");
+  await page.reload();
   await expect(page.getByText("The AI isn't answering right now", { exact: false })).toBeVisible();
   await dimaag.getByRole("link", { name: "Change price" }).click();
   await expect(page.getByRole("dialog").getByLabel("Item Name")).toHaveValue("Neem Soap 125g");
@@ -417,15 +419,4 @@ test("the assistant knows costs and what suppliers owe", async ({ page }) => {
   const prompt = JSON.stringify((await aiCalls()).at(-1)!.messages);
   for (const fact of ['last_cost\\\\\\":\\\\\\"₹9', 'earns_on_each\\\\\\":\\\\\\"₹1', 'due\\\\\\":\\\\\\"2 pcs']) expect(prompt).toContain(JSON.parse(`"${fact}"`));
   expect(prompt).not.toContain(id("1", 1));
-});
-
-test("Smart Scan on the Inventory screen hands its photo to Receive, and stock waits for the count", async ({ page }) => {
-  await biscuit();
-  await willRead(oneLine);
-  await signIn(page, "audit", "/inventory");
-  await page.getByRole("button", { name: "Try a sample bill" }).click();
-  await page.waitForURL("**/receive/new");
-  await expect(card(page, "GLUCO")).toBeVisible();
-  expect((await aiCalls()).filter((call) => call.model.startsWith("qwen"))).toHaveLength(1);
-  expect(await stockOf("Gluco Biscuit 100 g")).toBe(0);
 });

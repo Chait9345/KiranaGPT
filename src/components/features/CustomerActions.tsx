@@ -4,6 +4,7 @@ import * as React from "react";
 import { useActionState } from "react";
 import Link from "next/link";
 
+import { OffersTick } from "@/components/features/CustomerPicker";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { saveButton } from "@/components/ui/button-styles";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,7 +15,7 @@ import { rupees } from "@/lib/money";
 import { maskedPhone, whatsappLink, whatsappNumber } from "@/lib/phone";
 import type { Shop } from "@/lib/shop";
 
-type Customer = { id: string; name: string; phone: string; balance: number; limit: number };
+type Customer = { id: string; name: string; phone: string; balance: number; limit: number; offers: boolean };
 
 const button = "inline-flex min-h-12 items-center justify-center rounded-xl px-4 text-center text-sm font-semibold disabled:opacity-50";
 const primary = `${button} bg-primary text-primary-foreground`;
@@ -149,6 +150,7 @@ function EditDialog({ customer, onClose }: { customer: Customer; onClose: () => 
             <Field id="edit_customer_phone" name="phone" type="tel" inputMode="tel" label={t("customer.phone")} defaultValue={customer.phone} />
             <Field id="edit_credit_limit" name="credit_limit" inputMode="decimal" label={t("customer.creditLimit")} defaultValue={String(customer.limit)} />
           </div>
+          <OffersTick on={customer.offers} />
           <FormError>{!pending && state.error ? t(`error.${state.error}`) : null}</FormError>
           <button type="submit" disabled={pending} className={saveButton}>{pending ? t("common.saving") : t("common.saveChanges")}</button>
         </form>

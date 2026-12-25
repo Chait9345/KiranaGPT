@@ -3,12 +3,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlanItem } from "@/lib/buying-plan";
 import { readCosts, readDeliveries } from "@/lib/deliveries";
 import { daysOf, forecast, type Day, type Event, type Forecast } from "@/lib/forecast";
+import { readIdeas } from "@/lib/ai-notes";
+import { comingFestivals, outlookEvents, type Ideas, type Weather } from "@/lib/outlook";
+import { readPlace } from "@/lib/shop";
+import { readWeather } from "@/lib/weather";
 import { readStock } from "@/lib/shop-data";
 import type { StockItem } from "@/lib/shop-facts";
 import { istDay, istDayStart } from "@/lib/time";
 
-export type PlanSettings = { lead_days: number; cover_days: number; safety_days: number; reserve: number; slow_days: number; expiry_days: number };
-export const usualSettings: PlanSettings = { lead_days: 1, cover_days: 3, safety_days: 1, reserve: 0, slow_days: 30, expiry_days: 30 };
+export type PlanSettings = { lead_days: number; cover_days: number; safety_days: number; reserve: number; slow_days: number; expiry_days: number; monthly_costs: number | null };
+export const usualSettings: PlanSettings = { lead_days: 1, cover_days: 3, safety_days: 1, reserve: 0, slow_days: 30, expiry_days: 30, monthly_costs: null };
 
 /** What the owner said about buying one item. Everything can be empty. */
 export type ItemPlan = {
@@ -43,7 +47,7 @@ export async function readPlanSettings(db: SupabaseClient, owner: string): Promi
     console.error("Buying settings not read", error.code);
     return null;
   }
-  return { ...usualSettings, ...Object.fromEntries(Object.entries((data ?? {}) as Row).map(([key, value]) => [key, Number(value)])) };
+  return { ...usualSettings, ...Object.fromEntries(Object.entries((data ?? {}) as Row).map(([key, value]) => [key, orNull(value)])) };
 }
 
 export async function readItemPlans(db: SupabaseClient, owner: string): Promise<Map<string, ItemPlan> | null> {
@@ -71,6 +75,8 @@ export async function readExpired(db: SupabaseClient, owner: string, today: stri
 
 export type PlanData = {
   settings: PlanSettings; plans: Map<string, ItemPlan>; events: DemandEvent[]; stock: StockItem[];
+  /** What the AI said about festivals, and the coming days. Null without a city or an answer. */
+  ideas: Ideas[]; weather: Weather | null;
   /** The past days of one item, without today. */
   daysFor: (id: string) => Day[];
   /** How much of one item will probably sell in the coming days. */
@@ -85,10 +91,10 @@ export type PlanData = {
 export async function readPlanData(db: SupabaseClient, owner: string, now: Date, cover?: number): Promise<PlanData | null> {
   const today = istDay(now);
   const start = istDayStart(now, HISTORY_DAYS);
-  const [stock, daily, empty, facts, usual, plans, events, expired, costs, deliveries] = await Promise.all([
+  const [stock, daily, empty, facts, usual, plans, events, expired, costs, deliveries, weather, ideas] = await Promise.all([
     readStock(db, owner), db.rpc("daily_sales", { p_from: istDay(start) }), db.rpc("empty_periods", { p_from: start.toISOString() }), db.rpc("stock_facts"),
     readPlanSettings(db, owner), readItemPlans(db, owner), readEvents(db, owner, today), readExpired(db, owner, today), readCosts(db, owner),
-    readDeliveries(db, owner, { size: 200, onlyOpen: true }),
+    readDeliveries(db, owner, { size: 200, onlyOpen: true }), readPlace(db, owner).then((place) => place && readWeather(place)), readIdeas(db, owner, today),
   ]);
   if (!stock || !usual || !plans || !events || !expired || !costs || !deliveries || daily.error || empty.error || facts.error) {
     console.error("Buying facts not read", daily.error?.code, empty.error?.code, facts.error?.code);
@@ -108,7 +114,11 @@ export async function readPlanData(db: SupabaseClient, owner: string, now: Date,
     const since = known[id] ? istDay(new Date(known[id].since)) : today;
     return daysOf({ sales: new Map((sold.items[id] ?? []).map(([day, n]) => [day, Number(n)])), openDays, empty: gone.get(id) ?? [], from: since > istDay(start) ? since : istDay(start), today });
   };
-  const forecastFor = (id: string, ahead: number) => forecast({ days: daysFor(id), today, ahead, typicalDaily: plans.get(id)?.typical_daily ?? null, events });
+  // The browser tests run on the real date, and a festival would change their numbers. They switch the calendar off.
+  const festivals = process.env.FESTIVALS === "off" ? [] : comingFestivals(today);
+  const names = new Map(stock.map((item) => [item.id, item.item_name]));
+  const eventsFor = (id: string) => [...events, ...outlookEvents({ id, name: names.get(id) ?? "" }, { festivals, ideas, weather })];
+  const forecastFor = (id: string, ahead: number) => forecast({ days: daysFor(id), today, ahead, typicalDaily: plans.get(id)?.typical_daily ?? null, events: eventsFor(id) });
 
   const items = stock.map((item): PlanItem => {
     const own = plans.get(item.id);
@@ -122,5 +132,5 @@ export async function readPlanData(db: SupabaseClient, owner: string, now: Date,
       essential: own?.essential ?? false, paused: own?.paused ?? false,
     };
   });
-  return { settings, plans, events, stock, daysFor, forecastFor, items };
+  return { settings, plans, events, ideas, weather, stock, daysFor, forecastFor, items };
 }

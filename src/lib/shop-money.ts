@@ -44,6 +44,8 @@ export type MoneyItem = {
   /** Cost of the last delivery, or typed in. Used for the margin when none of the stock has a cost. */
   lastCost: number | null;
   slowDays: number | null; paused: boolean;
+  /** How much the owner says sells in a day. */
+  typical?: number | null;
 };
 
 /** What the stock cost, as far as that is known. */

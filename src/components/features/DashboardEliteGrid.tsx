@@ -68,6 +68,7 @@ export function DashboardEliteGrid(props: {
   collected: { total: number; cash: number; upi: number } | null;
   todos: { first: ToDoRow[]; all: number; complete: boolean };
   activity: ActivityItem[];
+  outlook: React.ReactNode;
 }) {
   const { t } = useLocale();
   const { stock, credit, sales, collected, todos } = props;
@@ -138,6 +139,8 @@ export function DashboardEliteGrid(props: {
           ]} />
           {sales ? <p className="mt-4 text-center text-sm text-on-deep">{t("insights.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</p> : null}
         </motion.section>
+
+        {props.outlook}
 
         {props.isNewShop ? null : (
           <div className="grid gap-4 lg:grid-cols-12">

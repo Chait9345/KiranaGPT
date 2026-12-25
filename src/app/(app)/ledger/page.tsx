@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { AddCustomerDialog } from "@/components/features/AddCustomerDialog";
 import { LedgerClient } from "@/components/features/LedgerClient";
 import { ShopPicture } from "@/components/shop/ShopPicture";
+import { secondaryButton } from "@/components/ui/button-styles";
 import { PageHead } from "@/components/ui/page-head";
 import { FormError } from "@/components/ui/field";
 import { getTranslate } from "@/lib/i18n/server";
@@ -34,6 +36,7 @@ export default async function LedgerPage() {
       </PageHead>
       {customers ? (
         <>
+          <Link href="/ledger/offers" className={secondaryButton}>{t("offers.title")}</Link>
           {/* Full phone numbers stay on the server: this list is often seen across the counter. */}
           <LedgerClient customers={customers.map((c) => ({ id: c.id, name: c.customer_name, phone: maskedPhone(c.phone), balance: c.total_debt, limit: c.credit_limit }))} />
         </>

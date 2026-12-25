@@ -14,11 +14,13 @@ import type { Shop } from "@/lib/shop";
 
 const link = "inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4";
 
-export function SavedSalePanel({ bill, shop, earlier, onNewSale }: {
+export function SavedSalePanel({ bill, shop, earlier, change = 0, onNewSale }: {
   bill: SavedBill;
   shop: Shop | null;
   /** This bill was saved by a sale that seemed to fail. */
   earlier: boolean;
+  /** Cash to hand back. */
+  change?: number;
   onNewSale: () => void;
 }) {
   const { t } = useLocale();
@@ -31,6 +33,7 @@ export function SavedSalePanel({ bill, shop, earlier, onNewSale }: {
           {t("sale.saved")} · {billName(bill, t)} · {rupees(bill.total)}
         </p>
         <p className="mt-1 text-sm">{paymentText(bill, t).join(" · ")}</p>
+        {change > 0 ? <p className="mt-1 text-2xl font-semibold">{t("pos.change", { amount: rupees(change) })}</p> : null}
         <div aria-hidden="true" className="-mb-1 mt-3 flex gap-2">
           {bill.lines.slice(0, 5).map((line, i) => <GoodsPicture key={i} name={line.name} className="h-14 w-14 bg-transparent" />)}
         </div>
@@ -43,6 +46,7 @@ export function SavedSalePanel({ bill, shop, earlier, onNewSale }: {
       </div>
       <p className="flex flex-wrap items-center gap-x-4 px-4 pb-2 text-sm">
         <Link href={`/bills/${bill.id}`} prefetch={false} className={link}>{t("bill.open")}</Link>
+        {bill.payment === "upi" && !shop?.upiId ? <Link href="/settings" className={link}>{t("upi.none")}</Link> : null}
         {shop ? null : <Link href="/settings" className={link}>{t("bill.addShopName")}</Link>}
       </p>
     </div>
