@@ -20,14 +20,14 @@ export default async function LedgerPage() {
 
   const customers = await readCustomers(db, user.id);
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <PageHead title={t("ledger.title")} side={<AddCustomerDialog />}>
         {customers ? (
           <div className="mt-3 flex items-center gap-4">
             <ShopPicture of="khata" />
             <p className="min-w-0 text-sm text-on-deep">
               {t("ledger.total")}
-              <span className="block break-words text-3xl font-semibold tabular-nums text-white">{rupees(creditFacts(customers).outstanding)}</span>
+              <span className="block break-words text-2xl font-semibold tabular-nums text-white min-[400px]:text-3xl">{rupees(creditFacts(customers).outstanding)}</span>
             </p>
           </div>
         ) : null}

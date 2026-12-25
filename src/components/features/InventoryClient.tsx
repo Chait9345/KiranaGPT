@@ -230,7 +230,7 @@ export function InventoryClient({ rows }: { rows: InventoryRow[] }) {
               >
                 <GoodsPicture name={name} />
                 <div className="min-w-0 flex-1">
-                  <div className="line-clamp-2 break-words text-sm font-semibold">{name}</div>
+                  <div className="break-words text-sm font-semibold">{name}</div>
                   <div className="text-xs text-muted-foreground">{unit || "-"} · {rupees(price)}</div>
                 </div>
                 <div className="shrink-0 text-right">

@@ -121,7 +121,7 @@ export default async function InsightsPage() {
                 return (
                   <div key={c.id} className="flex items-center justify-between gap-3 py-2">
                     <div className="min-w-0">
-                      <div className="truncate font-semibold">{c.customer_name}</div>
+                      <div className="break-words font-semibold">{c.customer_name}</div>
                       <div className="text-xs text-muted-foreground">{t("insights.owes", { amount: rupees(c.total_debt) })}</div>
                     </div>
                     {whatsappNumber(c.phone) ? (

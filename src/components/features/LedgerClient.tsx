@@ -27,7 +27,7 @@ export function LedgerClient({ customers }: { customers: Row[] }) {
   found.sort(highestFirst ? (a, b) => b.balance - a.balance || a.name.localeCompare(b.name) : (a, b) => a.name.localeCompare(b.name));
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <span className="relative block">
       <Search className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
       <input
@@ -48,7 +48,7 @@ export function LedgerClient({ customers }: { customers: Row[] }) {
               <Link href={`/ledger/${c.id}`} prefetch={false} className="flex min-h-16 items-center gap-3 px-4 py-2.5 hover:bg-muted/50 md:px-2">
                 <Initial name={c.name} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{c.name}</span>
+                  <span className="line-clamp-2 break-words text-sm font-semibold">{c.name}</span>
                   <span className="block text-xs text-muted-foreground">
                     {c.phone || t("khata.noPhone")}
                     {c.balance > 0 && c.balance >= c.limit ? <span className="font-semibold text-missing"> · {t("khata.limitReached")}</span> : null}
