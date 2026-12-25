@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
@@ -42,15 +41,15 @@ export function AppSidebar({
   const [open, setOpen] = React.useState(defaultOpen);
   const isOpen = forceOpen ?? open;
 
-  const asideBase = "h-full bg-card";
+  const asideBase = "h-full bg-deep text-on-deep";
 
-  const headerBase = "border-b border-border";
+  const headerBase = "border-b border-white/15";
 
-  const itemBase = "text-muted-foreground hover:bg-muted hover:text-foreground";
+  const itemBase = "text-on-deep hover:bg-white/10 hover:text-white";
 
-  const itemActive = "bg-muted text-foreground ring-1 ring-border";
+  const itemActive = "bg-background font-semibold text-primary hover:bg-background hover:text-primary";
 
-  const menuButtonBase = "border border-border bg-muted text-foreground";
+  const menuButtonBase = "text-white hover:bg-white/10";
 
   return (
     <aside
@@ -72,7 +71,7 @@ export function AppSidebar({
           type="button"
           onClick={() => setOpen((v) => !v)}
           className={cn(
-            "inline-flex h-10 w-10 items-center justify-center rounded-xl",
+            "inline-flex h-11 w-11 items-center justify-center rounded-xl",
             menuButtonBase,
             forceOpen && "hidden",
           )}
@@ -82,15 +81,8 @@ export function AppSidebar({
           <Menu className="h-5 w-5" />
         </button>
         {isOpen ? (
-          <Link href="/" className="flex items-center" aria-label="KiranaGPT">
-            <Image
-              src="/logo.png"
-              alt="KiranaGPT"
-              width={144}
-              height={36}
-              priority
-              className="h-9 w-auto"
-            />
+          <Link href="/" className="flex min-h-11 items-center text-lg font-semibold text-white" aria-label="KiranaGPT">
+            KiranaGPT
           </Link>
         ) : null}
       </div>
@@ -108,13 +100,13 @@ export function AppSidebar({
               aria-label={t(item.key)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
+                "flex items-center justify-center gap-3 min-h-11 rounded-xl px-3 text-[15px] transition-colors",
                 isOpen && "justify-start",
                 itemBase,
                 active && itemActive,
               )}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
               {isOpen ? <span>{t(item.key)}</span> : null}
             </Link>
           );
@@ -125,12 +117,12 @@ export function AppSidebar({
             type="submit"
             aria-label={t("nav.signOut")}
             className={cn(
-              "flex w-full items-center justify-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors",
+              "flex w-full items-center justify-center gap-3 min-h-11 rounded-xl px-3 text-[15px] transition-colors",
               isOpen && "justify-start",
               itemBase,
             )}
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-5 w-5 shrink-0" aria-hidden="true" />
             {isOpen ? <span>{t("nav.signOut")}</span> : null}
           </button>
         </form>

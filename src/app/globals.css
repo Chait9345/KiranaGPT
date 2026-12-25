@@ -1,24 +1,30 @@
 @import "tailwindcss";
 
 /*
- * Light, high-contrast, utilitarian palette. Previously a dark-only
- * neon/glassmorphism theme (near-black background, cyan glow layers,
- * translucent glass cards) - fine for a SaaS landing page, hard to read
- * for a shopkeeper glancing at a phone in bright daylight. This favors
- * plain surfaces, solid borders, and dark text on light backgrounds.
+ * "Immersive Smart Kirana": the shop in petrol and ivory, green for saving and
+ * paying, orange for voice and for things to look at. Dark text on light
+ * surfaces, so it can be read in daylight. Words are never green or orange
+ * themselves: leaf and voice are for fills, save and check are their text shades.
  */
 :root {
   /* Room the bottom menu takes on phones. Screens keep this much space clear. */
-  --menu-height: calc(6.75rem + env(safe-area-inset-bottom));
-  --background: #f5f7f8;
-  --foreground: #0f172a;
+  --menu-height: calc(4.75rem + env(safe-area-inset-bottom));
+  --background: #f7f5ef;
+  --foreground: #232a2c;
   --card: #ffffff;
-  --card-foreground: #0f172a;
-  --muted: #eef1f3;
-  --muted-foreground: #5b6572;
-  --border: #dde2e6;
-  --primary: #0f766e;
+  --card-foreground: #232a2c;
+  --muted: #e7ebe4;
+  --muted-foreground: #526064;
+  --border: #d3d8d0;
+  --primary: #103d46;
   --primary-foreground: #ffffff;
+  --deep: #0b2e35;
+  --on-deep: #d5e4e2;
+  --save: #2b7a4b;
+  --leaf: #48a66c;
+  --voice: #e69a4a;
+  --check: #8f5410;
+  --missing: #a8463a;
 }
 
 @media (min-width: 48rem) {
@@ -37,14 +43,20 @@
   --color-border: var(--border);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-deep: var(--deep);
+  --color-on-deep: var(--on-deep);
+  --color-save: var(--save);
+  --color-leaf: var(--leaf);
+  --color-voice: var(--voice);
+  --color-check: var(--check);
+  --color-missing: var(--missing);
+  --font-sans: "Poppins", "Noto Sans Devanagari", system-ui, sans-serif;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family: "Poppins", "Noto Sans Devanagari", system-ui, sans-serif;
 }
 
 /* iPhones zoom in on their own when the text in a box is smaller than this, and the page jumps. */

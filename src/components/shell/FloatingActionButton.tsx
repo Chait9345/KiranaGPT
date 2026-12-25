@@ -75,12 +75,12 @@ export function FloatingActionButton() {
                       whileTap={{ scale: 0.98 }}
                       className={cn(
                         "group inline-flex items-center gap-3 rounded-2xl px-4 py-3",
-                        "bg-slate-950/85 text-white shadow-2xl ring-1 ring-white/10 backdrop-blur",
+                        "bg-deep text-white shadow-lg ring-1 ring-white/20",
                       )}
                       aria-label={t(a.key)}
                     >
                       <span className="text-sm font-medium">{t(a.key)}</span>
-                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-500 text-emerald-950 ring-1 ring-emerald-400/40 shadow-lg shadow-emerald-500/25">
+                      <span className="grid h-9 w-9 place-items-center rounded-xl bg-voice text-primary">
                         <Icon className="h-5 w-5" />
                       </span>
                     </motion.button>
@@ -98,8 +98,8 @@ export function FloatingActionButton() {
             transition={{ type: "spring", stiffness: 520, damping: 34 }}
             className={cn(
               "grid h-14 w-14 place-items-center rounded-2xl",
-              "bg-slate-950 text-white ring-1 ring-white/10 shadow-2xl",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              "bg-primary text-white shadow-lg ring-2 ring-background",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-voice focus-visible:ring-offset-2 focus-visible:ring-offset-background",
             )}
             aria-label={t("fab.openActions")}
             aria-expanded={open}

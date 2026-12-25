@@ -4,6 +4,7 @@ import { DashboardEliteGrid, type ActivityItem } from "@/components/features/Das
 import { getTranslate } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
 import { readShopNow } from "@/lib/read-todo";
+import { readShop } from "@/lib/shop";
 import { readBillsSince, readPaymentsSince } from "@/lib/shop-data";
 import { collectedSince, creditFacts, salesBetween, stockFacts } from "@/lib/shop-facts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -17,9 +18,10 @@ export default async function DashboardPage() {
 
   const now = new Date();
   const dayStart = istDayStart(now);
-  const [t, { items, customers, todos, complete }, bills, payments, recentItems, recentCustomers] = await Promise.all([
+  const [t, { items, customers, deliveries, todos, complete }, shop, bills, payments, recentItems, recentCustomers] = await Promise.all([
     getTranslate(),
     readShopNow(supabase, user.id, now),
+    readShop(supabase, user.id),
     readBillsSince(supabase, user.id, dayStart),
     readPaymentsSince(supabase, user.id, dayStart),
     supabase.from("inventory").select("id,item_name,stock_level,price_per_unit,last_updated").eq("owner_id", user.id)
@@ -46,6 +48,8 @@ export default async function DashboardPage() {
 
   return (
     <DashboardEliteGrid
+      shopName={shop?.name || "KiranaGPT"}
+      goodsDue={deliveries && deliveries.length}
       isDemo={user.is_anonymous === true}
       isNewShop={items?.length === 0 && customers?.length === 0}
       stock={stock && { value: stock.value, low: stock.low.length }}

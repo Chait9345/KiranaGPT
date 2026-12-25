@@ -66,6 +66,11 @@ const en = {
   "missing.title": "This page isn't here",
   "missing.text": "The link may be old. Nothing in your shop has changed.",
 
+  "bar.home": "Home",
+  "bar.sell": "Sell",
+  "bar.stock": "Stock",
+  "bar.khata": "Khata",
+  "home.goodsDue": "Deliveries with goods due",
   "nav.dashboard": "Dashboard",
   "nav.quickSell": "Quick Sell",
   "nav.stockManager": "Stock manager",
@@ -879,6 +884,11 @@ const hi: Record<TranslationKey, string> = {
   "missing.title": "यह पेज यहाँ नहीं है",
   "missing.text": "लिंक पुराना हो सकता है। आपकी दुकान में कुछ नहीं बदला।",
 
+  "bar.home": "होम",
+  "bar.sell": "बेचें",
+  "bar.stock": "स्टॉक",
+  "bar.khata": "खाता",
+  "home.goodsDue": "माल बाकी वाली डिलीवरी",
   "nav.dashboard": "डैशबोर्ड",
   "nav.quickSell": "जल्दी बिक्री",
   "nav.stockManager": "स्टॉक मैनेजर",

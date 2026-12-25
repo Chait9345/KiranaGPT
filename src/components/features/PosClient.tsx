@@ -10,6 +10,7 @@ import { QuantitySheet } from "@/components/features/QuantitySheet";
 import { SavedSalePanel } from "@/components/features/SavedSalePanel";
 import { SellScanner } from "@/components/features/SellScanner";
 import { useCatalog } from "@/components/features/useCatalog";
+import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { FormError } from "@/components/ui/field";
 import { checkoutPos, findSale, type CheckoutError } from "@/lib/actions/pos";
@@ -194,7 +195,8 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
                   onClick={() => tap(item)}
                   className={cn("rounded-xl border border-border bg-background p-3 text-left transition hover:bg-muted disabled:opacity-60", taken > 0 && "border-primary ring-1 ring-primary")}
                 >
-                  <span className="line-clamp-2 text-sm font-semibold">{item.name}</span>
+                  <GoodsPicture name={item.name} className="mb-2 h-16 w-16" />
+                  <span className="line-clamp-2 text-[15px] font-semibold">{item.name}</span>
                   <span className="mt-1 block text-sm tabular-nums">{rupees(item.price)}{item.unit ? ` / ${item.unit}` : ""}</span>
                   <span className={cn("mt-1 block text-xs text-muted-foreground", (soldOut || noPrice) && "font-semibold text-red-700", taken > 0 && "font-semibold text-primary")}>
                     {taken > 0 ? t("sellScan.inCart", { n: quantityText(taken, item.unit) })

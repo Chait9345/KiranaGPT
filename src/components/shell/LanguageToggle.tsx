@@ -11,18 +11,18 @@ export function LanguageToggle() {
 
   return (
     <div
-      className="inline-flex items-center gap-1 rounded-xl border border-border bg-card/40 p-1"
+      className="inline-flex items-center gap-1 rounded-xl bg-card p-1 text-foreground"
       role="group"
       aria-label={t("topbar.language")}
     >
-      <Languages className="ml-1 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+      <Languages className="ml-1 h-4 w-4 max-sm:hidden text-muted-foreground" aria-hidden="true" />
       {locales.map((l) => (
         <button
           key={l}
           type="button"
           onClick={() => setLocale(l)}
           className={cn(
-            "rounded-lg px-2 py-1 text-xs font-medium transition-colors",
+            "min-h-11 rounded-lg px-3 text-[13px] font-medium transition-colors",
             l === locale ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
           )}
           aria-pressed={l === locale}
