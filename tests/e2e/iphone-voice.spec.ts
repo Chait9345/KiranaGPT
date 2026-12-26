@@ -44,7 +44,7 @@ test.beforeEach(async ({ page }) => {
 const speak = (page: Page) => page.getByRole("button", { name: "Speak", exact: true });
 const toast = (page: Page) => page.locator("header").getByRole("status");
 const micOff = (page: Page) => expect.poll(() => page.evaluate(() => (window as unknown as { mic: MediaStreamTrack }).mic.readyState)).toBe("ended");
-const heard = async () => (await bench<Array<{ speech?: { language: string | null; bytes: number; model: string } }>>("calls")).flatMap((c) => c.speech ?? []);
+const heard = async () => (await bench<Array<{ speech?: { name: string; language: string | null; bytes: number; model: string } }>>("calls")).flatMap((c) => c.speech ?? []);
 
 test("@both one tap records, stops by itself when it is quiet, and does what was said", async ({ page }) => {
   await signIn(page, "audit");
@@ -55,6 +55,7 @@ test("@both one tap records, stops by itself when it is quiet, and does what was
   await micOff(page);
   await expect(speak(page)).toHaveAttribute("aria-pressed", "false");
   const [call] = await heard();
+  expect(call.name).toMatch(/^sound\.(mp4|webm)$/); // the service refuses a file without a known ending
   expect(call.bytes).toBeGreaterThan(1000);
   expect(call.bytes).toBeLessThan(200_000);
 

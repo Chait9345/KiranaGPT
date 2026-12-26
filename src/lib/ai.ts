@@ -1,4 +1,4 @@
-import Groq, { toFile } from "groq-sdk";
+import Groq from "groq-sdk";
 
 // The only file that knows which AI provider and models we use. Models retire
 // often, so both can be changed in the environment without touching code.
@@ -127,7 +127,9 @@ export async function hearAI(sound: Blob, hindi: boolean, log?: (call: AiCall) =
   const client = new Groq({ apiKey, maxRetries: 0 });
   const started = Date.now();
   const deadline = started + 20_000;
-  const file = await toFile(sound, sound.type.includes("webm") ? "sound.webm" : sound.type.includes("ogg") ? "sound.ogg" : "sound.mp4", { type: sound.type });
+  // The service goes by the name's ending, and what a browser sends is just called "blob".
+  const type = sound.type.split(";")[0];
+  const file = new File([await sound.arrayBuffer()], `sound.${type.includes("webm") ? "webm" : type.includes("ogg") ? "ogg" : "mp4"}`, { type });
   const listen = (model: string, language?: string) => client.audio.transcriptions.create(
     { file, model, temperature: 0, response_format: "verbose_json", ...(language ? { language } : {}) }, { timeout: Math.max(1_500, deadline - Date.now()) },
   ) as unknown as Promise<Heard>;
