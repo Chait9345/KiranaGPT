@@ -51,6 +51,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => { rest.kill
 const refreshTokens = new Map();
 const faults = []; // { method?, match, status, body, delay, times }
 const calls = [];
+let speech = []; // what the made-up speech service hears next
 let aiReplies = [];
 let demoOpen = true; // the switch for demo shops in the project's sign-in settings
 
@@ -133,7 +134,7 @@ createServer(async (req, res) => {
     if (target.pathname.startsWith("/bench/")) {
       const body = JSON.parse((await read(req)).toString() || "{}");
       if (target.pathname === "/bench/reset") {
-        faults.length = 0; calls.length = 0; aiReplies = []; demoOpen = true;
+        faults.length = 0; calls.length = 0; aiReplies = []; speech = []; demoOpen = true;
         await db.query("truncate public.transactions, public.inventory, public.khatabook, auth.users cascade");
         await seed(db);
         return json(res, 200, { ok: true });
@@ -141,6 +142,7 @@ createServer(async (req, res) => {
       if (target.pathname === "/bench/fail") { faults.push({ times: 1, status: 500, body: { message: "bench fault" }, ...body }); return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/heal") { faults.length = 0; return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/ai") { aiReplies = body.replies; return json(res, 200, { ok: true }); }
+      if (target.pathname === "/bench/speech") { speech = body.replies; return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/calls") return json(res, 200, calls);
       if (target.pathname === "/bench/demo") { demoOpen = body.open; return json(res, 200, { ok: true }); }
       if (target.pathname === "/bench/signout") { refreshTokens.clear(); return json(res, 200, { ok: true }); }
@@ -168,6 +170,14 @@ createServer(async (req, res) => {
       return json(res, 200, { daily: { time: days, temperature_2m_max: days.map(() => 27), temperature_2m_min: days.map(() => 17), precipitation_sum: days.map(() => 0) } });
     }
     if (target.pathname === "/places") return json(res, 200, target.searchParams.get("name") === "Indore" ? { results: [{ country_code: "IN", latitude: 22.71792, longitude: 75.8333 }] } : {});
+    if (target.pathname.endsWith("/audio/transcriptions")) {
+      const form = await new Response(await read(req), { headers: { "content-type": req.headers["content-type"] } }).formData();
+      const file = form.get("file");
+      calls.push({ speech: { model: form.get("model"), language: form.get("language"), name: file.name, bytes: file.size } });
+      const reply = speech.length > 1 ? speech.shift() : speech[0] ?? { text: "" };
+      if (reply.status) return json(res, reply.status, { error: { message: "bench speech failure" } });
+      return json(res, 200, reply);
+    }
     if (target.pathname.endsWith("/chat/completions")) {
       const body = JSON.parse((await read(req)).toString());
       calls.push({ ai: body });

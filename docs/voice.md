@@ -1,6 +1,9 @@
 # Voice: how it works and how well it understands
 
-Hold the microphone button, speak, let go. The phone turns speech into text. What was heard is always shown.
+Tap the microphone and speak. What was heard is always shown.
+
+- **Android and computers:** the browser turns speech into text.
+- **iPhone and iPad:** browsers there refuse that service or stop answering, so the app records up to 15 seconds and the server sends it to Groq (Whisper). The sound is never stored or logged. It stops by itself when it is quiet, or at a second tap (`src/lib/recorder.ts`, `src/lib/actions/hear.ts`).
 
 1. **Opening a screen** ("स्टॉक दिखाओ", "udhaar kholo", "माल आया है") needs no AI and happens at once. The words are in `src/lib/voice.ts`.
 2. **Everything else** goes to the AI as text. It answers only with what to do, the item's name, how much and the unit (`src/lib/voice-ai.ts`).

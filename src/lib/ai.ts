@@ -5,6 +5,7 @@ import Groq from "groq-sdk";
 // Checked against console.groq.com/docs on 24 December 2026.
 const TEXT_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
 const VISION_MODEL = "qwen/qwen3.8-27b";
+const SPEECH_MODELS = ["whisper-large-v3-turbo", "whisper-large-v3"];
 
 export type AiErrorCode = "aiSetup" | "aiBusy" | "aiTimeout" | "aiFailed";
 
@@ -114,6 +115,45 @@ export async function askAI(input: AskInput): Promise<string> {
     return spare.text;
   }
   input.log?.({ model: null, ms: Date.now() - started, ok: false, problem: code });
+  throw new AiError(code);
+}
+
+type Heard = { text?: string; language?: string; segments?: Array<{ text?: string; no_speech_prob?: number }> };
+
+/** One spoken sentence as text, in Hindi or English. Empty when there are no words in it. */
+export async function hearAI(sound: Blob, hindi: boolean, log?: (call: AiCall) => void): Promise<string> {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new AiError("aiSetup");
+  const client = new Groq({ apiKey, maxRetries: 0 });
+  const started = Date.now();
+  const deadline = started + 20_000;
+  // The service goes by the name's ending, and what a browser sends is just called "blob".
+  const type = sound.type.split(";")[0];
+  const file = new File([await sound.arrayBuffer()], `sound.${type.includes("webm") ? "webm" : type.includes("ogg") ? "ogg" : "mp4"}`, { type });
+  const listen = (model: string, language?: string) => client.audio.transcriptions.create(
+    { file, model, temperature: 0, response_format: "verbose_json", ...(language ? { language } : {}) }, { timeout: Math.max(1_500, deadline - Date.now()) },
+  ) as unknown as Promise<Heard>;
+
+  let code: AiErrorCode = "aiFailed";
+  for (const model of new Set([String(process.env.GROQ_SPEECH_MODEL ?? "").trim(), ...SPEECH_MODELS].filter(Boolean))) {
+    if (deadline - Date.now() < 1_500) break;
+    try {
+      // An owner who reads English may well speak Hindi, so then the language is left open.
+      let heard = await listen(model, hindi ? "hi" : undefined);
+      // Spoken Hindi is often taken for Urdu or a neighbour, and comes back in letters the app cannot match.
+      if (!hindi && !/^(en|hi)/i.test(heard.language ?? "en")) heard = await listen(model, "hi");
+      log?.({ model, ms: Date.now() - started, ok: true });
+      // For silence and noise the model makes up polite words. It says itself how sure it is.
+      const words = heard.segments?.length ? heard.segments.filter((s) => (s.no_speech_prob ?? 0) < 0.6).map((s) => s.text ?? "").join(" ") : heard.text ?? "";
+      return words.replace(/\s+/g, " ").trim();
+    } catch (error) {
+      const status = (error as { status?: number })?.status;
+      const name = error instanceof Error ? error.name : "unknown";
+      console.error("Speech request failed", model, status ?? name);
+      code = status === 429 ? "aiBusy" : /timeout/i.test(name) || /timed out/i.test(String(error)) ? "aiTimeout" : "aiFailed";
+    }
+  }
+  log?.({ model: null, ms: Date.now() - started, ok: false, problem: code });
   throw new AiError(code);
 }
 
