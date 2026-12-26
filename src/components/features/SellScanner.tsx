@@ -4,7 +4,7 @@ import * as React from "react";
 import { useActionState } from "react";
 import { CircleCheck } from "lucide-react";
 
-import { BarcodeScannerModal } from "@/components/features/BarcodeScannerModal";
+import { BarcodeScannerModal, useScanSound } from "@/components/features/BarcodeScannerModal";
 import { UnitField } from "@/components/features/ItemFields";
 import { useCatalog } from "@/components/features/useCatalog";
 import { GoodsPicture } from "@/components/shop/GoodsPicture";
@@ -30,6 +30,7 @@ const primary = `${button} bg-primary text-primary-foreground`;
 const secondary = `${button} border border-primary bg-card text-primary`;
 
 export function SellScanner({ open, onOpenChange, ...rest }: { open: boolean; onOpenChange: (open: boolean) => void } & Rest) {
+  useScanSound();
   // Mounted only while open, so every scan session starts clean.
   return open ? <Session onOpenChange={onOpenChange} {...rest} /> : null;
 }

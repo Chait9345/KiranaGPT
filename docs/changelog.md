@@ -2,6 +2,13 @@
 
 What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 2026 is the starting point (commit `b7cf53f`, 23 August 2026).
 
+## Microphone and scanner on the iPhone, 26 December 2026
+
+- The microphone works without the browser's speech service: the app records the sentence and the server turns it into text. A blocked microphone is explained.
+- The microphone button can no longer stay on when a browser never answers.
+- The scanner asks the iPhone for a sharp picture, and its beep is ready before the first scan.
+- Not yet seen: a real iPhone, and how well real speech is understood.
+
 ## iPhone screen, 26 December 2026
 
 - Chrome on iPhone reports room for the notch even below its own bar. That pushed the buttons out of the top bar. In a browser tab that room is no longer added, and the bottom menu is lower.

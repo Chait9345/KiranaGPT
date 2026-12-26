@@ -5,10 +5,13 @@ import { Mic } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { cn } from "@/lib/utils";
+import { hearSentence } from "@/lib/actions/hear";
 import { parseVoiceIntent, type VoiceIntent } from "@/lib/actions/voice-intent";
 import { quickTask } from "@/lib/quick-task";
 import { openInAssistant, spokenQuestion } from "@/lib/handoff";
+import { onIphone } from "@/lib/iphone";
 import { rupees } from "@/lib/money";
+import { recordSentence, type Recorder } from "@/lib/recorder";
 import { SCREENS, screenFor } from "@/lib/voice";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { speechLang, type TranslationKey } from "@/lib/i18n/dictionary";
@@ -33,6 +36,11 @@ const MIC_ERRORS: Record<string, TranslationKey> = {
   "no-speech": "voice.noSpeech",
   "audio-capture": "voice.noMic",
   network: "voice.network",
+  "service-not-allowed": "voice.unsupported",
+  // What an iPhone calls them when it records.
+  NotAllowedError: "voice.deniedIphone",
+  NotFoundError: "voice.noMic",
+  NotSupportedError: "voice.unsupported",
 };
 
 /** Held longer than this, it stops when the finger lifts. A shorter tap keeps listening until the owner is quiet. */
@@ -46,6 +54,7 @@ export function VoiceCommandButton() {
   const router = useRouter();
   const { locale, t } = useLocale();
   const recognizer = React.useRef<Recognizer | null>(null);
+  const recording = React.useRef<Recorder | null>(null);
   const hideTimer = React.useRef<number | null>(null);
   // An answer that comes after signing out, or after the next command, is ignored.
   const turn = React.useRef(0);
@@ -57,6 +66,7 @@ export function VoiceCommandButton() {
     turn.current = -1;
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
     recognizer.current?.abort();
+    recording.current?.cancel();
   }, []);
 
   function show(message: string, stay = false) {
@@ -64,6 +74,38 @@ export function VoiceCommandButton() {
     if (hideTimer.current) window.clearTimeout(hideTimer.current);
     // Longer messages stay longer, so they can be read.
     if (!stay) hideTimer.current = window.setTimeout(() => setToast(""), Math.min(9000, Math.max(2500, message.length * 65)));
+  }
+
+  /** iPhones: record the sentence, then the server turns it into text. */
+  function record() {
+    const mine = ++turn.current;
+    recording.current?.cancel();
+    setListening(true);
+    show(t("voice.opening"), true);
+    const over = () => { recording.current = null; setListening(false); };
+    recording.current = recordSentence({
+      onReady: () => { if (turn.current === mine) show(t("voice.listeningTap"), true); },
+      onError: (name) => {
+        if (turn.current !== mine) return;
+        over();
+        show(t(MIC_ERRORS[name] ?? "voice.failed"));
+      },
+      onDone: async (sound) => {
+        if (turn.current !== mine) return;
+        over();
+        if (!sound) return show(t("voice.noSpeech"));
+        show(t("voice.thinking"), true);
+        const form = new FormData();
+        form.set("sound", sound);
+        form.set("lang", locale);
+        const result = await hearSentence(form).catch(() => null);
+        if (turn.current !== mine) return;
+        if (!result) return show(t("voice.network"));
+        if (!result.ok) return show(t(`error.${result.error}`));
+        if (!result.text) return show(t("voice.noSpeech"));
+        await understood(result.text, mine);
+      },
+    });
   }
 
   function start() {
@@ -101,14 +143,7 @@ export function VoiceCommandButton() {
       const heard = String(event.results?.[0]?.[0]?.transcript ?? "").trim();
       if (!heard || turn.current !== mine) return;
       heardAny = true;
-      const screen = screenFor(heard);
-      show(`“${heard}”`, !screen); // always show what was heard before acting on it
-      if (screen) return router.push(SCREENS[screen]);
-      if (openInAssistant.now || quickTask(heard)) return ask(heard);
-      const result = await parseVoiceIntent(heard).catch(() => ({ ok: false as const, error: "aiFailed" as const }));
-      if (turn.current !== mine) return;
-      if (result.ok) act(result.intent, heard);
-      else show(t(`error.${result.error}`));
+      await understood(heard, mine);
     };
     try {
       rec.start();
@@ -118,6 +153,17 @@ export function VoiceCommandButton() {
       setListening(false);
       show(t("voice.failed"));
     }
+  }
+
+  async function understood(heard: string, mine: number) {
+    const screen = screenFor(heard);
+    show(`“${heard}”`, !screen); // always show what was heard before acting on it
+    if (screen) return router.push(SCREENS[screen]);
+    if (openInAssistant.now || quickTask(heard)) return ask(heard);
+    const result = await parseVoiceIntent(heard).catch(() => ({ ok: false as const, error: "aiFailed" as const }));
+    if (turn.current !== mine) return;
+    if (result.ok) act(result.intent, heard);
+    else show(t(`error.${result.error}`));
   }
 
   function ask(heard: string) {
@@ -157,23 +203,41 @@ export function VoiceCommandButton() {
     }
   }
 
-  const stop = () => { try { recognizer.current?.stop(); } catch { /* it had already ended */ } };
+  const stop = () => {
+    if (recording.current) return recording.current.stop();
+    const rec = recognizer.current;
+    try { rec?.stop(); } catch { /* it had already ended */ }
+    // Some browsers never answer. The button must not stay on.
+    window.setTimeout(() => {
+      if (!rec || recognizer.current !== rec) return;
+      recognizer.current = null;
+      setListening(false);
+      try { rec.abort(); } catch { /* it had already ended */ }
+      show(t("voice.noSpeech"));
+    }, 4_000);
+  };
   return (
     <>
       <button
         type="button"
         onPointerDown={(e) => {
+          if (onIphone()) return; // there, only a finished tap may open the microphone
           e.preventDefault();
           if (listening) { pressed.current = 0; return stop(); }
           pressed.current = Date.now();
           start();
         }}
         onPointerUp={(e) => {
+          if (onIphone()) return;
           e.preventDefault();
           if (pressed.current && Date.now() - pressed.current > HOLD_MS) stop();
         }}
         onContextMenu={(e) => e.preventDefault()}
-        onClick={(e) => { if (e.detail === 0) { if (listening) stop(); else start(); } }} // the keyboard, or a screen reader
+        onClick={(e) => {
+          const iphone = onIphone();
+          if (!iphone && e.detail !== 0) return; // the finger was answered above; this is the keyboard, or a screen reader
+          if (listening) stop(); else if (iphone) record(); else start();
+        }}
         className={cn(
           "inline-flex h-12 min-w-12 touch-manipulation select-none items-center justify-center gap-2 rounded-full bg-voice px-3 text-primary",
           listening && "ring-4 ring-background motion-safe:animate-pulse",

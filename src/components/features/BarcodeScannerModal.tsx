@@ -8,6 +8,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormError, inputClass } from "@/components/ui/field";
 import { readTypedCode } from "@/lib/barcode";
+import { onIphone } from "@/lib/iphone";
 import { useBackToClose } from "@/lib/use-back-to-close";
 import { cn } from "@/lib/utils";
 
@@ -22,15 +23,34 @@ type Props = {
   children?: React.ReactNode;
 };
 
+// An iPhone plays sound only from a context that a tap has opened, so one is opened by the first tap and kept.
+let opened: AudioContext | null = null;
+function openSound() {
+  if (!onIphone()) return;
+  try {
+    opened ??= new AudioContext();
+    void opened.resume().catch(() => {});
+  } catch { /* It stays silent. */ }
+}
+
+/** Used where the scanner is opened from, because the tap that opens it must already count. */
+export function useScanSound() {
+  React.useEffect(() => {
+    document.addEventListener("click", openSound, true);
+    return () => document.removeEventListener("click", openSound, true);
+  }, []);
+}
+
 function beep() {
   try {
-    const context = new AudioContext();
+    const context = opened ?? new AudioContext();
+    if (context.state !== "running") void context.resume().catch(() => {}); // opening the camera can pause it
     const tone = context.createOscillator();
     const volume = context.createGain();
     tone.frequency.value = 880;
     volume.gain.value = 0.06;
     tone.connect(volume).connect(context.destination);
-    tone.onended = () => void context.close();
+    if (context !== opened) tone.onended = () => void context.close();
     tone.start();
     tone.stop(context.currentTime + 0.12);
   } catch {
@@ -41,6 +61,7 @@ function beep() {
 export function BarcodeScannerModal({ open, onOpenChange, ...rest }: Props) {
   const { t } = useLocale();
   useBackToClose(open, () => onOpenChange(false));
+  useScanSound();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>

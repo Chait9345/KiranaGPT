@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import type { Html5Qrcode } from "html5-qrcode";
 
 import { readScannedCode } from "@/lib/barcode";
+import { onIphone } from "@/lib/iphone";
 
 export type CameraState = "starting" | "running" | "denied" | "busy" | "missing" | "insecure" | "failed";
 
@@ -97,6 +98,8 @@ export function useBarcodeCamera({ box, paused, onCode }: {
           {
             fps: 12,
             disableFlip: true,
+            // An iPhone gives a small, soft picture unless a sharp one is asked for. "ideal" never fails.
+            ...(onIphone() ? { videoConstraints: { ...(cameraId ? { deviceId: { exact: cameraId } } : { facingMode: "environment" }), width: { ideal: 1920 }, height: { ideal: 1080 } } } : {}),
             // The library draws this box, so the guide is exactly the area it reads.
             qrbox: (width, height) => ({
               width: Math.max(50, Math.floor(Math.min(width * 0.88, 460))),
