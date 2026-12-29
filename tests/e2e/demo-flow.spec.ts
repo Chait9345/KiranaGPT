@@ -29,7 +29,7 @@ test("the full demo: 13 steps, and the records are right after each one", async 
   // 1. A product that is known by its barcode.
   await sql("update public.inventory set barcode = '8901030865275' where owner_id = $1 and item_name = 'Gluco Biscuit 100 g'", [owner]);
   await page.goto("/pos");
-  await page.getByPlaceholder("Search product or exact barcode…").fill("8901030865275");
+  await page.getByPlaceholder("Search items").fill("8901030865275");
   await expect(page.getByRole("button", { name: /Gluco Biscuit 100 g/ })).toBeVisible();
   expect(await stock("Gluco Biscuit 100 g")).toBe(0);
 

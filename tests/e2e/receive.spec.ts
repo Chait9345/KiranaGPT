@@ -304,11 +304,11 @@ test("the delivery being checked survives a refresh, a language change and other
   await page.getByRole("button", { name: "हिंदी" }).click();
   await expect(page.getByRole("textbox", { name: /आपने गिने, Gluco/ })).toHaveValue("7");
   await page.getByRole("button", { name: "English" }).click();
-  await page.getByRole("link", { name: "Stock manager" }).click();
+  await page.getByRole("link", { name: "Stock", exact: true }).click();
   await page.waitForURL("**/inventory");
   await page.goto("/receive/new");
   await expect(counted(page, "GLUCO")).toHaveValue("7");
-  await page.getByRole("button", { name: "Sign Out" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL("**/sign-in");
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   await signIn(page, "second", "/receive/new");
@@ -368,7 +368,7 @@ test("a file that is not a photo is refused before the AI is called", async ({ p
 test("an empty shop fills its stock from the first bill, and the dashboard and Dimaag follow up what is due", async ({ page }) => {
   await signIn(page, "empty");
   await expect(page.getByText("Welcome to KiranaGPT")).toBeVisible();
-  await page.getByRole("link", { name: "Scan a supplier note" }).click();
+  await page.getByRole("link", { name: "Check a delivery" }).click();
   await willRead(sample);
   await readSample(page);
   await counted(page, "GLUCO").fill("10");
@@ -385,7 +385,7 @@ test("an empty shop fills its stock from the first bill, and the dashboard and D
   // The AI may choose inside each kind of job and say why. An invented number and a job that does not exist are both dropped.
   await bench("ai", { replies: [{ content: { a_first: { a_id: 1, b_reason: "Ask today, it is worth ₹999." }, b_second: { a_id: 2, b_reason: "Every soap loses you money until the price goes up." }, c_third: { a_id: 77, b_reason: "Buy gold." } } }] });
   await page.goto("/insights");
-  const dimaag = page.locator("section").filter({ has: page.getByRole("heading", { name: "Dimaag AI" }) });
+  const dimaag = page.locator("section").filter({ has: page.getByRole("heading", { name: "Do these first" }) });
   await expect(dimaag.getByText("Every soap loses you money until the price goes up.")).toBeVisible();
   await expect(dimaag.getByRole("link", { name: "Change price" })).toHaveAttribute("href", /^\/inventory\?edit=/);
   await expect(dimaag.getByText(/Worth about ₹15/)).toBeVisible(); // the AI's own number was thrown away

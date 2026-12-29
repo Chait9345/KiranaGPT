@@ -1,9 +1,12 @@
 import { PosClient } from "@/components/features/PosClient";
+import { pageTitle } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
 import { readPage, toProduct } from "@/lib/catalog";
 import { readShop } from "@/lib/shop";
+
+export const generateMetadata = pageTitle("nav.sell");
 
 export default async function PosPage({ searchParams }: {
   searchParams: Promise<{ customer?: string; item?: string; quantity?: string; at?: string }>;

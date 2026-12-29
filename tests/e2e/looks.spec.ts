@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { bench, signIn, sql } from "./helpers";
+import { bench, payBar, signIn, sql } from "./helpers";
 
 // The new look, screen by screen. A screen is added here when it is finished, and stays checked from then on.
 const FINISHED = [
@@ -20,9 +20,7 @@ for (const locale of ["en", "hi"]) {
     await context.addCookies([{ name: "locale", value: locale, url: "http://127.0.0.1:3100" }]);
     await sql("update public.inventory set stock_level = 0 where item_name = 'Soap'");
     const problems = new Set<string>();
-    for (const screen of [...DOOR, ...FINISHED]) {
-      if (screen === FINISHED[0]) await signIn(page, "audit");
-      await page.goto(screen);
+    const check = async (screen: string) => {
       await page.locator(".welcome").waitFor({ state: "hidden" });
       await page.waitForTimeout(900); // things fade in
       await page.evaluate(axe);
@@ -42,7 +40,24 @@ for (const locale of ["en", "hi"]) {
         }
         return found;
       })) problems.add(`${screen}: ${problem}`);
+    };
+    for (const screen of [...DOOR, ...FINISHED]) {
+      if (screen === FINISHED[0]) await signIn(page, "audit");
+      await page.goto(screen);
+      await check(screen);
     }
+    // Selling shows more than this once there is something in the cart.
+    const [cart, cash, done] = locale === "hi" ? ["कार्ट", "नकद", /बिक्री सेव हो गई/] as const : ["Cart", "Cash", /Sale saved/] as const;
+    await page.goto("/pos");
+    await page.getByRole("button", { name: /Salt/ }).first().click();
+    await check("/pos with goods");
+    if (await payBar(page).isVisible()) {
+      await payBar(page).getByRole("button", { name: cash }).click();
+      await check("/pos asking");
+    }
+    await page.getByRole("region", { name: cart }).getByRole("button", { name: cash, exact: true }).click();
+    await expect(page.getByText(done)).toBeVisible();
+    await check("/pos saved");
     expect([...problems]).toEqual([]);
   });
 }

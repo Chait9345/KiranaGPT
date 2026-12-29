@@ -33,7 +33,7 @@ Say each one in a normal shop voice and note what the app shows:
 
 | Say | It should |
 |---|---|
-| स्टॉक दिखाओ | open Inventory |
+| स्टॉक दिखाओ | open Stock |
 | दो किलो चावल बेचो | open "How much?" for rice with 2 typed in |
 | आधा किलो चीनी बेचो | the same for sugar with 500 g |
 | पाँच किलो आलू जोड़ो | open the potato item with 5 kg added, not saved yet |

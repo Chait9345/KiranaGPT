@@ -4,11 +4,15 @@ import { users } from "../bench/seed.mjs";
 
 test.beforeEach(() => bench("reset"));
 
-test.describe("Quick Sell", () => {
-  test("shows all six products and matches the stock value on the dashboard", async ({ page }) => {
+test.describe("Sell", () => {
+  test("shows all six products and matches the stock value on Profit and money", async ({ page }) => {
     await signIn(page, "audit");
-    await expect(page.getByText("₹13,400")).toBeVisible();
     await expect(page.getByText("₹3,000")).toBeVisible();
+    await page.goto("/money");
+    await expect(page.getByText("Stock at selling prices", { exact: true }).locator("..").getByText("₹13,400", { exact: true })).toBeVisible();
+    await page.goto("/ledger");
+    await expect(page.getByText("₹3,000").first()).toBeVisible();
+    await expect(page.getByText("Customers who owe: 3", { exact: true })).toBeVisible();
     await page.goto("/pos");
     await expect(page.getByRole("button", { name: /Stock: \d+/ })).toHaveCount(6);
     await expect(page.getByRole("button", { name: /Sugar/ })).toHaveCount(3);
@@ -67,9 +71,9 @@ test.describe("Quick Sell", () => {
 
   test("the last of 201 products and 51 customers can be found", async ({ page }) => {
     await signIn(page, "large", "/pos");
-    await page.getByPlaceholder("Search product or exact barcode…").fill("Item 201");
+    await page.getByPlaceholder("Search items").fill("Item 201");
     await expect(page.getByRole("button", { name: /Item 201/ })).toBeVisible();
-    await page.getByPlaceholder("Search product or exact barcode…").fill("00000201");
+    await page.getByPlaceholder("Search items").fill("00000201");
     await expect(page.getByRole("button", { name: /Item 201/ })).toBeVisible();
     await page.getByRole("region", { name: "Cart" }).getByRole("button", { name: "Udhaar", exact: true }).click();
     await page.getByPlaceholder("Customer name or phone…").fill("Buyer 051");
@@ -85,11 +89,17 @@ test.describe("screens that read sales", () => {
       ($1, (select id from public.khatabook where customer_name = 'Asha Sample'), '[{"item_name":"Rice","quantity":1,"amount":90}]', 90, 'pending', now())`, [a]);
   });
 
-  test("Dimaag shows today's real sales, and the AI gets only the jobs it may choose from", async ({ page }) => {
+  test("Home shows today's real sales, Dimaag yesterday's, and the AI gets only the jobs it may choose from", async ({ page }) => {
     await sql("update public.inventory set stock_level = 2 where item_name = 'Soap'");
-    await signIn(page, "audit", "/insights");
+    await sql(`insert into public.transactions (owner_id, items, total_amount, payment_status, payment_method, created_at) values
+      ($1, '[]', 30, 'paid', 'cash', now() - interval '1 day'), ($1, '[]', 45, 'paid', 'upi', now() - interval '1 day'), ($1, '[]', 700, 'paid', 'cash', now() - interval '2 days')`, [users.audit.id]);
+    const [{ id }] = await sql<{ id: string }>("insert into public.transactions (owner_id, items, total_amount, payment_status, created_at) values ($1, '[]', 500, 'paid', now() - interval '1 day') returning id", [users.audit.id]);
+    await sql("insert into public.bill_cancellations (bill_id, owner_id) values ($1, $2)", [id, users.audit.id]);
+    await signIn(page, "audit");
+    await expect(page.getByText("Cash ₹50 · UPI ₹0 · Udhaar ₹90")).toBeVisible();
+    await page.goto("/insights");
     await expect(page.getByRole("heading", { name: "Order Soap" })).toBeVisible();
-    await expect(page.getByText("Cash ₹50 · UPI ₹0 · Udhaar ₹90").first()).toBeVisible();
+    await expect(page.getByText("Yesterday's sales: ₹75 · Bills: 2 · Cash ₹30 · UPI ₹45 · Udhaar ₹0")).toBeVisible(); // not today's, older or cancelled ones
     const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
     const facts = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).at(-1);
     expect(facts).toContain('"job":"Order Soap"');
@@ -138,17 +148,21 @@ test.describe("screens that read sales", () => {
     await bench("fail", { match: "GET /rest/v1/khatabook", times: 5 });
     await page.goto("/dashboard");
     await expect(page.getByRole("alert").filter({ hasText: "Could not load udhaar" })).toBeVisible();
-    for (const label of ["Total Credit (Udhaar)", "Active Debtors"]) {
-      await expect(page.getByText(label, { exact: true }).locator("..").getByText("–", { exact: true })).toBeVisible();
-    }
+    await expect(page.getByText("Udhaar to collect", { exact: true }).locator("..").getByText("–", { exact: true })).toBeVisible();
     await expect(page.getByText("Sales Today", { exact: true }).locator("..").getByText("₹140", { exact: true })).toBeVisible();
+
+    // The number of customers who owe is on Udhaar now, and it is not shown as zero there either.
+    await bench("fail", { match: "GET /rest/v1/khatabook", times: 5 });
+    await page.goto("/ledger");
+    await expect(page.getByRole("alert").filter({ hasText: "couldn't load your shop's data" })).toBeVisible();
+    await expect(page.getByText(/Customers who owe/)).toHaveCount(0);
   });
 });
 
 test.describe("stock and customer forms", () => {
   test("a blank or negative stock box is refused and nothing is wiped", async ({ page }) => {
     await signIn(page, "audit", "/inventory");
-    await page.getByRole("row", { name: /Soap/ }).getByRole("button", { name: /Quick Edit/ }).click();
+    await page.getByRole("row", { name: /Soap/ }).getByRole("button", { name: /^Edit/ }).click();
     for (const bad of ["", "-3"]) {
       await page.getByLabel("Stock Level").fill(bad);
       await page.getByRole("button", { name: "Save Changes" }).click();
@@ -158,9 +172,9 @@ test.describe("stock and customer forms", () => {
     expect(soap.n).toBe(6);
   });
 
-  test("Quick Add keeps what was typed when saving fails", async ({ page }) => {
+  test("Add item keeps what was typed when saving fails", async ({ page }) => {
     await signIn(page, "audit", "/inventory");
-    await page.getByRole("button", { name: "Quick Add" }).click();
+    await page.getByRole("button", { name: "Add item" }).click();
     await page.getByLabel("Item Name").fill("Dal 1 kg");
     await page.getByLabel("Stock Level").fill("12");
     await page.getByLabel("Unit", { exact: true }).selectOption("pcs");
@@ -176,16 +190,16 @@ test.describe("stock and customer forms", () => {
     await expect(page.getByRole("cell", { name: "Dal 1 kg", exact: true })).toBeVisible();
   });
 
-  test("Add Customer shows an error in place and keeps the form", async ({ page }) => {
+  test("Add customer shows an error in place and keeps the form", async ({ page }) => {
     await signIn(page, "audit", "/ledger");
-    await page.getByRole("button", { name: "Add Customer" }).first().click();
+    await page.getByRole("button", { name: "Add customer" }).first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Name").fill("Esha Sample");
-    await dialog.getByLabel("Initial Debt").fill("-50");
+    await dialog.getByLabel("Udhaar so far").fill("-50");
     await dialog.getByRole("button", { name: "Save Customer" }).click();
     await expect(dialog.getByRole("alert")).toBeVisible();
     await expect(dialog.getByLabel("Name")).toHaveValue("Esha Sample");
-    await dialog.getByLabel("Initial Debt").fill("50");
+    await dialog.getByLabel("Udhaar so far").fill("50");
     await dialog.getByRole("button", { name: "Save Customer" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Esha Sample.*₹50/ })).toBeVisible();

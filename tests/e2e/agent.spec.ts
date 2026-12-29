@@ -191,7 +191,7 @@ test("numbers the AI made up, broken answers and no AI at all never become a bil
   expect(await books()).toEqual(before);
   // Selling, stock and udhaar work as always.
   await page.goto("/pos");
-  await page.getByPlaceholder("Search product or exact barcode…").fill("Soap");
+  await page.getByPlaceholder("Search items").fill("Soap");
   await expect(page.getByText("Soap").first()).toBeVisible();
 });
 

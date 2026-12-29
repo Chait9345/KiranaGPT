@@ -150,6 +150,7 @@ test("profit, missing costs, slow goods and dates", async ({ page }) => {
     await page.locator("#batch-expiry").fill(date);
     await page.locator("form").filter({ has: page.locator("#batch-item") }).getByRole("button", { name: "Save Changes" }).click();
     await expect.poll(async () => (await sql("select 1 from public.batches")).length).toBe(n === "2" ? 1 : 2);
+    await expect(page.locator("#batch-quantity")).toHaveValue(""); // empty again, ready for the next date
   }
   await page.goto("/money");
   await expect(page.getByText(/2 pcs · Expired \d+ days ago Cannot be sold any more/)).toBeVisible();

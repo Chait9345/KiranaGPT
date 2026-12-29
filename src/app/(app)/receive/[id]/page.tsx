@@ -1,13 +1,14 @@
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { DeliveryView } from "@/components/features/DeliveryView";
 import { FormError } from "@/components/ui/field";
+import { PageHead } from "@/components/ui/page-head";
 import { readCosts, readDelivery } from "@/lib/deliveries";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { readShop } from "@/lib/shop";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("title.delivery");
 
 export default async function DeliveryPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
@@ -29,7 +30,7 @@ export default async function DeliveryPage({ params, searchParams }: {
 
   return (
     <div className="mx-auto grid w-full max-w-2xl gap-4">
-      <Link href="/receive" className="inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-semibold text-primary"><ArrowLeft className="h-5 w-5" aria-hidden="true" />{t("delivery.back")}</Link>
+      {delivery ? null : <PageHead title={t("receive.title")} back={{ href: "/receive", label: t("delivery.back") }} />}
       {delivery === undefined ? <FormError>{t("error.shopData")}</FormError>
         : delivery === null ? <p className="rounded-2xl bg-card p-6 text-center text-sm">{t("delivery.notFound")}</p>
           : (

@@ -3,10 +3,12 @@ import { redirect } from "next/navigation";
 import { OffersClient } from "@/components/features/OffersClient";
 import { FormError } from "@/components/ui/field";
 import { PageHead } from "@/components/ui/page-head";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { maskedPhone, whatsappNumber } from "@/lib/phone";
 import { readShop } from "@/lib/shop";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("offers.title");
 
 export default async function OffersPage() {
   const db = await createSupabaseServerClient();

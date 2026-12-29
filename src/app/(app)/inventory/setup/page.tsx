@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { SetupClient } from "@/components/features/SetupClient";
 import { FormError } from "@/components/ui/field";
 import { PageHead } from "@/components/ui/page-head";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { readPlanData } from "@/lib/plan-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("setup.title");
 
 export default async function SetupPage() {
   const db = await createSupabaseServerClient();
@@ -24,7 +26,7 @@ export default async function SetupPage() {
   }).sort((a, b) => Number(Boolean(a.cost && (a.daily || a.sales !== null))) - Number(Boolean(b.cost && (b.daily || b.sales !== null))) || a.name.localeCompare(b.name));
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4">
-      <PageHead title={t("setup.title")} hint={t("setup.hint")} back={{ href: "/inventory", label: t("inventory.title") }} />
+      <PageHead title={t("setup.title")} hint={t("setup.hint")} back={{ href: "/inventory", label: t("nav.stock") }} />
       {rows ? <SetupClient rows={rows} /> : <FormError>{t("error.shopData")}</FormError>}
     </div>
   );

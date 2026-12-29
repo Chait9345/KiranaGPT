@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 
 import { BillView } from "@/components/features/BillView";
 import { FormError } from "@/components/ui/field";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { getBill } from "@/lib/read-bill";
 import { readShop } from "@/lib/shop";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("bill.title");
 
 export default async function BillPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

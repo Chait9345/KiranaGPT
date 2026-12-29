@@ -10,6 +10,7 @@ import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { ShopPicture } from "@/components/shop/ShopPicture";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormError } from "@/components/ui/field";
+import { PageHead } from "@/components/ui/page-head";
 import { cancelDelivery, fixLine, undoFix, type FixResult } from "@/lib/actions/receive";
 import type { Delivery, FixKind, SavedFix, SavedLine } from "@/lib/deliveries";
 import type { Translate } from "@/lib/i18n/dictionary";
@@ -63,23 +64,21 @@ export function DeliveryView({ delivery, shop, saved, prices, lastCosts }: {
 
   return (
     <>
+      <PageHead title={delivery.supplier || t("delivery.noSupplier")} back={{ href: "/receive", label: t("delivery.back") }}>
+        <div className="mt-1 flex items-center gap-4">
+          <ShopPicture of="cartons" className="h-16 w-20" />
+          <div className="min-w-0 text-sm text-on-deep">
+            <p>{[delivery.billNo && t("delivery.bill", { no: delivery.billNo }), delivery.billDate && formatDay(delivery.billDate, t("lang")), delivery.total !== null && rupees(delivery.total)].filter(Boolean).join(" · ")}</p>
+            <p>{t("delivery.savedOn", { when: formatIst(delivery.savedAt, t("lang")) })}</p>
+          </div>
+        </div>
+      </PageHead>
       {news && !delivery.cancelled ? (
         <p role="status" className={`flex items-center gap-2 rounded-2xl p-4 text-base font-semibold ${news === "now" ? "bg-save text-white" : "border border-voice bg-voice/15 text-check"}`}>
           {news === "now" ? <CircleCheck className="h-6 w-6 shrink-0" aria-hidden="true" /> : null}{t(news === "now" ? "delivery.saved" : "delivery.savedEarlier")}
         </p>
       ) : null}
-
-      <header className="flex items-center gap-4">
-        <ShopPicture of="cartons" className="h-16 w-20" />
-        <div className="min-w-0">
-        <h1 className="break-words text-xl font-semibold">{delivery.supplier || t("delivery.noSupplier")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {[delivery.billNo && t("delivery.bill", { no: delivery.billNo }), delivery.billDate && formatDay(delivery.billDate, t("lang")), delivery.total !== null && rupees(delivery.total)].filter(Boolean).join(" · ")}
-        </p>
-        <p className="text-sm text-muted-foreground">{t("delivery.savedOn", { when: formatIst(delivery.savedAt, t("lang")) })}</p>
-        {delivery.cancelled ? <p className="mt-3 rounded-xl bg-missing/10 px-3 py-2 text-sm font-semibold text-missing">{t("delivery.cancelled")}</p> : null}
-        </div>
-      </header>
+      {delivery.cancelled ? <p className="rounded-xl bg-missing/10 px-3 py-2 text-sm font-semibold text-missing">{t("delivery.cancelled")}</p> : null}
 
       {open.length ? (
         <section aria-label={t("delivery.waiting")} className="grid gap-3 rounded-2xl border border-voice bg-voice/15 p-4 text-check">

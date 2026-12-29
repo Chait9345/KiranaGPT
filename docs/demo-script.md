@@ -4,7 +4,7 @@ Open the live site in a private window, "Try the demo shop". Everything in it is
 
 | # | Do | Say |
 |---|---|---|
-| 1 | Quick Sell, search or scan a biscuit | "Every shop starts with what is on the shelf." |
+| 1 | Sell, search or scan a biscuit | "Every shop starts with what is on the shelf." |
 | 2 | Receive goods, sample bill | "The AI copies the supplier's bill." |
 | 3 | Count 10 instead of 12 | "Two are missing. The shopkeeper usually finds out never." |
 | 4 | Sell one, cash | |

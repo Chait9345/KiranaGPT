@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { bench, signIn, sql } from "./helpers";
+import { bench, signIn, sql, tapBar } from "./helpers";
 
 const SHOP = "aaaaaaaa-0000-4000-8000-000000000001";
 const axe = readFileSync("node_modules/axe-core/axe.min.js", "utf8");
@@ -66,11 +66,13 @@ test("@phone every screen and window: all in Hindi, nothing too wide, and usable
   await page.locator("header button").first().click();
   await check("menu");
   await close();
-  await page.locator("[data-floating] button").last().click();
+  await page.getByRole("button", { name: "विकल्प खोलें" }).click();
   await check("quick actions");
 
   await open("/pos");
   await page.getByRole("button", { name: /Salt/ }).first().click();
+  await tapBar(page, "नकद");
+  await check("paying from the bar");
   await page.getByRole("button", { name: /Rice/ }).first().click();
   await check("how much");
   await page.getByRole("dialog").getByRole("button", { name: /250 g/ }).click();
@@ -80,7 +82,7 @@ test("@phone every screen and window: all in Hindi, nothing too wide, and usable
   await page.getByRole("button", { name: "नया ग्राहक जोड़ें" }).click();
   await check("new customer in the cart");
   await page.getByRole("button", { name: "बंद करें" }).last().click();
-  await page.getByRole("button", { name: "UPI", exact: true }).click();
+  await page.getByRole("region", { name: "कार्ट" }).getByRole("button", { name: "UPI", exact: true }).click();
   await check("UPI QR");
   await close();
   await page.getByPlaceholder(/ग्राहक/).click();
@@ -101,8 +103,8 @@ test("@phone every screen and window: all in Hindi, nothing too wide, and usable
   await close();
 
   await open("/inventory");
-  await page.getByRole("button", { name: "जल्दी जोड़ें" }).click();
-  await check("quick add");
+  await page.getByRole("button", { name: "सामान जोड़ें" }).click();
+  await check("add item");
   await close();
   await page.locator("main button:has(svg.lucide-pencil)").first().click();
   await check("edit item");

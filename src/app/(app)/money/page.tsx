@@ -6,7 +6,9 @@ import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { ShopPicture } from "@/components/shop/ShopPicture";
 import { panel, textButton } from "@/components/ui/button-styles";
 import { FormError } from "@/components/ui/field";
-import { getTranslate } from "@/lib/i18n/server";
+import { How } from "@/components/ui/how";
+import { PageHead } from "@/components/ui/page-head";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { rupees, sumRupees } from "@/lib/money";
 import { readMoneyData, readProfit } from "@/lib/money-data";
 import { quantityText, toThousandths } from "@/lib/quantity";
@@ -14,6 +16,8 @@ import { datedStock, margins, slowStock, stockWorth, type Dated } from "@/lib/sh
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { istDay, istDayStart } from "@/lib/time";
 import { cn } from "@/lib/utils";
+
+export const generateMetadata = pageTitle("money.title");
 
 const RANGES = { today: 0, week: 6, month: 29 } as const;
 const number = "rounded-2xl bg-card p-4";
@@ -56,10 +60,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{t("money.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("money.hint")}</p>
-      </div>
+      <PageHead title={t("money.title")} />
       <nav aria-label={t("money.title")} className="flex gap-1 rounded-xl bg-muted">
         {(Object.keys(RANGES) as Array<keyof typeof RANGES>).map((key) => (
           <Link key={key} href={`/money?days=${key}`} prefetch={false} aria-current={key === range ? "page" : undefined}
@@ -67,55 +68,60 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
         ))}
       </nav>
 
-      {costless.length ? <Link href="/inventory/setup" className="rounded-2xl border border-voice bg-voice/15 p-4 text-sm font-semibold text-check">{t("setup.missingCost", { n: costless.length })} <span className="underline underline-offset-4">{t("setup.title")}</span></Link> : null}
-
       {profit ? (
-        <section className="grid gap-3 sm:grid-cols-3">
-          <div className={number}>
-            <h2 className="text-xs text-muted-foreground">{t("money.gross")}</h2>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{profit.gross === null ? t("money.unknown") : rupees(profit.gross)}</p>
-            {profit.uncostedSales > 0 ? <p className="mt-1 text-xs font-medium text-check">{profit.gross === null ? t("money.noneKnown") : t("money.partly", { known: rupees(profit.costedSales), all: rupees(profit.sales) })}</p> : null}
-            {profit.supplierCredit > 0 ? <p className="mt-1 text-xs text-muted-foreground">{t("money.credit", { amount: rupees(profit.supplierCredit) })}</p> : null}
-            <p className="mt-1 text-xs text-muted-foreground">{t("money.grossHint")}</p>
-          </div>
-          <div className={number}>
-            <h2 className="text-xs text-muted-foreground">{t("money.sales")}</h2>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{rupees(profit.sales)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("money.onUdhaar")}: {rupees(profit.udhaar)}</p>
-            {profit.writtenOff > 0 ? <p className="mt-1 text-xs text-muted-foreground">{t("money.lost")}: {rupees(profit.writtenOff)}</p> : null}
-          </div>
-          <div className={number}>
-            <h2 className="text-xs text-muted-foreground">{t("money.received")}</h2>
-            <p className="mt-1 text-2xl font-semibold tabular-nums">{rupees(profit.received)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{t("money.receivedHint", { cash: rupees(profit.cash + profit.paidBack.cash), upi: rupees(profit.upi + profit.paidBack.upi), back: rupees(profit.paidBack.cash + profit.paidBack.upi) })}</p>
-          </div>
-          {parts ? (
-            <div aria-hidden="true" className="sm:col-span-3">
-              <div className="flex h-10 gap-0.5 overflow-hidden rounded-xl">
-                {parts.map(([key, part, look]) => <span key={key} className={look} style={{ flexGrow: part, flexBasis: 0 }} />)}
-              </div>
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                {parts.map(([key, , look]) => <span key={key} className="inline-flex items-center gap-1.5"><span className={cn("h-3 w-3 rounded-sm", look)} />{t(`money.bar.${key}`)}</span>)}
-              </p>
+        <>
+          <section className={panel}>
+            <div>
+              <h2 className="text-sm text-muted-foreground">{t("money.gross")}</h2>
+              <p className="mt-1 break-words text-3xl font-semibold tabular-nums">{profit.gross === null ? t("money.unknown") : rupees(profit.gross)}</p>
+              {profit.uncostedSales > 0 ? <p className="mt-1 text-xs font-medium text-check">{profit.gross === null ? t("money.noneKnown") : t("money.partly", { known: rupees(profit.costedSales), all: rupees(profit.sales) })}</p> : null}
+              {profit.supplierCredit > 0 ? <p className="mt-1 text-xs text-muted-foreground">{t("money.credit", { amount: rupees(profit.supplierCredit) })}</p> : null}
             </div>
-          ) : null}
-        </section>
-      ) : <FormError>{t("money.notRead")}</FormError>}
-
-      {profit && data ? (
-        <section className={panel}>
-          <div>
-            <h2 className="text-lg font-semibold">{t("money.real")}</h2>
-            {monthly !== null && profit.gross !== null ? (
+            {parts ? (
+              <div aria-hidden="true">
+                <div className="flex h-10 gap-0.5 overflow-hidden rounded-xl">
+                  {parts.map(([key, part, look]) => <span key={key} className={look} style={{ flexGrow: part, flexBasis: 0 }} />)}
+                </div>
+                <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  {parts.map(([key, , look]) => <span key={key} className="inline-flex items-center gap-1.5"><span className={cn("h-3 w-3 rounded-sm", look)} />{t(`money.bar.${key}`)}</span>)}
+                </p>
+              </div>
+            ) : null}
+            {costless.length ? <Link href="/inventory/setup" className="rounded-2xl border border-voice bg-voice/15 p-4 text-sm font-semibold text-check">{t("setup.missingCost", { n: costless.length })} <span className="underline underline-offset-4">{t("setup.title")}</span></Link> : null}
+            {data ? (
               <>
-                <p className={cn("mt-1 text-2xl font-semibold tabular-nums", profit.gross - share - profit.writtenOff < 0 && "text-missing")}>{rupees(sumRupees([profit.gross, -share, -profit.writtenOff]))}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{t("money.realHint", { costs: rupees(share), days, lost: rupees(profit.writtenOff) })}</p>
+                <div className="border-t border-border pt-3">
+                  <h2 className="text-lg font-semibold">{t("money.real")}</h2>
+                  {monthly !== null && profit.gross !== null
+                    ? <p className={cn("mt-1 text-2xl font-semibold tabular-nums", profit.gross - share - profit.writtenOff < 0 && "text-missing")}>{rupees(sumRupees([profit.gross, -share, -profit.writtenOff]))}</p>
+                    : <p className="mt-1 text-sm text-muted-foreground">{t("money.realNeeds")}</p>}
+                </div>
+                <MonthlyCostsForm key={monthly} value={monthly} />
               </>
-            ) : <p className="mt-1 text-sm text-muted-foreground">{t("money.realNeeds")}</p>}
-          </div>
-          <MonthlyCostsForm key={monthly} value={monthly} />
-        </section>
-      ) : null}
+            ) : null}
+            <How t={t} of={t("money.gross")}>
+              <p>{t("money.hint")}</p>
+              <p><span className="font-semibold">{t("money.gross")}:</span> {t("money.grossHint")}</p>
+              {data && monthly !== null && profit.gross !== null ? <p><span className="font-semibold">{t("money.real")}:</span> {t("money.realHint", { costs: rupees(share), days, lost: rupees(profit.writtenOff) })}</p> : null}
+            </How>
+          </section>
+
+          <section className="grid items-start gap-3 sm:grid-cols-2">
+            <div className={number}>
+              <h2 className="text-sm text-muted-foreground">{t("money.sales")}</h2>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{rupees(profit.sales)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("money.onUdhaar")}: {rupees(profit.udhaar)}</p>
+              {profit.writtenOff > 0 ? <p className="mt-1 text-xs text-muted-foreground">{t("money.lost")}: {rupees(profit.writtenOff)}</p> : null}
+            </div>
+            <div className={number}>
+              <h2 className="text-sm text-muted-foreground">{t("money.received")}</h2>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{rupees(profit.received)}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("dashboard.collectedSplit", { cash: rupees(profit.cash + profit.paidBack.cash), upi: rupees(profit.upi + profit.paidBack.upi) })}</p>
+              <How t={t} of={t("money.received")}><p>{t("money.receivedHint", { cash: rupees(profit.cash + profit.paidBack.cash), upi: rupees(profit.upi + profit.paidBack.upi), back: rupees(profit.paidBack.cash + profit.paidBack.upi) })}</p></How>
+            </div>
+          </section>
+        </>
+      ) : <FormError>{t("money.notRead")}</FormError>}
 
       {today ? (
         <section className={panel}>
@@ -135,10 +141,15 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             </dl>
             {worth.unknown ? <p className="text-xs font-medium text-check">{t("money.inStockUnknown", { n: worth.unknown })}</p> : null}
             <p className="text-xs text-muted-foreground">{t("money.notAll")}</p>
+            {/* Not money the shop has, so it stands apart from the sums above. */}
+            <div className="border-t border-border pt-3 text-sm">
+              <p className="flex justify-between gap-3"><span>{t("money.atSellingPrices")}</span><span className="tabular-nums">{rupees(data.sellingValue)}</span></p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("money.sellingNote")}</p>
+            </div>
           </section>
 
           <section className={panel}>
-            <div><h2 className="text-lg font-semibold">{t("money.slow")}</h2><p className="mt-1 text-xs text-muted-foreground">{t("money.slowHint", { n: data.settings.slow_days })}</p></div>
+            <h2 className="text-lg font-semibold">{t("money.slow")}</h2>
             {slow.length ? (
               <ul className="grid gap-2">
                 {slow.slice(0, 30).map((s) => (
@@ -151,6 +162,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
                 ))}
               </ul>
             ) : <p className="text-sm">{t("money.slowNone")}</p>}
+            <How t={t} of={t("money.slow")}><p>{t("money.slowHint", { n: data.settings.slow_days })}</p></How>
           </section>
 
           <section className={panel}>

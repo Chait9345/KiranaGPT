@@ -56,7 +56,7 @@ for (const [width, height] of [[320, 640], [360, 700], [390, 780], [768, 1024], 
 test("@phone held sideways: every box and button in every window can be reached", async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 340 });
   const reachable = async (name: string) => {
-    const parts = page.getByRole("dialog").locator("button:visible, input:visible");
+    const parts = page.getByRole("dialog").locator("a:visible, button:visible, input:visible");
     await expect(parts.first()).toBeVisible();
     await page.waitForTimeout(300);
     for (const part of await parts.all()) {
@@ -78,25 +78,27 @@ test("@phone held sideways: every box and button in every window can be reached"
   await page.getByRole("button", { name: "Scan Barcode" }).click();
   await reachable("Scanner");
   await page.goto("/inventory");
-  await page.getByRole("button", { name: "Quick Add" }).click();
-  await reachable("Quick Add");
+  await page.getByRole("button", { name: "Add item" }).click();
+  await reachable("Add item");
   await page.locator("main button:has(svg.lucide-pencil):visible").first().click();
   await reachable("Edit item");
   await page.goto("/ledger");
-  await page.getByRole("button", { name: "Add Customer" }).first().click();
-  await reachable("Add Customer");
+  await page.getByRole("button", { name: "Add customer" }).first().click();
+  await reachable("Add customer");
   await page.goto("/ledger/20000000-0000-4000-8000-000000000001");
   await page.getByRole("button", { name: "Record payment" }).click();
   await reachable("Record payment");
   await page.locator("header button").first().click();
   await reachable("Menu");
+  await page.getByRole("button", { name: "Open actions" }).click();
+  await reachable("The + window");
 });
 
 test("@phone the total stays in reach while adding items from a long list", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 700 });
   await signIn(page, "large", "/pos");
   await page.getByRole("button", { name: /Item 001/ }).click();
-  const bar = page.getByRole("button", { name: /Items: 1 · ₹10/ });
+  const bar = page.getByRole("button", { name: /₹10 Items: 1 · View cart/ });
   await expect(bar).toBeVisible();
   await bar.click();
   await expect(bar).toHaveCount(0);

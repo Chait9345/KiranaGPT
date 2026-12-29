@@ -14,8 +14,15 @@ test("opening a screen by voice works in English, Hindi and Hinglish without the
     ["scan bill", "receive"], ["माल आया है", "receive"], ["maal aa gaya", "receive"], ["बिल स्कैन करो", "receive"],
     ["बिल", "open_bills"], ["show bills", "open_bills"], ["दिमाग़ खोलो", "open_insights"], ["दिमाग खोलो", "open_insights"], ["dashboard", "open_dashboard"], ["नया बिल", "sell"],
   ]) assert.equal(screenFor(said), screen, said);
+  // The names on the menu today, the way a phone writes them down.
+  for (const [said, screen] of [
+    ["Home", "open_dashboard"], ["होम", "open_dashboard"], ["Sell", "sell"], ["बेचें", "sell"], ["Bills", "open_bills"], ["Stock", "open_inventory"], ["स्टॉक", "open_inventory"],
+    ["Receive goods", "receive"], ["माल लें", "receive"], ["Check a delivery", "receive"], ["आया हुआ माल जांचें", "receive"], ["What to buy", "open_plan"], ["क्या मंगाना है", "open_plan"], ["क्या मँगाना है", "open_plan"],
+    ["Udhaar", "open_ledger"], ["उधार", "open_ledger"], ["open profit and money", "open_money"], ["मुनाफा और पैसा खोलो", "open_money"], ["Dimaag AI", "open_insights"], ["दिमाग एआई", "open_insights"],
+    ["Ask AI", "open_assistant"], ["AI से पूछें", "open_assistant"], ["show my shop details", "open_shop"], ["दुकान की जानकारी दिखाओ", "open_shop"],
+  ]) assert.equal(screenFor(said), screen, said);
   // Anything more than that is for the AI to understand.
-  for (const said of ["स्टॉक में चावल कितना है", "sell rice", "चीनी जोड़ो", "aaj kitni bikri hui", "Asha ka udhaar kitna hai", "", "do sabun becho"]) assert.equal(screenFor(said), null, said);
+  for (const said of ["स्टॉक में चावल कितना है", "sell rice", "चीनी जोड़ो", "aaj kitni bikri hui", "Asha ka udhaar kitna hai", "", "do sabun becho", "aaj ka munafa", "profit", "munafa dikhao", "what to buy with 5000"]) assert.equal(screenFor(said), null, said);
 });
 
 test("a spoken item is found by its own name or its English one, and every match is kept", () => {

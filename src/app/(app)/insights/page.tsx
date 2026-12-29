@@ -12,16 +12,18 @@ import type { AiCall } from "@/lib/ai";
 import { logAi } from "@/lib/ai-access";
 import { pickWithAi } from "@/lib/dimaag-ai";
 import type { Translate } from "@/lib/i18n/dictionary";
-import { getLocale, getTranslate } from "@/lib/i18n/server";
+import { getLocale, getTranslate, pageTitle } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
 import { whatsappLink, whatsappNumber } from "@/lib/phone";
 import { readShopNow } from "@/lib/read-todo";
 import { readBillsSince } from "@/lib/shop-data";
-import { creditFacts, LOW_STOCK_BELOW, overdue, salesBetween, stockFacts, type Bill, type SalesTotals } from "@/lib/shop-facts";
+import { overdue, salesBetween, type Bill } from "@/lib/shop-facts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { istDay, istDayStart } from "@/lib/time";
 import { firstOnes, todoRow, type ToDo, type ToDoRow } from "@/lib/todo";
 import { cn } from "@/lib/utils";
+
+export const generateMetadata = pageTitle("nav.dimaagAi");
 
 export const runtime = "nodejs";
 
@@ -64,18 +66,6 @@ function Suggestion({ row, t }: { row: ToDoRow; t: Translate }) {
   );
 }
 
-const number = "rounded-2xl bg-card p-4";
-
-function DayCard({ label, sales, t }: { label: string; sales: SalesTotals; t: Translate }) {
-  return (
-    <div className={number}>
-      <div className="text-xs text-muted-foreground">{label} · {t("insights.bills", { n: sales.bills })}</div>
-      <div className="mt-1 text-2xl font-semibold tabular-nums">{rupees(sales.total)}</div>
-      <div className="mt-1 text-xs text-muted-foreground">{t("insights.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</div>
-    </div>
-  );
-}
-
 export default async function InsightsPage() {
   const supabase = await createSupabaseServerClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -91,34 +81,33 @@ export default async function InsightsPage() {
   if (!items || !customers || !bills) {
     return (
       <div className="grid gap-4">
-        <PageHead title={t("insights.title")} />
+        <PageHead title={t("nav.dimaagAi")} />
         <FormError>{t("error.shopData")}</FormError>
       </div>
     );
   }
 
-  const low = stockFacts(items).low.length;
+  const yesterday = salesBetween(bills, istDayStart(now, 1), istDayStart(now));
   const quiet = overdue(customers, now).slice(0, 5);
 
   return (
     <div className="grid gap-4">
-      <PageHead title={t("insights.title")} hint={t("insights.description")} />
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <DayCard label={t("insights.today")} sales={salesBetween(bills, istDayStart(now))} t={t} />
-            <DayCard label={t("insights.yesterday")} sales={salesBetween(bills, istDayStart(now, 1), istDayStart(now))} t={t} />
-            <DayCard label={t("insights.week")} sales={salesBetween(bills, istDayStart(now, 6))} t={t} />
-            <div className={number}>
-              <div className="text-xs text-muted-foreground">{t("insights.lowStock")}</div>
-              <div className="mt-1 text-2xl font-semibold tabular-nums">{low}</div>
-              <Link href="/inventory?lowStock=1" className="inline-flex min-h-11 items-center text-xs font-semibold text-primary underline underline-offset-4">
-                {t("insights.lowStockCount", { n: low, limit: LOW_STOCK_BELOW })}
-              </Link>
-            </div>
-            <div className={cn(number, "sm:max-lg:col-span-2")}>
-              <div className="text-xs text-muted-foreground">{t("insights.outstanding")}</div>
-              <div className="mt-1 text-2xl font-semibold tabular-nums">{rupees(creditFacts(customers).outstanding)}</div>
-            </div>
-          </div>
+      <PageHead title={t("nav.dimaagAi")} hint={t("insights.description")} />
+          <section className="rounded-2xl bg-card p-4">
+            <h2 className="text-lg font-semibold">{t("insights.first")}</h2>
+            {complete ? null : <div className="mt-3"><FormError>{t("error.shopData")}</FormError></div>}
+            {todos.length ? (
+              // The rest shows at once. Only this part waits for the AI.
+              <Suspense fallback={<p role="status" className="mt-3 text-sm text-muted-foreground">{t("insights.thinking")}</p>}>
+                <FirstJobs db={supabase} owner={user.id} log={logAi({ db: supabase, user }, "dimaag")} todos={todos} bills={bills} now={now} />
+              </Suspense>
+            ) : complete ? <p className="mt-3 text-sm text-foreground">{t("dashboard.nothingWaiting")}</p> : null}
+          </section>
+
+          <p className="px-1 text-sm text-muted-foreground">
+            <span className="font-semibold text-foreground">{t("insights.yesterdaySales", { total: rupees(yesterday.total) })}</span>
+            {" · "}{t("insights.bills", { n: yesterday.bills })}{" · "}{t("insights.split", { cash: rupees(yesterday.cash), upi: rupees(yesterday.upi), udhaar: rupees(yesterday.udhaar) })}
+          </p>
 
           <section className="rounded-2xl bg-card p-4">
             <h2 className="text-lg font-semibold">{t("insights.priorityAlert")}</h2>
@@ -142,17 +131,6 @@ export default async function InsightsPage() {
                 );
               }) : <div className="text-sm text-muted-foreground">{t("insights.noAlerts")}</div>}
             </div>
-          </section>
-
-          <section className="rounded-2xl bg-card p-4">
-            <h2 className="text-lg font-semibold">{t("insights.dimaagAi")}</h2>
-            {complete ? null : <div className="mt-3"><FormError>{t("error.shopData")}</FormError></div>}
-            {todos.length ? (
-              // The numbers above show at once. Only this part waits for the AI.
-              <Suspense fallback={<p role="status" className="mt-3 text-sm text-muted-foreground">{t("insights.thinking")}</p>}>
-                <FirstJobs db={supabase} owner={user.id} log={logAi({ db: supabase, user }, "dimaag")} todos={todos} bills={bills} now={now} />
-              </Suspense>
-            ) : complete ? <p className="mt-3 text-sm text-foreground">{t("dashboard.nothingWaiting")}</p> : null}
           </section>
 
           {todos.length > 3 ? (

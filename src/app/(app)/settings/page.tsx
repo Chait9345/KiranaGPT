@@ -1,9 +1,12 @@
 import { redirect } from "next/navigation";
 
 import { ShopForm } from "@/components/features/ShopForm";
-import { getTranslate } from "@/lib/i18n/server";
+import { PageHead } from "@/components/ui/page-head";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { readShop } from "@/lib/shop";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("shop.title");
 
 export default async function SettingsPage() {
   const t = await getTranslate();
@@ -13,10 +16,7 @@ export default async function SettingsPage() {
   const shop = await readShop(db, user.id);
   return (
     <div className="mx-auto grid w-full max-w-lg gap-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{t("shop.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("shop.hint")}</p>
-      </div>
+      <PageHead title={t("shop.title")} hint={t("shop.hint")} />
       <ShopForm shop={shop} />
     </div>
   );

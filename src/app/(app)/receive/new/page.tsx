@@ -2,7 +2,10 @@ import { redirect } from "next/navigation";
 
 import { ReceiveClient } from "@/components/features/ReceiveClient";
 import { readPage } from "@/lib/catalog";
+import { pageTitle } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("receive.new");
 
 export default async function NewDeliveryPage() {
   const db = await createSupabaseServerClient();

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,16 +11,22 @@ import { ShopImage } from "@/components/shop/ShopScene";
 import { LanguageToggle } from "@/components/shell/LanguageToggle";
 
 const features = [
-  { icon: Receipt, title: "landing.pos", description: "landing.posText" },
-  { icon: Camera, title: "landing.scan", description: "landing.scanText" },
-  { icon: BookOpenText, title: "landing.udhaar", description: "landing.udhaarText" },
+  { icon: Receipt, title: "nav.sell", description: "landing.posText" },
+  { icon: Camera, title: "receive.title", description: "landing.scanText" },
+  { icon: BookOpenText, title: "ledger.title", description: "landing.udhaarText" },
   { icon: ScanBarcode, title: "landing.barcode", description: "landing.barcodeText" },
-  { icon: BarChart3, title: "landing.insights", description: "landing.insightsText" },
+  { icon: BarChart3, title: "nav.dimaagAi", description: "landing.insightsText" },
   { icon: Mic, title: "landing.voice", description: "landing.voiceText" },
-  { icon: MessageCircle, title: "landing.ask", description: "landing.askText" },
+  { icon: MessageCircle, title: "nav.ask", description: "landing.askText" },
 ] as const;
 
 const button = "inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-sm font-semibold";
+
+// The template for titles does not reach the page next to it, so the name is here too.
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslate();
+  return { title: `${t("landing.heroTitle")} · KiranaGPT`, description: t("landing.heroSubtitle") };
+}
 
 export default async function Home() {
   const supabase = await createSupabaseServerClient();
@@ -36,22 +43,15 @@ export default async function Home() {
   return (
     <div className="min-h-dvh bg-background">
       <header className="bg-primary">
-        {/* On phones the two buttons move to a second row. In one row they were wider than the screen. */}
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:h-16 sm:flex-nowrap sm:py-0">
-          <Image src="/logo.png" alt="KiranaGPT" width={150} height={40} priority className="-ml-2 h-14 w-auto" />
-          <div className="contents items-center gap-2 sm:flex">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4">
+          <Image src="/logo.png" alt="KiranaGPT" width={150} height={40} priority className="-ml-2 h-14 w-auto min-w-0 object-contain object-left" />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <LanguageToggle />
             <Link
               href="/sign-in"
-              className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl border border-on-deep px-4 text-sm font-semibold text-white max-sm:grow max-sm:basis-[45%]"
+              className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl border border-on-deep px-4 text-sm font-semibold text-white"
             >
               {t("landing.signIn")}
-            </Link>
-            <Link
-              href="/sign-up"
-              className="inline-flex min-h-12 items-center justify-center whitespace-nowrap rounded-xl bg-background px-4 text-sm font-semibold text-primary max-sm:grow max-sm:basis-[45%]"
-            >
-              {t("landing.createAccount")}
             </Link>
           </div>
         </div>
@@ -64,11 +64,9 @@ export default async function Home() {
             <div>
               <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{t("landing.heroTitle")}</h1>
               <p className="mt-3 text-base text-on-deep md:text-lg">{t("landing.heroSubtitle")}</p>
-              <p className="mt-2 text-sm text-on-deep">{t("landing.heroNote")}</p>
               <div className="mt-5 flex flex-wrap items-center gap-3 max-sm:[&>*]:w-full">
-                <Link href="/sign-up" className={`${button} min-h-13 bg-background text-base text-primary`}>{t("landing.getStarted")}</Link>
-                <Link href="/sign-in" className={`${button} border border-on-deep text-white`}>{t("landing.haveAccount")}</Link>
-                <DemoButton className={`${button} border border-on-deep text-white disabled:opacity-60 max-sm:w-full`} />
+                <DemoButton className={`${button} min-h-13 bg-background text-base text-primary disabled:opacity-60 max-sm:w-full`} />
+                <Link href="/sign-up" className={`${button} min-h-13 border border-on-deep text-base text-white`}>{t("landing.createAccount")}</Link>
               </div>
             </div>
           </div>

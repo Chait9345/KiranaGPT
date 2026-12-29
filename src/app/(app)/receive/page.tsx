@@ -8,11 +8,13 @@ import { PageHead } from "@/components/ui/page-head";
 import { FormError } from "@/components/ui/field";
 import { openLines, readDeliveries, type Delivery } from "@/lib/deliveries";
 import type { Translate } from "@/lib/i18n/dictionary";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { quantityText } from "@/lib/quantity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { formatIst } from "@/lib/time";
 import { cn } from "@/lib/utils";
+
+export const generateMetadata = pageTitle("receive.title");
 
 const SIZE = 30;
 

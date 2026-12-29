@@ -74,8 +74,16 @@ test("UPI is kept apart from cash, and cancelled bills leave every total", async
   await pay(page, "Cash");
   await expect(saved(page)).toContainText("Bill 2");
   expect(await bills()).toEqual([{ no: 1, total: 25, method: "upi" }, { no: 2, total: 24, method: "cash" }]);
-  await page.goto("/insights");
-  await expect(page.getByText("Cash ₹24 · UPI ₹25 · Udhaar ₹0")).toHaveCount(2); // today, and the last 7 days
+  const totals = async (today: string, sales: string, received: string) => {
+    await page.goto("/dashboard");
+    await expect(page.getByText(today)).toHaveCount(1);
+    await page.goto("/money?days=week");
+    const part = (name: string) => page.getByRole("heading", { name, exact: true }).locator("..");
+    await expect(part("Sales").getByText(sales, { exact: true })).toBeVisible();
+    await expect(part("Sales").getByText("Sold on udhaar: ₹0")).toBeVisible();
+    await expect(part("Money received").getByText(received, { exact: true })).toBeVisible();
+  };
+  await totals("Cash ₹24 · UPI ₹25 · Udhaar ₹0", "₹49", "Cash ₹24 · UPI ₹25");
 
   await page.goto("/bills?no=1");
   await page.getByRole("link", { name: /Bill 1/ }).click();
@@ -84,8 +92,7 @@ test("UPI is kept apart from cash, and cancelled bills leave every total", async
   await expect(page.getByRole("article").getByText("Cancelled")).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel this bill" })).toHaveCount(0);
   expect(await stockOf("Soap", 25)).toBe(6);
-  await page.goto("/insights");
-  await expect(page.getByText("Cash ₹24 · UPI ₹0 · Udhaar ₹0")).toHaveCount(2);
+  await totals("Cash ₹24 · UPI ₹0 · Udhaar ₹0", "₹24", "Cash ₹24 · UPI ₹0");
 });
 
 test("a lost answer: when the connection is back, the app finds the saved bill by itself", async ({ page }) => {
@@ -179,12 +186,12 @@ test("the cart survives a refresh, a language change and a visit to another scre
   await page.getByRole("button", { name: "हिंदी" }).click();
   await expect(page.getByRole("region", { name: "कार्ट" }).getByText("Soap")).toBeVisible();
   await page.getByRole("button", { name: "English" }).click();
-  await page.getByRole("link", { name: "Stock manager" }).click();
-  await expect(page.getByRole("button", { name: "Quick Add" })).toBeVisible();
-  await page.getByRole("link", { name: "Quick Sell" }).click();
+  await page.getByRole("link", { name: "Stock", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Add item" })).toBeVisible();
+  await page.getByRole("link", { name: "Sell", exact: true }).click();
   await expect(cart(page).getByText("Soap")).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign Out" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL("**/sign-in");
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   await signIn(page, "second", "/pos");
@@ -212,7 +219,7 @@ test("an udhaar sale past the limit is stopped before it is sent", async ({ page
   await chooseCustomer(page, "Asha Sample"); // owes 1,500 of 2,000
   await expect(cart(page).getByText("New balance ₹2,040, limit ₹2,000")).toBeVisible();
   await expect(cart(page).getByRole("button", { name: "Add to Udhaar" })).toBeDisabled();
-  await expect(cart(page).getByRole("alert")).toContainText("credit limit");
+  await expect(cart(page).getByRole("alert")).toContainText("udhaar limit");
 });
 
 test("the bill can be downloaded as a PDF and sent as a message, with the shop's name", async ({ page }) => {

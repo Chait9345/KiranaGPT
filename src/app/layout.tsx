@@ -9,7 +9,7 @@ import { WelcomeOverlay } from "@/components/shell/WelcomeOverlay";
 import { getLocale } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
-  title: "KiranaGPT",
+  title: { default: "KiranaGPT", template: "%s · KiranaGPT" },
   description: "AI-powered OS for Indian small retailers",
   manifest: "/manifest.json",
   icons: {
@@ -42,8 +42,9 @@ export default async function RootLayout({
     <html lang={locale} suppressHydrationWarning>
       <body className="min-h-dvh bg-background text-foreground antialiased">
         {/* Its defaults reload the page when the internet returns, which would empty a
-            half-filled cart, and store visited pages on a phone that may be shared. */}
-        <SerwistProvider swUrl="/serwist/sw.js" reloadOnOnline={false} cacheOnNavigation={false}>
+            half-filled cart, and store visited pages on a phone that may be shared.
+            Off in development: it would keep serving old code from files that keep their name. */}
+        <SerwistProvider swUrl="/serwist/sw.js" disable={process.env.NODE_ENV === "development"} reloadOnOnline={false} cacheOnNavigation={false}>
           <LocaleProvider initialLocale={locale}>
             <WelcomeOverlay />
             <MotionProvider>{children}</MotionProvider>

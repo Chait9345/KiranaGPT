@@ -9,13 +9,15 @@ import { FormError } from "@/components/ui/field";
 import type { SavedPlan } from "@/lib/actions/plan";
 import type { Plan } from "@/lib/buying-plan";
 import { daysLeft } from "@/lib/forecast";
-import { getLocale, getTranslate } from "@/lib/i18n/server";
+import { getLocale, getTranslate, pageTitle } from "@/lib/i18n/server";
 import { readPlanData, type PlanSettings } from "@/lib/plan-data";
 import { isLowStock, LOW_STOCK_BELOW } from "@/lib/shop-facts";
 import { outlookView } from "@/lib/outlook-view";
 import { readPlace } from "@/lib/shop";
 import { istDay } from "@/lib/time";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("plan.title");
 
 export default async function PlanPage() {
   const db = await createSupabaseServerClient();
