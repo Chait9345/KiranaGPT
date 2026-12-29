@@ -98,7 +98,7 @@ test("@phone the total stays in reach while adding items from a long list", asyn
   await page.setViewportSize({ width: 360, height: 700 });
   await signIn(page, "large", "/pos");
   await page.getByRole("button", { name: /Item 001/ }).click();
-  const bar = page.getByRole("button", { name: /Items: 1 · ₹10/ });
+  const bar = page.getByRole("button", { name: /₹10 Items: 1 · View cart/ });
   await expect(bar).toBeVisible();
   await bar.click();
   await expect(bar).toHaveCount(0);

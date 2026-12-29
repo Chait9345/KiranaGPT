@@ -67,9 +67,9 @@ test.describe("Sell", () => {
 
   test("the last of 201 products and 51 customers can be found", async ({ page }) => {
     await signIn(page, "large", "/pos");
-    await page.getByPlaceholder("Search product or exact barcode…").fill("Item 201");
+    await page.getByPlaceholder("Search items").fill("Item 201");
     await expect(page.getByRole("button", { name: /Item 201/ })).toBeVisible();
-    await page.getByPlaceholder("Search product or exact barcode…").fill("00000201");
+    await page.getByPlaceholder("Search items").fill("00000201");
     await expect(page.getByRole("button", { name: /Item 201/ })).toBeVisible();
     await page.getByRole("region", { name: "Cart" }).getByRole("button", { name: "Udhaar", exact: true }).click();
     await page.getByPlaceholder("Customer name or phone…").fill("Buyer 051");

@@ -185,7 +185,7 @@ export function ShopAssistantChat() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="sticky bottom-[var(--menu-height)] mx-auto flex w-full max-w-2xl items-end gap-2 border-t border-border bg-background pt-3">
+      <form onSubmit={handleSubmit} className="sticky bottom-[var(--menu-height)] mx-auto flex w-full max-w-2xl items-end gap-2 border-t border-border bg-background pb-1 pt-3">
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}

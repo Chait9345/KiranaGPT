@@ -25,6 +25,16 @@ const cart = (page: Page) => page.getByRole("region", { name: "Cart" });
 /** One tap on Cash, UPI or (after choosing the customer) "Add to Udhaar". */
 export const pay = (page: Page, how: "Cash" | "UPI" | "Add to Udhaar") => cart(page).getByRole("button", { name: how, exact: true }).click();
 
+/** On phones: the bar with the total, Cash and UPI. */
+export const payBar = (page: Page) => page.locator("[data-floating]");
+
+/** A tap in its first half second, or right after another tap, does not count. */
+export async function tapBar(page: Page, name: string) {
+  await expect(payBar(page)).toBeVisible();
+  await page.waitForTimeout(600);
+  await payBar(page).getByRole("button", { name, exact: true }).click();
+}
+
 export async function chooseCustomer(page: Page, name: string) {
   await cart(page).getByRole("button", { name: "Udhaar", exact: true }).click();
   await page.getByPlaceholder("Customer name or phone…").fill(name.slice(0, 5));

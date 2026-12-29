@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { CustomerPicker, toBuyer } from "@/components/features/CustomerPicker";
+import { PayBar } from "@/components/features/PayBar";
 import { QuantitySheet } from "@/components/features/QuantitySheet";
 import { SavedSalePanel } from "@/components/features/SavedSalePanel";
 import { SellScanner } from "@/components/features/SellScanner";
@@ -26,6 +27,8 @@ import type { Shop } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
 const textButton = "font-semibold text-primary underline underline-offset-2";
+/** Scrolled to, it stays clear of the top bar and the bottom menu. */
+const inSight = "scroll-mb-[calc(var(--menu-height)+1rem)] scroll-mt-[calc(4.25rem+var(--safe-top))] outline-none";
 const step = "inline-flex h-12 w-12 items-center justify-center rounded-full disabled:opacity-50";
 
 /** Puts the newest prices and stock on the cart, and marks what is different. */
@@ -153,9 +156,33 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
 
   const payRef = React.useRef<HTMLDivElement>(null);
   const payInView = useInView(payRef);
+  const goodsRef = React.useRef<HTMLElement>(null);
+
+  // "Sale saved", or what went wrong. On a phone that is far from the goods, so it is brought
+  // on screen. It gets the focus too, once a closing window has given it back: a screen reader reads it out.
+  const newsRef = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    const news = newsRef.current;
+    news?.scrollIntoView({ block: "nearest" });
+    const timer = window.setTimeout(() => news?.focus({ preventScroll: true }));
+    return () => window.clearTimeout(timer);
+  }, [saved, error]);
+
+  function viewCart() {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    payRef.current?.closest("section")?.focus({ preventScroll: true });
+    payRef.current?.scrollIntoView({ block: "end", behavior: still ? "auto" : "smooth" });
+  }
+
+  function newSale() {
+    setSaved(null);
+    goodsRef.current?.focus({ preventScroll: true });
+    // Beside the cart the goods are on screen already. On a phone they are above it.
+    if (!window.matchMedia("(min-width: 64rem)").matches) window.scrollTo(0, 0);
+  }
 
   return (
-    <div className="grid gap-3">
+    <div className="flex flex-col gap-3">
       <PageHead className="pb-8 pt-1" title={t("nav.sell")} side={
         <Link href="/bills" className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-semibold">
           <ReceiptText className="h-5 w-5" aria-hidden="true" />{t("bill.list")}
@@ -176,7 +203,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
       ) : null}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <section aria-label={t("pos.products")}>
+        <section ref={goodsRef} tabIndex={-1} aria-label={t("pos.products")} className="outline-none">
           <div className="mb-3 flex gap-2">
             <span className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-3.5 h-5 w-5 text-muted-foreground" aria-hidden="true" />
@@ -208,7 +235,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
                   className={cn("flex flex-col items-center rounded-2xl border border-transparent bg-card px-2 py-3 text-center transition-colors hover:border-border disabled:bg-muted", taken > 0 && "border-save ring-1 ring-save hover:border-save")}
                 >
                   <GoodsPicture name={item.name} className={cn("mb-1.5 h-16 w-16 bg-transparent sm:h-20 sm:w-20", (soldOut || noPrice) && "opacity-50")} />
-                  <span className="line-clamp-2 max-w-full break-words text-sm font-semibold">{item.name}</span>
+                  <span className="max-w-full text-balance break-words text-sm font-semibold">{item.name}</span>
                   <span className="block text-sm tabular-nums">{rupees(item.price)}{item.unit ? ` / ${item.unit}` : ""}</span>
                   <span className={cn("block text-xs text-muted-foreground", (soldOut || noPrice) && "font-semibold text-missing", taken > 0 && "mt-1 rounded-full bg-save px-2 py-0.5 font-semibold text-white")}>
                     {taken > 0 ? t("sellScan.inCart", { n: quantityText(taken, item.unit) })
@@ -231,7 +258,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
           </div>
         </section>
 
-        <section aria-label={t("pos.cart")} className="-mx-4 scroll-mt-20 rounded-t-3xl border-t border-border bg-card px-4 pb-6 pt-4 md:mx-0 md:rounded-3xl md:border lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pb-4">
+        <section tabIndex={-1} aria-label={t("pos.cart")} className="-mx-4 scroll-mt-20 rounded-t-3xl outline-none border-t border-border bg-card px-4 pb-6 pt-4 md:mx-0 md:rounded-3xl md:border lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pb-4">
           <div className="flex min-h-12 items-center justify-between gap-3">
             <h2 className="text-lg font-semibold">{t("pos.cart")}</h2>
             {cart.length ? (
@@ -246,7 +273,11 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
             ) : null}
           </div>
 
-          {saved ? <SavedSalePanel bill={saved.bill} earlier={saved.earlier} change={saved.change} shop={shop} onNewSale={() => setSaved(null)} /> : null}
+          {saved ? (
+            <div ref={newsRef} tabIndex={-1} className={inSight}>
+              <SavedSalePanel bill={saved.bill} earlier={saved.earlier} change={saved.change} shop={shop} onNewSale={newSale} />
+            </div>
+          ) : null}
           {saved?.earlier && cart.length ? <p className="mt-3 text-sm font-medium">{t("sale.stillInCart")}</p> : null}
 
           <ul className="mt-2 divide-y divide-border">
@@ -255,7 +286,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
                 <div className="flex items-start justify-between gap-3">
                   <GoodsPicture name={l.name} />
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-semibold">{l.name}</p>
+                    <p className="text-balance break-words text-sm font-semibold">{l.name}</p>
                     <p className="text-xs text-muted-foreground">{rupees(l.price)}{l.unit ? ` / ${l.unit}` : ""}</p>
                   </div>
                   <p className="shrink-0 text-base font-semibold tabular-nums">{rupees(lineAmount(l.price, l.quantity))}</p>
@@ -323,7 +354,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
               </div>
             ) : null}
 
-            <div className="mt-2">
+            <div ref={error ? newsRef : undefined} tabIndex={-1} className={cn("mt-2", inSight)}>
               <FormError>{error ? t(`pos.error.${error}`) : udhaarOpen && cart.length && overLimit ? t("pos.limitReached") : null}</FormError>
             </div>
           </div>
@@ -332,13 +363,7 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
 
       {showQr && shop && cart.length ? <UpiPay shop={shop} amount={total} busy={busy} onReceived={() => checkout("upi")} onClose={() => setShowQr(false)} /> : null}
       {cart.length && !payInView ? (
-        <button
-          type="button" data-floating onClick={() => payRef.current?.scrollIntoView({ block: "end", behavior: "smooth" })}
-          className="fixed inset-x-4 bottom-[calc(var(--menu-height)+0.25rem)] z-40 flex min-h-13 items-center justify-between rounded-xl bg-primary px-4 text-base font-semibold text-primary-foreground lg:hidden"
-        >
-          <span className="tabular-nums">{t("pos.cartSummary", { n: cart.length, amount: rupees(total) })}</span>
-          <span>{t("pos.review")}</span>
-        </button>
+        <PayBar cart={cart} total={total} busy={busy} blocked={blocked} qrFirst={Boolean(shop?.upiId)} onPay={checkout} onQr={() => setShowQr(true)} onView={viewCart} />
       ) : null}
     </div>
   );

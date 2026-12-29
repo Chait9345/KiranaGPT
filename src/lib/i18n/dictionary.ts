@@ -258,7 +258,7 @@ const en = {
 
   "pos.scanBarcode": "Scan Barcode",
   "pos.products": "Products",
-  "pos.searchProducts": "Search product or exact barcode…",
+  "pos.searchProducts": "Search items",
   "pos.loadingProducts": "Loading products…",
   "pos.stockFailed": "Could not load stock.",
   "pos.retryStock": "Retry stock",
@@ -327,7 +327,8 @@ const en = {
   "pos.gone": "No longer in your stock list. Remove it to continue.",
   "pos.priceChanged": "The price is now {amount}.",
   "pos.newBalance": "New balance {amount}, limit {limit}",
-  "pos.cartSummary": "Items: {n} · {amount}",
+  "pos.saveAsk": "Save {amount}?",
+  "pos.tapAgain": "Tap again to save.",
   "pos.review": "View cart",
   "pos.error.used": "This sale was already saved with a different cart. Check it in Bills.",
 
@@ -1135,7 +1136,7 @@ const hi: Record<TranslationKey, string> = {
 
   "pos.scanBarcode": "बारकोड स्कैन करें",
   "pos.products": "सामान",
-  "pos.searchProducts": "सामान या पूरा बारकोड खोजें…",
+  "pos.searchProducts": "सामान खोजें",
   "pos.loadingProducts": "सामान लोड हो रहा है…",
   "pos.stockFailed": "स्टॉक लोड नहीं हुआ।",
   "pos.retryStock": "स्टॉक फिर लोड करें",
@@ -1204,7 +1205,8 @@ const hi: Record<TranslationKey, string> = {
   "pos.gone": "यह अब आपके स्टॉक में नहीं है। आगे बढ़ने के लिए इसे हटाएँ।",
   "pos.priceChanged": "अब दाम {amount} है।",
   "pos.newBalance": "नया बकाया {amount}, सीमा {limit}",
-  "pos.cartSummary": "सामान: {n} · {amount}",
+  "pos.saveAsk": "{amount} सेव करें?",
+  "pos.tapAgain": "सेव करने के लिए फिर दबाएँ।",
   "pos.review": "कार्ट देखें",
   "pos.error.used": "यह बिक्री दूसरे कार्ट के साथ सेव हो चुकी है। बिल में जाँच लें।",
 

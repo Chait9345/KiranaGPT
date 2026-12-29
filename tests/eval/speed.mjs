@@ -32,7 +32,7 @@ for (const products of process.argv.slice(2).map(Number)) {
   const load = (path, text) => timed(async () => { await page.goto(app + path, { waitUntil: "domcontentloaded" }); await page.getByText(text).first().waitFor(); });
 
   await page.goto(`${app}/pos`);
-  const box = page.getByPlaceholder("Search product or exact barcode…");
+  const box = page.getByPlaceholder("Search items");
   const name = (n) => `Brand ${String(n).padStart(5, "0")}`;
   const search = await timed(async (i) => { await box.fill(name(products - i)); await page.getByRole("button", { name: new RegExp(name(products - i)) }).first().waitFor(); });
   const scan = await timed(async (i) => { await box.fill(`89${String(products - 7 - i).padStart(11, "0")}`); await page.getByRole("button", { name: new RegExp(name(products - 7 - i)) }).first().waitFor(); });
