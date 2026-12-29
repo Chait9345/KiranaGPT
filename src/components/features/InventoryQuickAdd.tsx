@@ -10,8 +10,9 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
-import { primaryButton, saveButton } from "@/components/ui/button-styles";
+import { saveButton } from "@/components/ui/button-styles";
 import { Field, FormError } from "@/components/ui/field";
+import { headButton } from "@/components/ui/page-head";
 import { quickAddInventoryItem, type ItemState } from "@/lib/actions/inventory";
 
 const PREFILL = ["addItem", "prefillItem", "prefillQty", "prefillUnit", "prefillBarcode"];
@@ -39,13 +40,13 @@ function QuickAdd() {
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
       <DialogTrigger asChild>
-        <button type="button" className={primaryButton}>
-          {t("inventory.quickAdd")}
+        <button type="button" className={headButton}>
+          {t("fab.addItem")}
         </button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("item.addTitle")}</DialogTitle>
+          <DialogTitle>{t("fab.addItem")}</DialogTitle>
           <DialogDescription>{t("item.addHint")}</DialogDescription>
         </DialogHeader>
         <QuickAddForm

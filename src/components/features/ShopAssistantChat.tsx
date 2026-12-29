@@ -52,7 +52,7 @@ export function ShopAssistantChat() {
   // To the newest message, at its start: a bill is read from the top. Tapping something on it does not scroll.
   React.useEffect(() => {
     const list = scrollRef.current, newest = list?.querySelector<HTMLElement>("[data-message]:last-of-type");
-    if (list) list.scrollTo({ top: pending || !newest ? list.scrollHeight : newest.offsetTop - list.offsetTop - 8, behavior: "smooth" });
+    if (list && messages.length) list.scrollTo({ top: pending || !newest ? list.scrollHeight : newest.offsetTop - list.offsetTop - 8, behavior: "smooth" });
   }, [messages.length, pending]);
 
   async function send(text: string) {
@@ -126,66 +126,66 @@ export function ShopAssistantChat() {
   }
 
   return (
-    <div className="flex h-[calc(100dvh-6.125rem-var(--menu-height))] min-h-72 flex-col">
-      <div ref={scrollRef} className="-mx-4 flex-1 overflow-y-auto px-4 pb-4">
-        {messages.length === 0 ? (
-          <div className="mx-auto w-full max-w-2xl">
-              <PageHead className="mt-0 rounded-t-3xl" title={t("assistant.heading")} hint={t("assistant.intro")} />
-              <div className="divide-y divide-border">
-                {SUGGESTIONS.map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => send(t(s))}
-                    className="flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left text-base hover:bg-muted/50"
-                  >
-                    {t(s)}<ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
-          </div>
-        ) : (
-          <div className="mx-auto grid w-full max-w-2xl gap-3">
-            <h1 className="sr-only">{t("assistant.heading")}</h1>
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                data-message=""
-                className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}
-              >
-                <div
-                  className={cn(
-                    "max-w-[92%] rounded-2xl px-4 py-3 text-base leading-relaxed",
-                    m.role === "user"
-                      ? "rounded-br-md bg-primary text-primary-foreground"
-                      : m.error
-                        ? "border border-missing/40 bg-missing/10 text-missing"
-                        : "rounded-bl-md bg-card text-foreground",
-                  )}
+    // On a phone it starts right under the top bar, so the header has no gap above it.
+    // Before the first question the page itself scrolls: on a short screen all the suggestions can be reached.
+    <div className={cn("-mt-5 flex flex-col md:mt-0", messages.length
+      ? "h-[calc(100dvh-4.875rem-var(--safe-top)-var(--menu-height))] min-h-72 md:h-[calc(100dvh-6.125rem-var(--safe-top))]"
+      : "min-h-[calc(100dvh-4.875rem-var(--safe-top)-var(--menu-height))] md:min-h-[calc(100dvh-6.125rem-var(--safe-top))]")}>
+      <div ref={scrollRef} className="-mx-4 flex-auto overflow-y-auto px-4 pb-4">
+        <div className="mx-auto grid w-full gap-3 md:max-w-2xl">
+          <PageHead className="mt-0" title={t("nav.ask")} hint={t("assistant.intro")} />
+          {messages.length ? null : (
+            <div className="divide-y divide-border">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => send(t(s))}
+                  className="flex min-h-13 w-full items-center justify-between gap-3 py-2 text-left text-base hover:bg-muted/50"
                 >
-                  {m.role === "assistant" ? (
-                    <ReactMarkdown components={markdownComponents}>{m.content}</ReactMarkdown>
-                  ) : (
-                    m.content
-                  )}
-                  {m.draft ? <div className="mt-2"><DraftCard open={m.draft} end={m.end} onChange={(draft) => update(m.id, { draft })} onEnd={(end) => update(m.id, { end })} /></div> : null}
-                  {m.href ? <Link href={m.href} className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2">{t("draft.openStock")}</Link> : null}
-                  {m.plan ? <div className="mt-2"><PlanCard saved={m.plan} /></div> : null}
-                </div>
+                  {t(s)}<ChevronRight className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          )}
+          {messages.map((m) => (
+            <div
+              key={m.id}
+              data-message=""
+              className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}
+            >
+              <div
+                className={cn(
+                  "max-w-[92%] rounded-2xl px-4 py-3 text-base leading-relaxed",
+                  m.role === "user"
+                    ? "rounded-br-md bg-primary text-primary-foreground"
+                    : m.error
+                      ? "border border-missing/40 bg-missing/10 text-missing"
+                      : "rounded-bl-md bg-card text-foreground",
+                )}
+              >
+                {m.role === "assistant" ? (
+                  <ReactMarkdown components={markdownComponents}>{m.content}</ReactMarkdown>
+                ) : (
+                  m.content
+                )}
+                {m.draft ? <div className="mt-2"><DraftCard open={m.draft} end={m.end} onChange={(draft) => update(m.id, { draft })} onEnd={(end) => update(m.id, { end })} /></div> : null}
+                {m.href ? <Link href={m.href} className="mt-1 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-2">{t("draft.openStock")}</Link> : null}
+                {m.plan ? <div className="mt-2"><PlanCard saved={m.plan} /></div> : null}
               </div>
-            ))}
+            </div>
+          ))}
 
-            {pending ? (
-              <div className="flex justify-start">
-                <div className="rounded-2xl rounded-bl-md bg-card px-4 py-3 text-sm text-muted-foreground" role="status">{t("assistant.thinking")}</div>
-              </div>
-            ) : null}
-            {next ? <p className="justify-self-end rounded-2xl rounded-br-md border border-dashed border-voice px-4 py-3 text-base">{next}</p> : null}
-          </div>
-        )}
+          {pending ? (
+            <div className="flex justify-start">
+              <div className="rounded-2xl rounded-bl-md bg-card px-4 py-3 text-sm text-muted-foreground" role="status">{t("assistant.thinking")}</div>
+            </div>
+          ) : null}
+          {next ? <p className="justify-self-end rounded-2xl rounded-br-md border border-dashed border-voice px-4 py-3 text-base">{next}</p> : null}
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mx-auto flex w-full max-w-2xl items-end gap-2 border-t border-border pt-3">
+      <form onSubmit={handleSubmit} className="sticky bottom-[var(--menu-height)] mx-auto flex w-full max-w-2xl items-end gap-2 border-t border-border bg-background pt-3">
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}

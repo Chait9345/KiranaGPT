@@ -4,7 +4,7 @@ import { users } from "../bench/seed.mjs";
 
 test.beforeEach(() => bench("reset"));
 
-test.describe("Quick Sell", () => {
+test.describe("Sell", () => {
   test("shows all six products and matches the stock value on the dashboard", async ({ page }) => {
     await signIn(page, "audit");
     await expect(page.getByText("₹13,400")).toBeVisible();
@@ -138,7 +138,7 @@ test.describe("screens that read sales", () => {
     await bench("fail", { match: "GET /rest/v1/khatabook", times: 5 });
     await page.goto("/dashboard");
     await expect(page.getByRole("alert").filter({ hasText: "Could not load udhaar" })).toBeVisible();
-    for (const label of ["Total Credit (Udhaar)", "Active Debtors"]) {
+    for (const label of ["Udhaar to collect", "Customers who owe"]) {
       await expect(page.getByText(label, { exact: true }).locator("..").getByText("–", { exact: true })).toBeVisible();
     }
     await expect(page.getByText("Sales Today", { exact: true }).locator("..").getByText("₹140", { exact: true })).toBeVisible();
@@ -148,7 +148,7 @@ test.describe("screens that read sales", () => {
 test.describe("stock and customer forms", () => {
   test("a blank or negative stock box is refused and nothing is wiped", async ({ page }) => {
     await signIn(page, "audit", "/inventory");
-    await page.getByRole("row", { name: /Soap/ }).getByRole("button", { name: /Quick Edit/ }).click();
+    await page.getByRole("row", { name: /Soap/ }).getByRole("button", { name: /^Edit/ }).click();
     for (const bad of ["", "-3"]) {
       await page.getByLabel("Stock Level").fill(bad);
       await page.getByRole("button", { name: "Save Changes" }).click();
@@ -158,9 +158,9 @@ test.describe("stock and customer forms", () => {
     expect(soap.n).toBe(6);
   });
 
-  test("Quick Add keeps what was typed when saving fails", async ({ page }) => {
+  test("Add item keeps what was typed when saving fails", async ({ page }) => {
     await signIn(page, "audit", "/inventory");
-    await page.getByRole("button", { name: "Quick Add" }).click();
+    await page.getByRole("button", { name: "Add item" }).click();
     await page.getByLabel("Item Name").fill("Dal 1 kg");
     await page.getByLabel("Stock Level").fill("12");
     await page.getByLabel("Unit", { exact: true }).selectOption("pcs");
@@ -176,16 +176,16 @@ test.describe("stock and customer forms", () => {
     await expect(page.getByRole("cell", { name: "Dal 1 kg", exact: true })).toBeVisible();
   });
 
-  test("Add Customer shows an error in place and keeps the form", async ({ page }) => {
+  test("Add customer shows an error in place and keeps the form", async ({ page }) => {
     await signIn(page, "audit", "/ledger");
-    await page.getByRole("button", { name: "Add Customer" }).first().click();
+    await page.getByRole("button", { name: "Add customer" }).first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Name").fill("Esha Sample");
-    await dialog.getByLabel("Initial Debt").fill("-50");
+    await dialog.getByLabel("Udhaar so far").fill("-50");
     await dialog.getByRole("button", { name: "Save Customer" }).click();
     await expect(dialog.getByRole("alert")).toBeVisible();
     await expect(dialog.getByLabel("Name")).toHaveValue("Esha Sample");
-    await dialog.getByLabel("Initial Debt").fill("50");
+    await dialog.getByLabel("Udhaar so far").fill("50");
     await dialog.getByRole("button", { name: "Save Customer" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Esha Sample.*₹50/ })).toBeVisible();

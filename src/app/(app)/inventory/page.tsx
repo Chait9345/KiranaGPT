@@ -3,10 +3,11 @@ import { redirect } from "next/navigation";
 
 import { InventoryClient } from "@/components/features/InventoryClient";
 import { InventoryQuickAdd } from "@/components/features/InventoryQuickAdd";
-import { secondaryButton } from "@/components/ui/button-styles";
+import { headButton, PageHead } from "@/components/ui/page-head";
 import { getTranslate } from "@/lib/i18n/server";
 import { readStock } from "@/lib/shop-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const supabase = await createSupabaseServerClient();
@@ -20,16 +21,12 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{t("inventory.actionCenter")}</p>
-          <h1 className="text-xl font-semibold tracking-tight">{t("inventory.title")}</h1>
-        </div>
+      <PageHead title={t("nav.stock")} side={
         <div className="flex items-center gap-2">
-          <Link href="/inventory/setup" className={secondaryButton}>{t("setup.open")}</Link>
+          <Link href="/inventory/setup" className={cn(headButton, "border border-on-deep bg-transparent text-white")}>{t("setup.open")}</Link>
           <InventoryQuickAdd />
         </div>
-      </div>
+      } />
 
       {/* A voice command can come while this screen is open, so it starts fresh. */}
       <InventoryClient key={String((await searchParams).at ?? "")} rows={rows} />

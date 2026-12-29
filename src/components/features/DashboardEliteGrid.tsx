@@ -9,6 +9,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { ShopScene } from "@/components/shop/ShopScene";
 import { ToDoList } from "@/components/features/ToDoList";
 import { FormError } from "@/components/ui/field";
+import { PageHead } from "@/components/ui/page-head";
 import { leaveDemoShop } from "@/lib/actions/demo";
 import { forgetDrafts } from "@/lib/draft-store";
 import { rupees } from "@/lib/money";
@@ -76,6 +77,17 @@ export function DashboardEliteGrid(props: {
 
   return (
     <div className="grid gap-4">
+      <PageHead title={t("nav.home")}>
+        <div className="mt-2">
+          <ShopScene name={props.shopName} pins={[
+            { href: "/bills", label: t("dashboard.salesToday"), value: sales ? rupees(sales.total) : "–" },
+            { href: "/inventory?lowStock=1", label: t("dashboard.lowStock"), value: stock ? String(stock.low) : "–", look: Boolean(stock?.low) },
+            { href: "/ledger", label: t("insights.outstanding"), value: credit ? rupees(credit.outstanding) : "–" },
+            { href: "/receive", label: t("home.goodsDue"), value: props.goodsDue === null ? "–" : String(props.goodsDue), look: Boolean(props.goodsDue) },
+          ]} />
+        </div>
+        {sales ? <p className="mt-4 text-center text-sm text-on-deep">{t("insights.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</p> : null}
+      </PageHead>
       <motion.div variants={container} initial="hidden" animate="show" className="grid gap-4">
         <FormError>{stock ? null : t("dashboard.stockFailed")}</FormError>
         <FormError>{credit ? null : t("dashboard.customersFailed")}</FormError>
@@ -116,7 +128,7 @@ export function DashboardEliteGrid(props: {
                 className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
               >
                 <Camera className="h-4 w-4" />
-                {t("dashboard.scanSupplierNote")}
+                {t("receive.new")}
               </Link>
               <Link
                 href="/ledger?addCustomer=1"
@@ -128,17 +140,6 @@ export function DashboardEliteGrid(props: {
             </div>
           </CardShell>
         ) : null}
-
-        <motion.section variants={item} aria-labelledby="home-title" className="-mx-4 bg-primary px-4 pb-6 pt-4 text-white first:-mt-5 md:mx-0 md:first:mt-0 md:rounded-3xl md:pt-6">
-          <h1 id="home-title" className="mb-3 text-lg font-semibold tracking-tight">{t("dashboard.title")}</h1>
-          <ShopScene name={props.shopName} pins={[
-            { href: "/bills", label: t("dashboard.salesToday"), value: sales ? rupees(sales.total) : "–" },
-            { href: "/inventory?lowStock=1", label: t("dashboard.lowStock"), value: stock ? String(stock.low) : "–", look: Boolean(stock?.low) },
-            { href: "/ledger", label: t("dashboard.totalCredit"), value: credit ? rupees(credit.outstanding) : "–" },
-            { href: "/receive", label: t("home.goodsDue"), value: props.goodsDue === null ? "–" : String(props.goodsDue), look: Boolean(props.goodsDue) },
-          ]} />
-          {sales ? <p className="mt-4 text-center text-sm text-on-deep">{t("insights.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</p> : null}
-        </motion.section>
 
         {props.outlook}
 
@@ -187,7 +188,7 @@ export function DashboardEliteGrid(props: {
                 href="/ledger"
                 className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-semibold text-foreground"
               >
-                {t("dashboard.openUdhaarBook")}
+                {t("todo.go.udhaar")}
               </Link>
             </div>
           </CardShell>

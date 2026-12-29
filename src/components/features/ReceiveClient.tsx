@@ -129,7 +129,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
     await match();
   }
 
-  // A photo taken with Smart Scan on the Inventory screen.
+  // A photo handed over by another screen.
   const readHandedOver = React.useEffectEvent(() => {
     const photo = billPhoto.take();
     if (photo) void read(async () => photo);
@@ -257,10 +257,7 @@ export function ReceiveClient({ owner, products, suppliers }: { owner: string; p
 
   return (
     <div data-receive className="mx-auto grid w-full max-w-2xl gap-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">{t("receive.new")}</h1>
-        <button type="button" onClick={() => setClearing(true)} className="min-h-11 text-sm font-semibold text-primary underline underline-offset-2">{t("receive.startOver")}</button>
-      </div>
+      <PageHead title={t("receive.new")} side={<button type="button" onClick={() => setClearing(true)} className="min-h-11 text-sm font-semibold underline underline-offset-4">{t("receive.startOver")}</button>} />
 
       <section className="grid gap-3">
         {header("supplier", t("receive.supplier"), { list: "known-suppliers" })}

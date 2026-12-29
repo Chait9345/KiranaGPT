@@ -88,7 +88,7 @@ test("when several items fit, all are shown and none is picked", async ({ page }
   await meant("add_stock", "चीनी", "sugar", 5, "kg");
   await say(page, "5 किलो चीनी जोड़ो");
   await expect(toast(page)).toContainText("3 items fit");
-  await expect(page.getByPlaceholder("Search inventory...")).toHaveValue("sugar");
+  await expect(page.getByPlaceholder("Search stock")).toHaveValue("sugar");
   await expect(page.getByRole("row", { name: /Sugar/ })).toHaveCount(3);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await meant("check_stock", "मोमबत्ती", "candle");
@@ -107,7 +107,7 @@ test("a spoken question goes to the assistant and is answered, also when it is a
   await say(page, "aaj kitni bikri hui");
   await expect(page.getByText("Nothing sold yet.")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Ask about your shop")).toBeVisible(); // not asked again
+  await expect(page.getByRole("button", { name: "What's low in stock?" })).toBeVisible(); // an empty chat: not asked again
 });
 
 test("a blocked microphone, a busy AI and unclear words are explained", async ({ page }) => {
@@ -134,7 +134,7 @@ test("an answer that comes after signing out does nothing", async ({ page }) => 
   await signIn(page, "audit");
   await bench("ai", { replies: [{ delay: 2500, content: { a_action: "check_stock", b_item: "rice", c_item_in_english: "rice", d_item_in_english_letters: "rice", e_quantity: null, f_unit: null } }] });
   await say(page, "chawal kitna hai");
-  await page.getByRole("button", { name: "Sign Out" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL("**/sign-in");
   await page.waitForTimeout(3000);
   await expect(page.getByText(/Rice|in stock/)).toHaveCount(0);

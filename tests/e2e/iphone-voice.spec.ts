@@ -95,7 +95,7 @@ test("a blocked microphone, a busy service and leaving the page are handled", as
   expect(await heard()).toHaveLength(2); // both models were tried
   await speak(page).click();
   await expect(toast(page)).toContainText("tap Speak again");
-  await page.getByRole("button", { name: "Sign Out" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL("**/sign-in");
   await micOff(page);
 });

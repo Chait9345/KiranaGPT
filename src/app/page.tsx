@@ -10,13 +10,13 @@ import { ShopImage } from "@/components/shop/ShopScene";
 import { LanguageToggle } from "@/components/shell/LanguageToggle";
 
 const features = [
-  { icon: Receipt, title: "landing.pos", description: "landing.posText" },
-  { icon: Camera, title: "landing.scan", description: "landing.scanText" },
-  { icon: BookOpenText, title: "landing.udhaar", description: "landing.udhaarText" },
+  { icon: Receipt, title: "nav.sell", description: "landing.posText" },
+  { icon: Camera, title: "receive.title", description: "landing.scanText" },
+  { icon: BookOpenText, title: "ledger.title", description: "landing.udhaarText" },
   { icon: ScanBarcode, title: "landing.barcode", description: "landing.barcodeText" },
-  { icon: BarChart3, title: "landing.insights", description: "landing.insightsText" },
+  { icon: BarChart3, title: "nav.dimaagAi", description: "landing.insightsText" },
   { icon: Mic, title: "landing.voice", description: "landing.voiceText" },
-  { icon: MessageCircle, title: "landing.ask", description: "landing.askText" },
+  { icon: MessageCircle, title: "nav.ask", description: "landing.askText" },
 ] as const;
 
 const button = "inline-flex min-h-12 items-center justify-center rounded-xl px-5 text-sm font-semibold";

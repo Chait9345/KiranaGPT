@@ -24,7 +24,7 @@ export default async function SetupPage() {
   }).sort((a, b) => Number(Boolean(a.cost && (a.daily || a.sales !== null))) - Number(Boolean(b.cost && (b.daily || b.sales !== null))) || a.name.localeCompare(b.name));
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4">
-      <PageHead title={t("setup.title")} hint={t("setup.hint")} back={{ href: "/inventory", label: t("inventory.title") }} />
+      <PageHead title={t("setup.title")} hint={t("setup.hint")} back={{ href: "/inventory", label: t("nav.stock") }} />
       {rows ? <SetupClient rows={rows} /> : <FormError>{t("error.shopData")}</FormError>}
     </div>
   );

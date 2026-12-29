@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { secondaryButton } from "@/components/ui/button-styles";
 import { FormError, inputClass } from "@/components/ui/field";
+import { PageHead } from "@/components/ui/page-head";
 import { billFields, toSavedBill } from "@/lib/bills";
 import { getTranslate } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
@@ -39,7 +40,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="grid gap-4">
-      <h1 className="text-xl font-semibold tracking-tight">{t("bill.list")}</h1>
+      <PageHead title={t("bill.list")} />
 
       <form className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <label className="grid gap-1 text-sm font-medium">{t("bill.findNumber")}<input name="no" inputMode="numeric" defaultValue={no ?? ""} className={input} /></label>

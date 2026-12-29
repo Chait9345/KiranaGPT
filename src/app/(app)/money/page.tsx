@@ -6,6 +6,7 @@ import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { ShopPicture } from "@/components/shop/ShopPicture";
 import { panel, textButton } from "@/components/ui/button-styles";
 import { FormError } from "@/components/ui/field";
+import { PageHead } from "@/components/ui/page-head";
 import { getTranslate } from "@/lib/i18n/server";
 import { rupees, sumRupees } from "@/lib/money";
 import { readMoneyData, readProfit } from "@/lib/money-data";
@@ -56,10 +57,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-4">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{t("money.title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("money.hint")}</p>
-      </div>
+      <PageHead title={t("money.title")} hint={t("money.hint")} />
       <nav aria-label={t("money.title")} className="flex gap-1 rounded-xl bg-muted">
         {(Object.keys(RANGES) as Array<keyof typeof RANGES>).map((key) => (
           <Link key={key} href={`/money?days=${key}`} prefetch={false} aria-current={key === range ? "page" : undefined}

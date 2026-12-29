@@ -73,7 +73,7 @@ for (const [fault, message] of [["NotAllowedError", /Camera access is blocked/],
     await expect(scanner(page).getByRole("alert")).toContainText(message);
     await page.keyboard.press("Escape");
     await expect(scanner(page)).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Quick Sell" })).toBeVisible(); // not the error page
+    await expect(page.getByRole("heading", { name: "Sell", level: 1 })).toBeVisible(); // not the error page
 
     await openScanner(page);
     await typeCode(page, "8901030865275");
@@ -236,18 +236,18 @@ test("a failed check says so and can be repeated, and a late answer after closin
   await expect(cart(page).getByText("Salt 1 kg")).toHaveCount(0);
 });
 
-test("Quick Add warns when the shop already sells that barcode", async ({ page }) => {
+test("Add item warns when the shop already sells that barcode", async ({ page }) => {
   await signIn(page, "audit", "/inventory");
-  await page.getByRole("button", { name: "Quick Add" }).click();
+  await page.getByRole("button", { name: "Add item" }).click();
   await page.getByLabel("Barcode (optional)").fill("8901030865275");
   await page.getByLabel("Item Name").click();
   await expect(page.getByText("You already sell this barcode: Soap, 6 in stock.", { exact: false })).toBeVisible();
 });
 
-test("scanning inside Quick Add fills the barcode and keeps the typed form", async ({ page }) => {
+test("scanning inside Add item fills the barcode and keeps the typed form", async ({ page }) => {
   const errors = watchErrors(page);
   await signIn(page, "audit", "/inventory");
-  await page.getByRole("button", { name: "Quick Add" }).click();
+  await page.getByRole("button", { name: "Add item" }).click();
   await page.getByLabel("Item Name").fill("Neem soap");
   await page.getByLabel("Stock Level").fill("7");
   await page.getByLabel("Selling price").fill("31.50");

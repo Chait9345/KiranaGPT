@@ -11,7 +11,7 @@ const app = "http://127.0.0.1:3100", owner = users.empty.id, BILLS_A_DAY = 60, C
 const middle = (list, q = 0.5) => Math.round([...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.ceil(list.length * q) - 1)]);
 const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN });
 
-console.log("| Items | Bills in 90 days | Type a name to search | Find by barcode | Save a bill | What to buy (whole shop) | Make a ₹20,000 plan | Profit and money | Dashboard | Requests to the database for a plan |\n|---|---|---|---|---|---|---|---|---|---|");
+console.log("| Items | Bills in 90 days | Type a name to search | Find by barcode | Save a bill | What to buy (whole shop) | Make a ₹20,000 plan | Profit and money | Home | Requests to the database for a plan |\n|---|---|---|---|---|---|---|---|---|---|");
 for (const products of process.argv.slice(2).map(Number)) {
   await bench("reset");
   await sql(`insert into public.inventory (owner_id, item_name, stock_level, price_per_unit, unit_type, barcode)
@@ -45,7 +45,7 @@ for (const products of process.argv.slice(2).map(Number)) {
   const plan = await timed(async () => { version++; await page.getByRole("button", { name: /Make the plan|Work it out again/ }).click(); await page.getByText(new RegExp(`^Version ${version},`)).waitFor(); }, 3);
   const requests = Math.round(((await bench("calls")).length - before) / 3);
   const money = await load("/money", "Gross profit");
-  const home = await load("/dashboard", "Dashboard");
+  const home = await load("/dashboard", "Sales Today");
   console.log(`| ${products.toLocaleString("en-IN")} | ${(90 * BILLS_A_DAY).toLocaleString("en-IN")} | ${search} | ${scan} | ${save} | ${buy} | ${plan} | ${money} | ${home} | ${requests} |`);
   await page.context().close();
 }

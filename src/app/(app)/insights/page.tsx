@@ -91,7 +91,7 @@ export default async function InsightsPage() {
   if (!items || !customers || !bills) {
     return (
       <div className="grid gap-4">
-        <PageHead title={t("insights.title")} />
+        <PageHead title={t("nav.dimaagAi")} />
         <FormError>{t("error.shopData")}</FormError>
       </div>
     );
@@ -102,7 +102,7 @@ export default async function InsightsPage() {
 
   return (
     <div className="grid gap-4">
-      <PageHead title={t("insights.title")} hint={t("insights.description")} />
+      <PageHead title={t("nav.dimaagAi")} hint={t("insights.description")} />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <DayCard label={t("insights.today")} sales={salesBetween(bills, istDayStart(now))} t={t} />
             <DayCard label={t("insights.yesterday")} sales={salesBetween(bills, istDayStart(now, 1), istDayStart(now))} t={t} />
@@ -145,7 +145,7 @@ export default async function InsightsPage() {
           </section>
 
           <section className="rounded-2xl bg-card p-4">
-            <h2 className="text-lg font-semibold">{t("insights.dimaagAi")}</h2>
+            <h2 className="text-lg font-semibold">{t("insights.first")}</h2>
             {complete ? null : <div className="mt-3"><FormError>{t("error.shopData")}</FormError></div>}
             {todos.length ? (
               // The numbers above show at once. Only this part waits for the AI.

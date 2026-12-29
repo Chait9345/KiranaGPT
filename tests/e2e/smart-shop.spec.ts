@@ -54,7 +54,7 @@ test("UPI shows the exact amount as a QR, and saves only after the owner says th
 
 test("a new item with a buying price shows its profit from the first sale, and what is really left", async ({ page }) => {
   await signIn(page, "audit", "/inventory");
-  await page.getByRole("button", { name: "Quick Add" }).click();
+  await page.getByRole("button", { name: "Add item" }).click();
   await page.getByLabel("Item Name").fill("Poha");
   await page.getByLabel("Stock Level").fill("10");
   await page.getByLabel("Unit", { exact: true }).selectOption("other");

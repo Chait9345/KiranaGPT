@@ -14,6 +14,7 @@ import { useCatalog } from "@/components/features/useCatalog";
 import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { FormError, inputClass } from "@/components/ui/field";
+import { PageHead } from "@/components/ui/page-head";
 import { saveButton, secondaryButton } from "@/components/ui/button-styles";
 import { checkoutPos, findSale, type CheckoutError } from "@/lib/actions/pos";
 import type { PaymentMethod, SavedBill } from "@/lib/bills";
@@ -155,12 +156,11 @@ export function PosClient({ owner, shop, items, customers, initialCustomer, init
 
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight">{t("pos.title")}</h1>
-        <Link href="/bills" className="inline-flex min-h-12 items-center gap-2 px-2 text-sm font-semibold text-primary">
+      <PageHead className="pb-8 pt-1" title={t("nav.sell")} side={
+        <Link href="/bills" className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-semibold">
           <ReceiptText className="h-5 w-5" aria-hidden="true" />{t("bill.list")}
         </Link>
-      </div>
+      } />
 
       <SellScanner
         open={scannerOpen} onOpenChange={setScannerOpen} stock={items} inCart={inCart}

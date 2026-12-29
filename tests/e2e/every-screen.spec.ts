@@ -66,7 +66,7 @@ test("@phone every screen and window: all in Hindi, nothing too wide, and usable
   await page.locator("header button").first().click();
   await check("menu");
   await close();
-  await page.locator("[data-floating] button").last().click();
+  await page.getByRole("button", { name: "विकल्प खोलें" }).click();
   await check("quick actions");
 
   await open("/pos");
@@ -101,8 +101,8 @@ test("@phone every screen and window: all in Hindi, nothing too wide, and usable
   await close();
 
   await open("/inventory");
-  await page.getByRole("button", { name: "जल्दी जोड़ें" }).click();
-  await check("quick add");
+  await page.getByRole("button", { name: "सामान जोड़ें" }).click();
+  await check("add item");
   await close();
   await page.locator("main button:has(svg.lucide-pencil)").first().click();
   await check("edit item");

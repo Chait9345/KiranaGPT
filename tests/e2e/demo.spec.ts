@@ -96,6 +96,6 @@ test("चावल, chawal and rice all find Rice when selling and in the stock 
     await expect(page.getByRole("region", { name: "Products" }).getByRole("button", { name: /Soap/ })).toHaveCount(0);
   }
   await page.goto("/inventory");
-  await page.getByPlaceholder("Search inventory...").fill("चीनी");
+  await page.getByPlaceholder("Search stock").fill("चीनी");
   await expect(page.getByRole("row", { name: /Sugar/ })).toHaveCount(3);
 });
