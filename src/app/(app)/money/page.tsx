@@ -129,6 +129,7 @@ export default async function MoneyPage({ searchParams }: { searchParams: Promis
             <dl className="grid gap-2 text-sm">
               <div className="flex justify-between gap-3"><dt>{t("money.inStock")}</dt><dd className="text-base font-semibold tabular-nums">{rupees(worth.worth)}</dd></div>
               <div className="flex justify-between gap-3 text-muted-foreground"><dt>{t("money.slowPart")}</dt><dd className="tabular-nums">{rupees(slowWorth)}</dd></div>
+              <div className="flex justify-between gap-3 text-muted-foreground"><dt>{t("money.atSellingPrices")}</dt><dd className="tabular-nums">{rupees(data.sellingValue)}</dd></div>
               <div className="flex justify-between gap-3"><dt>{t("money.inUdhaar")}</dt><dd className="text-base font-semibold tabular-nums">{rupees(data.outstanding)}</dd></div>
             </dl>
             {worth.unknown ? <p className="text-xs font-medium text-check">{t("money.inStockUnknown", { n: worth.unknown })}</p> : null}

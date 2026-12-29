@@ -107,7 +107,7 @@ test("the customer list never sends full phone numbers to the browser", async ({
   const response = await page.goto("/ledger");
   expect(await response!.text()).not.toMatch(/98765\s?43210/);
   await expect(page.getByText("•••• 3210")).toBeVisible();
-  await page.getByPlaceholder("Search name or last 4 digits").fill("3210");
+  await page.getByPlaceholder("Name or last 4 digits").fill("3210");
   await expect(page.getByRole("link", { name: /₹/ })).toHaveCount(1);
 });
 

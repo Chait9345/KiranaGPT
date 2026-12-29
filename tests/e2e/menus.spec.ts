@@ -38,10 +38,21 @@ test("nothing slides in for people who asked their phone for less motion", async
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.emulateMedia({ reducedMotion });
     await page.goto("/dashboard");
-    await expect(page.locator("main").getByText("Live Feed")).toBeVisible();
+    await expect(page.locator("main").getByText("Recent bills")).toBeVisible();
     await page.waitForTimeout(1200);
-    const slid = await page.evaluate(() => (window as unknown as { sliding: number }).sliding > 0);
-    expect(slid, reducedMotion).toBe(reducedMotion === "no-preference");
+    const slid = () => page.evaluate(() => (window as unknown as { sliding: number }).sliding > 0);
+    expect(await slid(), "Home stands still for everybody").toBe(false);
+
+    await page.goto("/inventory"); // here the rows that come back slide in
+    const search = page.getByPlaceholder("Search stock");
+    await search.fill("soap");
+    await expect(page.locator("main").getByText("Salt").filter({ visible: true })).toHaveCount(0);
+    await page.waitForTimeout(600); // the rows that left have faded out
+    await page.evaluate(() => { (window as unknown as { sliding: number }).sliding = 0; });
+    await search.fill("");
+    await expect(page.locator("main").getByText("Salt").filter({ visible: true }).first()).toBeVisible();
+    await page.waitForTimeout(600);
+    expect(await slid(), reducedMotion).toBe(reducedMotion === "no-preference");
   }
 });
 

@@ -5,10 +5,14 @@ import { users } from "../bench/seed.mjs";
 test.beforeEach(() => bench("reset"));
 
 test.describe("Sell", () => {
-  test("shows all six products and matches the stock value on the dashboard", async ({ page }) => {
+  test("shows all six products and matches the stock value on Profit and money", async ({ page }) => {
     await signIn(page, "audit");
-    await expect(page.getByText("₹13,400")).toBeVisible();
     await expect(page.getByText("₹3,000")).toBeVisible();
+    await page.goto("/money");
+    await expect(page.getByText("Stock at selling prices", { exact: true }).locator("..").getByText("₹13,400", { exact: true })).toBeVisible();
+    await page.goto("/ledger");
+    await expect(page.getByText("₹3,000").first()).toBeVisible();
+    await expect(page.getByText("Customers who owe: 3", { exact: true })).toBeVisible();
     await page.goto("/pos");
     await expect(page.getByRole("button", { name: /Stock: \d+/ })).toHaveCount(6);
     await expect(page.getByRole("button", { name: /Sugar/ })).toHaveCount(3);
@@ -138,10 +142,14 @@ test.describe("screens that read sales", () => {
     await bench("fail", { match: "GET /rest/v1/khatabook", times: 5 });
     await page.goto("/dashboard");
     await expect(page.getByRole("alert").filter({ hasText: "Could not load udhaar" })).toBeVisible();
-    for (const label of ["Udhaar to collect", "Customers who owe"]) {
-      await expect(page.getByText(label, { exact: true }).locator("..").getByText("–", { exact: true })).toBeVisible();
-    }
+    await expect(page.getByText("Udhaar to collect", { exact: true }).locator("..").getByText("–", { exact: true })).toBeVisible();
     await expect(page.getByText("Sales Today", { exact: true }).locator("..").getByText("₹140", { exact: true })).toBeVisible();
+
+    // The number of customers who owe is on Udhaar now, and it is not shown as zero there either.
+    await bench("fail", { match: "GET /rest/v1/khatabook", times: 5 });
+    await page.goto("/ledger");
+    await expect(page.getByRole("alert").filter({ hasText: "couldn't load your shop's data" })).toBeVisible();
+    await expect(page.getByText(/Customers who owe/)).toHaveCount(0);
   });
 });
 

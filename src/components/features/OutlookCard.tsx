@@ -2,7 +2,7 @@ import { CalendarDays, Sparkles, TrendingDown } from "lucide-react";
 import Link from "next/link";
 
 import { SkyLine } from "@/components/features/OutlookPanel";
-import { secondaryButton } from "@/components/ui/button-styles";
+import { panel, secondaryButton } from "@/components/ui/button-styles";
 import { daysLeft } from "@/lib/forecast";
 import { getLocale, getTranslate } from "@/lib/i18n/server";
 import { outlookView } from "@/lib/outlook-view";
@@ -22,7 +22,7 @@ export async function OutlookCard({ owner }: { owner: string }) {
   const view = outlookView({ stock: data.stock, weather: data.weather, ideas: data.ideas, today: istDay(now), locale });
   const next = [...view.own, ...view.festivals].sort((a, b) => a.days - b.days)[0];
   return (
-    <section aria-labelledby="outlook-home" className="grid gap-3 rounded-2xl bg-card p-5">
+    <section aria-labelledby="outlook-home" className={panel}>
       <h2 id="outlook-home" className="flex items-center gap-2 text-lg font-semibold"><Sparkles className="h-5 w-5 text-primary" aria-hidden="true" />{t("outlook.home")}</h2>
       {known.length ? (
         <ul className="grid gap-1">
@@ -31,8 +31,8 @@ export async function OutlookCard({ owner }: { owner: string }) {
       ) : <p className="text-sm">{t("outlook.noHistory")}</p>}
       <SkyLine view={{ sky: view.sky }} hasCity={place !== null} />
       {next ? (
-        <div className="flex items-start gap-2 text-sm"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-          <span className="min-w-0"><span className="font-semibold">{t(next.days > 0 ? "outlook.in" : "outlook.now", { name: next.name, day: formatDay(next.from, t("lang")), days: next.days })}</span><span className="block text-muted-foreground">{next.goods.slice(0, 4).map((g) => g.name).join(", ")}</span></span></div>
+        <p className="flex items-start gap-2 text-sm font-semibold"><CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+          <span className="min-w-0 break-words">{t(next.days > 0 ? "outlook.in" : "outlook.now", { name: next.name, day: formatDay(next.from, t("lang")), days: next.days })}</span></p>
       ) : null}
       <Link href={known.length ? "/plan" : "/inventory/setup"} className={secondaryButton}>{t(known.length ? "outlook.toPlan" : "setup.title")}</Link>
     </section>

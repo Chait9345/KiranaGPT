@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
-import { Camera, Minus, Package, Plus, Receipt, UserPlus } from "lucide-react";
+import { Camera, Package, Receipt, UserPlus } from "lucide-react";
 
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { ShopScene } from "@/components/shop/ShopScene";
+import { ShopImage } from "@/components/shop/ShopScene";
 import { ToDoList } from "@/components/features/ToDoList";
+import { panel } from "@/components/ui/button-styles";
 import { FormError } from "@/components/ui/field";
 import { PageHead } from "@/components/ui/page-head";
 import { leaveDemoShop } from "@/lib/actions/demo";
@@ -15,42 +15,19 @@ import { forgetDrafts } from "@/lib/draft-store";
 import { rupees } from "@/lib/money";
 import type { SalesTotals } from "@/lib/shop-facts";
 import type { ToDoRow } from "@/lib/todo";
+import { cn } from "@/lib/utils";
 
-type TopDebtor = {
-  id: string;
-  name: string;
-  debt: number;
-};
+const notice = "rounded-2xl border border-primary/30 bg-primary/5 p-4";
+const more = "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-sm font-semibold text-primary";
 
-export type ActivityItem = {
-  id: string;
-  type: "inventory" | "customer";
-  title: string;
-  subtitle?: string;
-  amountText?: string;
-  timestampText?: string;
-};
-
-const container = {
-  hidden: { opacity: 0 },
-  show: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.08 } },
-} as const;
-
-const item = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: "easeOut" } },
-} as const;
-
-function CardShell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+/** One of today's numbers. It opens the screen the number comes from. */
+function Figure({ href, label, value, look, wide, children }: { href: string; label: string; value: string; /** Something here needs a look. */ look?: boolean; wide?: boolean; children?: React.ReactNode }) {
   return (
-    <motion.div
-      variants={item}
-      whileHover={{ scale: 1.01 }}
-      whileTap={{ scale: 0.99 }}
-      className={`relative overflow-hidden rounded-2xl border border-border bg-card p-5 ${className}`}
-    >
+    <Link href={href} prefetch={false} className={cn("min-h-14 rounded-xl border-l-4 bg-background px-3 py-2 text-foreground", look ? "border-voice" : "border-leaf", wide && "col-span-2")}>
+      <span className="block text-xs leading-snug text-muted-foreground">{label}</span>
+      <span className={cn("block break-words font-semibold leading-tight tabular-nums", wide ? "text-2xl" : "text-lg")}>{value}</span>
       {children}
-    </motion.div>
+    </Link>
   );
 }
 
@@ -58,225 +35,124 @@ export function DashboardEliteGrid(props: {
   /** Made-up goods and people, opened without signing up. */
   isDemo: boolean;
   shopName: string;
-  /** Deliveries with something still due. null when the read failed. */
+  /** Deliveries with something still due. null when the read failed, like the numbers below. */
   goodsDue: number | null;
   isNewShop: boolean;
-  /** null when the read failed. */
-  stock: { value: number; low: number } | null;
-  credit: { outstanding: number; debtors: number; top: TopDebtor[] } | null;
+  lowStock: number | null;
+  outstanding: number | null;
   /** Today, in shop time. */
   sales: SalesTotals | null;
   collected: { total: number; cash: number; upi: number } | null;
   todos: { first: ToDoRow[]; all: number; complete: boolean };
-  activity: ActivityItem[];
   outlook: React.ReactNode;
+  recentBills: React.ReactNode;
 }) {
   const { t } = useLocale();
-  const { stock, credit, sales, collected, todos } = props;
-  const maxDebt = Math.max(1, ...(credit?.top ?? []).map((d) => d.debt));
+  const { lowStock, outstanding, goodsDue, sales, collected, todos } = props;
 
   return (
-    <div className="grid gap-4">
-      <PageHead title={t("nav.home")}>
-        <div className="mt-2">
-          <ShopScene name={props.shopName} pins={[
-            { href: "/bills", label: t("dashboard.salesToday"), value: sales ? rupees(sales.total) : "–" },
-            { href: "/inventory?lowStock=1", label: t("dashboard.lowStock"), value: stock ? String(stock.low) : "–", look: Boolean(stock?.low) },
-            { href: "/ledger", label: t("insights.outstanding"), value: credit ? rupees(credit.outstanding) : "–" },
-            { href: "/receive", label: t("home.goodsDue"), value: props.goodsDue === null ? "–" : String(props.goodsDue), look: Boolean(props.goodsDue) },
-          ]} />
-        </div>
-        {sales ? <p className="mt-4 text-center text-sm text-on-deep">{t("insights.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</p> : null}
-      </PageHead>
-      <motion.div variants={container} initial="hidden" animate="show" className="grid gap-4">
-        <FormError>{stock ? null : t("dashboard.stockFailed")}</FormError>
-        <FormError>{credit ? null : t("dashboard.customersFailed")}</FormError>
-        <FormError>{sales && collected ? null : t("dashboard.salesFailed")}</FormError>
-        {props.isDemo ? (
-          <CardShell className="border-primary/30 bg-primary/5">
-            <h2 className="text-sm font-semibold tracking-tight">{t("demo.notice")}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{t("demo.noticeText")}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link href="/receive/new" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground">
-                <Camera className="h-4 w-4" aria-hidden="true" />
-                {t("demo.bill")}
-              </Link>
-              <Link href="/pos" className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground">
-                <Receipt className="h-4 w-4" aria-hidden="true" />
-                {t("demo.sell")}
-              </Link>
-              <form action={leaveDemoShop} onSubmit={forgetDrafts}>
-                <button type="submit" className="inline-flex min-h-12 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground">{t("demo.leave")}</button>
-              </form>
-            </div>
-          </CardShell>
-        ) : null}
-        {props.isNewShop ? (
-          <CardShell className="border-primary/30 bg-primary/5">
-            <div className="text-sm font-semibold tracking-tight">{t("dashboard.welcomeToKiranaGpt")}</div>
-            <div className="mt-1 text-sm text-muted-foreground">{t("dashboard.emptyShopMessage")}</div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link
-                href="/inventory?addItem=1"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
-              >
-                <Package className="h-4 w-4" />
-                {t("dashboard.addFirstItem")}
-              </Link>
-              <Link
-                href="/receive/new"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
-              >
-                <Camera className="h-4 w-4" />
-                {t("receive.new")}
-              </Link>
-              <Link
-                href="/ledger?addCustomer=1"
-                className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
-              >
-                <UserPlus className="h-4 w-4" />
-                {t("dashboard.addFirstCustomer")}
-              </Link>
-            </div>
-          </CardShell>
-        ) : null}
-
-        {props.outlook}
-
-        {props.isNewShop ? null : (
-          <div className="grid gap-4 lg:grid-cols-12">
-            <CardShell className="lg:col-span-7">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <h2 className="text-sm font-semibold tracking-tight">{t("dashboard.needsYou")}</h2>
-                  <div className="mt-1 text-xs text-muted-foreground">{t("dashboard.needsYouHint")}</div>
-                </div>
-                {todos.all > todos.first.length ? (
-                  <Link href="/insights" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-sm font-semibold text-primary">
-                    {t("dashboard.viewAll")} ({todos.all})
-                  </Link>
-                ) : null}
-              </div>
-              <div className="mt-4">
-                {todos.first.length ? <ToDoList rows={todos.first} />
-                  : todos.complete ? <div className="text-sm text-muted-foreground">{t("dashboard.nothingWaiting")}</div> : null}
-              </div>
-            </CardShell>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
-              <CardShell>
-                <div className="text-xs text-muted-foreground">{t("dashboard.collectedToday")}</div>
-                <div className="mt-2 text-2xl font-semibold tracking-tight">{collected ? rupees(collected.total) : "–"}</div>
-                {collected ? <div className="mt-2 text-xs text-muted-foreground">{t("dashboard.collectedSplit", { cash: rupees(collected.cash), upi: rupees(collected.upi) })}</div> : null}
-              </CardShell>
-            </div>
-          </div>
-        )}
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-          <CardShell className="sm:col-span-1 lg:col-span-5">
-            <div className="text-xs text-muted-foreground">{t("dashboard.totalStockValue")}</div>
-            <div className="mt-2 text-2xl font-semibold tracking-tight">{stock ? rupees(stock.value) : "–"}</div>
-            <div className="mt-2 text-xs text-muted-foreground">{t("dashboard.inventoryValuation")}</div>
-          </CardShell>
-
-          <CardShell className="sm:col-span-1 lg:col-span-7">
-            <div className="text-xs text-muted-foreground">{t("dashboard.activeDebtors")}</div>
-            <div className="mt-2 text-2xl font-semibold tracking-tight">{credit ? credit.debtors : "–"}</div>
-            <div className="mt-3">
-              <Link
-                href="/ledger"
-                className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-border bg-muted px-4 text-sm font-semibold text-foreground"
-              >
-                {t("todo.go.udhaar")}
-              </Link>
-            </div>
-          </CardShell>
-        </div>
-
-        <div className="grid gap-4 lg:grid-cols-12">
-          <CardShell className="lg:col-span-5">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-semibold tracking-tight">{t("dashboard.topDebtors")}</div>
-                <div className="mt-1 text-xs text-muted-foreground">{t("dashboard.highestOutstanding")}</div>
-              </div>
-              <Link href="/ledger" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">
-                {t("dashboard.viewAll")}
-              </Link>
-            </div>
-
-            <div className="mt-4 grid gap-3">
-              {credit?.top.length ? (
-                credit.top.map((d) => {
-                  const pct = Math.max(2, Math.round((d.debt / maxDebt) * 100));
-                  return (
-                    <div key={d.id || d.name} className="grid gap-1">
-                      <div className="flex items-center justify-between text-sm">
-                        <div className="truncate font-medium">{d.name || t("dashboard.customerFallback")}</div>
-                        <div className="font-semibold text-primary">{rupees(d.debt)}</div>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full bg-voice" style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  );
-                })
-              ) : credit ? (
-                <div className="text-sm text-muted-foreground">{t("dashboard.noDebtorsYet")}</div>
+    <div className="grid grid-cols-1 gap-4">
+      <PageHead title={t("nav.home")} className="max-md:pb-0">
+        <div className="mt-2 grid grid-cols-1 items-center md:grid-cols-2 md:gap-6">
+          <div className="grid grid-cols-2 gap-2">
+            <Link href="/pos" className="col-span-2 mb-1 inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-background px-4 text-lg font-semibold text-primary">
+              <Receipt className="h-5 w-5" aria-hidden="true" />
+              {t("sale.newSale")}
+            </Link>
+            <Figure wide href="/bills" label={t("dashboard.salesToday")} value={sales ? rupees(sales.total) : "–"}>
+              {sales ? <span className="mt-0.5 block text-xs text-muted-foreground">{t("insights.split", { cash: rupees(sales.cash), upi: rupees(sales.upi), udhaar: rupees(sales.udhaar) })}</span> : null}
+            </Figure>
+            <Figure wide href="/ledger" label={t("insights.outstanding")} value={outstanding === null ? "–" : rupees(outstanding)}>
+              {collected ? (
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  <span>{t("dashboard.collectedToday")}</span> <span className="font-semibold text-foreground">{rupees(collected.total)}</span>
+                  {collected.total > 0 ? <span className="block">{t("dashboard.collectedSplit", { cash: rupees(collected.cash), upi: rupees(collected.upi) })}</span> : null}
+                </span>
               ) : null}
-            </div>
-          </CardShell>
-
-          <CardShell className="lg:col-span-7">
-            <div className="text-sm font-semibold tracking-tight">{t("dashboard.liveFeed")}</div>
-            <div className="mt-1 text-xs text-muted-foreground">{t("dashboard.recentActivity")}</div>
-
-            <div className="mt-4">
-              <AnimatePresence initial={false}>
-                {props.activity.length ? (
-                  <div className="grid gap-2">
-                    {props.activity.map((a) => {
-                      const Icon = a.type === "inventory" ? Plus : Minus;
-                      const iconBg = a.type === "inventory" ? "bg-primary/10 text-primary" : "bg-missing/10 text-missing";
-
-                      return (
-                        <motion.div
-                          key={a.id}
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -6 }}
-                          transition={{ duration: 0.18 }}
-                          className="flex items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0"
-                        >
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className={`grid h-9 w-9 place-items-center rounded-xl ${iconBg}`}
-                              aria-hidden="true"
-                            >
-                              <Icon className="h-4 w-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <div className="truncate text-sm font-medium">{a.title}</div>
-                              <div className="mt-0.5 truncate text-xs text-muted-foreground">{a.subtitle ?? ""}</div>
-                            </div>
-                          </div>
-
-                          <div className="text-right">
-                            {a.amountText ? <div className="text-sm font-semibold">{a.amountText}</div> : null}
-                            <div className="text-xs text-muted-foreground">{a.timestampText ?? ""}</div>
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="text-sm text-muted-foreground">{t("dashboard.noActivityYet")}</div>
-                )}
-              </AnimatePresence>
-            </div>
-          </CardShell>
+            </Figure>
+            <Figure href="/inventory?lowStock=1" label={t("dashboard.lowStock")} value={lowStock === null ? "–" : String(lowStock)} look={Boolean(lowStock)} />
+            <Figure href="/receive" label={t("home.goodsDue")} value={goodsDue === null ? "–" : String(goodsDue)} look={Boolean(goodsDue)} />
+          </div>
+          {/* On a phone only the sign and the counter show, over the edge of the page, so the name stays large enough to read. */}
+          <div className="max-md:-mx-4 max-md:mt-3 max-md:aspect-[9/4] max-md:max-h-48 max-md:overflow-hidden">
+            <ShopImage name={props.shopName} sizes="(min-width: 48rem) 40vw, 115vw" className="max-md:-ml-[11%] max-md:w-[115%] max-[22.4rem]:-ml-[18%] max-[22.4rem]:w-[130%]" />
+          </div>
         </div>
-      </motion.div>
+      </PageHead>
+
+      <FormError>{lowStock === null ? t("dashboard.stockFailed") : null}</FormError>
+      <FormError>{outstanding === null ? t("dashboard.customersFailed") : null}</FormError>
+      <FormError>{sales && collected ? null : t("dashboard.salesFailed")}</FormError>
+      {props.isDemo ? (
+        <section className={notice}>
+          <h2 className="text-sm font-semibold tracking-tight">{t("demo.notice")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("demo.noticeText")}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link href="/receive/new" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground">
+              <Camera className="h-4 w-4" aria-hidden="true" />
+              {t("demo.bill")}
+            </Link>
+            <Link href="/pos" className="inline-flex min-h-12 items-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground">{t("demo.sell")}</Link>
+            <form action={leaveDemoShop} onSubmit={forgetDrafts}>
+              <button type="submit" className="inline-flex min-h-12 items-center rounded-xl border border-border bg-card px-3 text-sm font-medium text-foreground">{t("demo.leave")}</button>
+            </form>
+          </div>
+        </section>
+      ) : null}
+      {props.isNewShop ? (
+        <section className={notice}>
+          <div className="text-sm font-semibold tracking-tight">{t("dashboard.welcomeToKiranaGpt")}</div>
+          <div className="mt-1 text-sm text-muted-foreground">{t("dashboard.emptyShopMessage")}</div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Link
+              href="/inventory?addItem=1"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground"
+            >
+              <Package className="h-4 w-4" />
+              {t("dashboard.addFirstItem")}
+            </Link>
+            <Link
+              href="/receive/new"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
+            >
+              <Camera className="h-4 w-4" />
+              {t("receive.new")}
+            </Link>
+            <Link
+              href="/ledger?addCustomer=1"
+              className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground"
+            >
+              <UserPlus className="h-4 w-4" />
+              {t("dashboard.addFirstCustomer")}
+            </Link>
+          </div>
+        </section>
+      ) : null}
+
+      {props.isNewShop ? null : (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <section className={panel}>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold">{t("dashboard.needsYou")}</h2>
+                <div className="text-xs text-muted-foreground">{t("dashboard.needsYouHint")}</div>
+              </div>
+              {todos.all > todos.first.length ? <Link href="/insights" className={more}>{t("dashboard.viewAll")} ({todos.all})</Link> : null}
+            </div>
+            {todos.first.length ? <ToDoList rows={todos.first} />
+              : todos.complete ? <div className="text-sm text-muted-foreground">{t("dashboard.nothingWaiting")}</div> : null}
+          </section>
+          {props.outlook}
+        </div>
+      )}
+
+      <section aria-labelledby="recent-bills" className="grid grid-cols-1 gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="recent-bills" className="text-lg font-semibold">{t("dashboard.recentBills")}</h2>
+          <Link href="/bills" className={more}>{t("dashboard.viewAll")}</Link>
+        </div>
+        {props.recentBills}
+      </section>
     </div>
   );
 }

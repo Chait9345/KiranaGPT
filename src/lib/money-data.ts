@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { readCosts } from "@/lib/deliveries";
 import { readItemPlans, readPlanSettings, type PlanSettings } from "@/lib/plan-data";
 import { readCustomers, readStock } from "@/lib/shop-data";
-import { creditFacts, type Customer } from "@/lib/shop-facts";
+import { creditFacts, stockFacts, type Customer } from "@/lib/shop-facts";
 import { toProfit, type Batch, type ItemFacts, type MoneyItem, type Profit } from "@/lib/shop-money";
 
 export async function readProfit(db: SupabaseClient, from: Date, to: Date): Promise<Profit | null> {
@@ -28,7 +28,7 @@ export async function readBatches(db: SupabaseClient, owner: string): Promise<Ba
   }));
 }
 
-export type MoneyData = { items: MoneyItem[]; batches: Batch[]; settings: PlanSettings; customers: Customer[]; outstanding: number };
+export type MoneyData = { items: MoneyItem[]; batches: Batch[]; settings: PlanSettings; customers: Customer[]; outstanding: number; /** All stock at its selling prices. */ sellingValue: number };
 
 /** Null when any part could not be read, so nothing is shown as zero by mistake. */
 export async function readMoneyData(db: SupabaseClient, owner: string): Promise<MoneyData | null> {
@@ -38,7 +38,7 @@ export async function readMoneyData(db: SupabaseClient, owner: string): Promise<
   if (!stock || facts.error || !plans || !settings || !costs || !batches || !customers) return null;
   const known = facts.data as Record<string, ItemFacts>;
   return {
-    settings, batches, customers, outstanding: creditFacts(customers).outstanding,
+    settings, batches, customers, outstanding: creditFacts(customers).outstanding, sellingValue: stockFacts(stock).value,
     items: stock.map((i) => {
       const own = plans.get(i.id), f = known[i.id];
       return {
