@@ -8,7 +8,7 @@ import { panel, textButton } from "@/components/ui/button-styles";
 import { FormError } from "@/components/ui/field";
 import { How } from "@/components/ui/how";
 import { PageHead } from "@/components/ui/page-head";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { rupees, sumRupees } from "@/lib/money";
 import { readMoneyData, readProfit } from "@/lib/money-data";
 import { quantityText, toThousandths } from "@/lib/quantity";
@@ -16,6 +16,8 @@ import { datedStock, margins, slowStock, stockWorth, type Dated } from "@/lib/sh
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { istDay, istDayStart } from "@/lib/time";
 import { cn } from "@/lib/utils";
+
+export const generateMetadata = pageTitle("money.title");
 
 const RANGES = { today: 0, week: 6, month: 29 } as const;
 const number = "rounded-2xl bg-card p-4";

@@ -6,7 +6,7 @@ import { DashboardEliteGrid } from "@/components/features/DashboardEliteGrid";
 import { OutlookCard } from "@/components/features/OutlookCard";
 import { FormError } from "@/components/ui/field";
 import { billFields, toSavedBill } from "@/lib/bills";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { readShopNow } from "@/lib/read-todo";
 import { readShop } from "@/lib/shop";
 import { readBillsSince, readPaymentsSince } from "@/lib/shop-data";
@@ -14,6 +14,8 @@ import { collectedSince, creditFacts, salesBetween, stockFacts } from "@/lib/sho
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { istDayStart } from "@/lib/time";
 import { firstOnes, todoRow } from "@/lib/todo";
+
+export const generateMetadata = pageTitle("nav.home");
 
 export default async function DashboardPage() {
   const supabase = await createSupabaseServerClient();

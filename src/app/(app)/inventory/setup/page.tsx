@@ -3,9 +3,11 @@ import { redirect } from "next/navigation";
 import { SetupClient } from "@/components/features/SetupClient";
 import { FormError } from "@/components/ui/field";
 import { PageHead } from "@/components/ui/page-head";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { readPlanData } from "@/lib/plan-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("setup.title");
 
 export default async function SetupPage() {
   const db = await createSupabaseServerClient();

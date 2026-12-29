@@ -1,6 +1,7 @@
+import type { Metadata } from "next";
 import { cookies } from "next/headers";
 
-import { isLocale, translate, type Locale, type Translate } from "@/lib/i18n/dictionary";
+import { isLocale, translate, type Locale, type Translate, type TranslationKey } from "@/lib/i18n/dictionary";
 
 export const LOCALE_COOKIE = "locale";
 
@@ -16,3 +17,6 @@ export async function getTranslate(): Promise<Translate> {
   const locale = await getLocale();
   return (key, values) => translate(locale, key, values);
 }
+
+/** The words on the browser tab. Only fixed words: a name of a customer would stay in the phone's history. */
+export const pageTitle = (key: TranslationKey) => async (): Promise<Metadata> => ({ title: (await getTranslate())(key) });

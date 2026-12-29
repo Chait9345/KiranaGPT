@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { FormError } from "@/components/ui/field";
 import { signInWithPassword } from "@/lib/actions/auth";
 import { authMessage } from "@/lib/auth-message";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("auth.signIn");
 
 export default async function SignInPage({
   searchParams,

@@ -3,10 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { ItemPlanForm } from "@/components/features/PlanForms";
 import { GoodsPicture } from "@/components/shop/GoodsPicture";
 import { PageHead } from "@/components/ui/page-head";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { isId } from "@/lib/ids";
 import { readItemPlans } from "@/lib/plan-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("title.item");
 
 export default async function ItemPlanPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

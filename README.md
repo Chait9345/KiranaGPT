@@ -6,12 +6,13 @@ A shop app for Indian kirana (neighbourhood grocery) stores: stock, billing and 
 
 ## What it does today
 
-- **Quick Sell:** search, scan or tap items, then save a cash or udhaar sale. Prices come from the database, and stock, udhaar and the bill change together or not at all. The bill can be sent as a WhatsApp message.
-- **Stock manager:** add and edit items, low-stock filter (fewer than 5 left), barcodes.
+- **Home:** New sale, today's numbers, the jobs that need you, a short forecast and the latest bills.
+- **Sell:** search, scan or tap items, then save a cash, UPI or udhaar sale. On a phone, Cash and UPI are in the bar at the bottom, and a second tap saves. Prices come from the database, and stock, udhaar and the bill change together or not at all. The bill can be sent as a WhatsApp message.
+- **Stock:** add and edit items, low-stock filter (fewer than 5 left), barcodes.
 - **Barcode scanning:** EAN-13, EAN-8 and UPC-A with the phone camera, or typed by hand.
-- **Read a supplier bill:** take or upload a photo. AI fills a list for you to check. Anything unclear stays empty until you fill it in.
-- **Udhaar Book:** balances, credit limits and WhatsApp reminders you review before sending.
-- **Dimaag AI and Ask KiranaGPT:** suggestions and answers based on totals the app works out itself.
+- **Check a delivery:** take or upload a photo. AI fills a list for you to check. Anything unclear stays empty until you fill it in.
+- **Udhaar:** balances, credit limits and WhatsApp reminders you review before sending.
+- **Dimaag AI and Ask AI:** what to do first, and answers based on totals the app works out itself.
 - **Receive goods:** the bill is counted against what really came. Missing packs stay on a list until they come.
 - **What to buy:** "I have ₹5,000, what should I order?" A list worked out from sales, stock, buying prices and packs, with a reason for every line. [How it works and how good it is](docs/forecast-and-plan.md)
 - **Profit and money:** gross profit from real buying prices, money standing still, goods close to their date.

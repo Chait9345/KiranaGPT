@@ -1,7 +1,9 @@
 import Link from "next/link";
 
 import { ShopPicture } from "@/components/shop/ShopPicture";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
+
+export const generateMetadata = pageTitle("missing.title");
 
 export default async function NotFound() {
   const t = await getTranslate();

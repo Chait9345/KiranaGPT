@@ -70,7 +70,7 @@ Measured on **made-up shops**, 60 items per row, each forecast for 25 or so diff
 
 The whole app in a real browser on a small computer with 2 processor cores, made-up shops with 3,000 customers and 5,400 bills of 5 lines. Middle of 3 to 5 tries. Without internet travel time. Run it: `npm run eval:speed -- 500 2000 10000`
 
-| Items | Bills in 90 days | Type a name to search | Find by barcode | Save a bill | What to buy (whole shop) | Make a ₹20,000 plan | Profit and money | Dashboard | Requests to the database for a plan |
+| Items | Bills in 90 days | Type a name to search | Find by barcode | Save a bill | What to buy (whole shop) | Make a ₹20,000 plan | Profit and money | Home | Requests to the database for a plan |
 |---|---|---|---|---|---|---|---|---|---|
 | 500 | 5,400 | 306 ms (slowest 432) | 304 ms (slowest 310) | 145 ms (slowest 145) | 615 ms (slowest 690) | 891 ms (slowest 2313) | 437 ms (slowest 462) | 254 ms (slowest 538) | 12 |
 | 2,000 | 5,400 | 301 ms (slowest 432) | 300 ms (slowest 304) | 138 ms (slowest 138) | 945 ms (slowest 1181) | 910 ms (slowest 2334) | 480 ms (slowest 511) | 473 ms (slowest 528) | 16 |

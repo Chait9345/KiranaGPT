@@ -3,6 +3,8 @@
 // most visible UI text. Falls back to English for any missing key so
 // a partially-translated surface never renders blank/undefined text.
 
+import { fill } from "./fill.ts";
+
 export type Locale = "en" | "hi";
 
 export const locales: Locale[] = ["en", "hi"];
@@ -27,6 +29,11 @@ export const aiLanguageInstruction: Record<Locale, string> = {
 
 const en = {
   "lang": "en",
+
+  "title.customer": "One customer",
+  "title.delivery": "One delivery",
+  "title.item": "Buying one item",
+  "title.passbook": "Passbook",
 
   "auth.tagline": "Sign in to see your stock, udhaar and sales.",
   "auth.signIn": "Sign in",
@@ -156,7 +163,7 @@ const en = {
   "todo.low": "Only {n} left.",
   "todo.collect": "Collect from {name}",
   "todo.limit": "Owes {amount}. The limit is reached.",
-  "todo.quiet": "Owes {amount}. No bill or payment for {days} days.",
+  "todo.quiet": "Owes {amount}. No bill or payment for {days} {days|day|days}.",
   "todo.go.supplier": "Open delivery",
   "todo.go.cost": "Change price",
   "todo.go.stock": "Open item",
@@ -169,12 +176,8 @@ const en = {
 
   "landing.signIn": "Sign in",
   "landing.createAccount": "Create account",
-  "landing.heroTitle": "The operations app for your kirana store",
-  "landing.heroSubtitle": "Stock, selling and your customers' udhaar in one place - with a few AI shortcuts for the parts that usually mean typing things twice.",
-  "landing.heroNote":
-    "It's not just a chatbot - it's a full shop management app, and the \"GPT\" part is one feature among several: a chat assistant you can ask about your own stock and customers.",
-  "landing.getStarted": "Get started free",
-  "landing.haveAccount": "I already have an account",
+  "landing.heroTitle": "Bills, stock and udhaar in one app",
+  "landing.heroSubtitle": "Make bills, track stock, and see who owes you what, in English or Hindi.",
   "landing.builtFor": "Built for Indian kirana stores.",
   "landing.posText": "Make a bill in a tap, take cash, UPI or udhaar, and share it as a PDF on WhatsApp.",
   "landing.scanText": "Photograph a supplier's bill - AI reads the items, free packs and prices, and you count what came before it goes into stock.",
@@ -414,7 +417,7 @@ const en = {
   "receive.share": "Add this to what each item cost",
   "receive.suspicious": "That is a big difference. Check the amounts.",
   "receive.noSum": "Some amounts are empty, so they can't be compared with the bill total.",
-  "receive.ready": "{done} of {all} items ready",
+  "receive.ready": "{done} of {all} {all|item|items} ready",
   "receive.save": "Add to stock",
   "plan.title": "What to buy",
   "plan.hint": "Worked out from your sales, stock and prices. Nothing is ordered and stock does not change.",
@@ -442,11 +445,11 @@ const en = {
   "plan.copy": "Copy the list",
   "plan.copied": "Copied",
   "plan.version": "Version {n}, {when}",
-  "plan.why.sales": "About {n} sell in a day, from {days} days of sales. {left} left.",
-  "plan.why.few": "Only {days} days of sales so far, so this is a careful guess: about {n} in a day. {left} left.",
-  "plan.why.owner": "You said about {n} sell in a day. {left} left. Not from sales yet.",
+  "plan.why.sales": "About {n} {n|sells|sell} in a day, from {days} {days|day|days} of sales. {left} left.",
+  "plan.why.few": "Only {days} {days|day|days} of sales so far, so this is a careful guess: about {n} in a day. {left} left.",
+  "plan.why.owner": "You said about {n} {n|sells|sell} in a day. {left} left. Not from sales yet.",
   "plan.why.level": "{left} left. You want to order when fewer than your own limit are left.",
-  "plan.why.inbound": "{n} are still coming from the supplier and are already counted.",
+  "plan.why.inbound": "{n} {n|is|are} still coming from the supplier and {n|is|are} already counted.",
   "plan.why.urgent": "May run out before the next delivery.",
   "plan.why.essential": "Marked as a daily need.",
   "plan.why.loss": "It costs more than you sell it for. Look at the price first.",
@@ -463,11 +466,11 @@ const en = {
   "plan.lasts.title": "How long the stock will last",
   "plan.lasts.hint": "A guess from past sales. This is separate from the low stock warning, which starts below {n}.",
   "plan.lasts.range": "about {from} to {to} days",
-  "plan.lasts.one": "about {from} days",
-  "plan.lasts.more": "{from} days or more",
+  "plan.lasts.one": "about {from} {from|day|days}",
+  "plan.lasts.more": "{from} {from|day|days} or more",
   "plan.lasts.now": "Low now",
   "plan.lasts.risk": "May run out",
-  "plan.lasts.unknown": "For {n} items there are too few sales to say.",
+  "plan.lasts.unknown": "For {n} {n|item|items} there are too few sales to say.",
   "plan.lasts.none": "Nothing looks like running out soon.",
   "plan.item.title": "Buying {name}",
   "plan.item.hint": "Leave a box empty when you don't know. Your own estimate is only used until there are enough sales.",
@@ -519,26 +522,26 @@ const en = {
   "money.credit": "Supplier gave back {amount} for goods already sold. It is in the profit.",
   "money.blocked": "Where your money is",
   "money.inStock": "In stock, at what it cost",
-  "money.inStockUnknown": "{n} items are not in this, because their cost is not known.",
+  "money.inStockUnknown": "{n} {n|item is|items are} not in this, because {n|its|their} cost is not known.",
   "money.atSellingPrices": "Stock at selling prices",
   "money.sellingNote": "What it brings in if all of it is sold at today's prices. It is not profit, and not part of the amounts above.",
   "money.inUdhaar": "With customers, on udhaar",
   "money.slowPart": "Of the stock, not selling",
   "money.notAll": "Loans, rent and what you owe suppliers are not recorded here.",
   "money.slow": "Not selling",
-  "money.slowHint": "No sale for {n} days or more. New goods and seasonal ones are not counted. Think before buying more of these.",
-  "money.slowLine": "{n} in stock, last sold {days} days ago",
-  "money.neverLine": "{n} in stock, no sale in {days} days",
+  "money.slowHint": "No sale for {n} {n|day|days} or more. New goods and seasonal ones are not counted. Think before buying more of these.",
+  "money.slowLine": "{n} in stock, last sold {days} {days|day|days} ago",
+  "money.neverLine": "{n} in stock, no sale in {days} {days|day|days}",
   "money.slowNone": "Nothing is standing still.",
   "money.worth": "cost {amount}",
   "money.worthUnknown": "cost not known",
   "money.keep": "Seasonal, leave it",
   "money.dates": "Dates",
-  "money.expired": "Expired {days} days ago",
+  "money.expired": "Expired {days} {days|day|days} ago",
   "money.expiresToday": "Expires today",
-  "money.expires": "Expires in {days} days",
-  "money.bestPast": "Best before was {days} days ago. Look at it",
-  "money.bestSoon": "Best before in {days} days",
+  "money.expires": "Expires in {days} {days|day|days}",
+  "money.bestPast": "Best before was {days} {days|day|days} ago. Look at it",
+  "money.bestSoon": "Best before in {days} {days|day|days}",
   "money.datesNone": "No goods with a date that is near. Items without a date are not checked.",
   "money.cannotSell": "Cannot be sold any more.",
   "money.atRisk": "Cost of goods past or near their date: {amount}. It is a loss only if they are not sold.",
@@ -553,7 +556,7 @@ const en = {
   "money.loss": "You lose {each} on each: cost {cost}, price {price}",
   "money.low": "Only {percent}% margin: cost {cost}, price {price}",
   "money.marginsNone": "No item with a known cost is sold too cheaply.",
-  "money.noCost": "{n} items have no known cost.",
+  "money.noCost": "{n} {n|item has|items have} no known cost.",
   "money.aboveMrp": "Price {price} is above the printed MRP {mrp}",
   "money.setCost": "What did one cost?",
   "money.setCostHint": "For the {n} {unit} without a known cost. Look at an old bill. Don't guess.",
@@ -634,7 +637,7 @@ const en = {
   "delivery.error.signin": "Please sign in again.",
   "delivery.error.quantity": "Type how many, like 2.",
   "delivery.error.amount": "Type the amount in rupees, like 15 or 15.50.",
-  "delivery.error.tooMany": "Only {n} are due.",
+  "delivery.error.tooMany": "Only {n} {n|is|are} due.",
   "delivery.error.sold": "Some of these are already sold. Change the count in Stock instead.",
   "delivery.error.used": "This was already saved with other numbers. Reload the page.",
   "delivery.error.notSaved": "No answer came back. Press it again: it can never count twice.",
@@ -835,15 +838,15 @@ const en = {
   "setup.sellsAt": "Sells at {price}",
   "setup.guess": "Let AI guess the daily sale",
   "setup.guessing": "AI is guessing…",
-  "setup.guessed": "{n} guesses filled in. They are only guesses: correct them, then save.",
+  "setup.guessed": "{n} {n|guess|guesses} filled in. {n|It is only a guess: correct it|They are only guesses: correct them}, then save.",
   "setup.guessNone": "Every item already has a number.",
   "setup.save": "Save all",
-  "setup.saved": "Saved {n} items.",
+  "setup.saved": "Saved {n} {n|item|items}.",
   "setup.bad": "Check this number: {item}",
   "setup.empty": "Add items first.",
   "money.monthly": "Rent, salaries, electricity and other costs in a month (₹)",
   "money.real": "Real profit (estimate)",
-  "money.realHint": "Gross profit minus {costs} for {days} days of monthly costs and {lost} of goods thrown away.",
+  "money.realHint": "Gross profit minus {costs} for {days} {days|day|days} of monthly costs and {lost} of goods thrown away.",
   "money.realNeeds": "Type your monthly costs to see what is really left.",
   "cash.title": "Cash in the drawer today",
   "cash.opening": "Cash at the start",
@@ -865,7 +868,7 @@ const en = {
   "outlook.weather.none": "The weather could not be read right now.",
   "outlook.weather.city": "Add your city to use the weather",
   "outlook.source": "Weather: Open-Meteo.com",
-  "outlook.in": "{name}: {day}, in {days} days",
+  "outlook.in": "{name}: {day}, in {days} {days|day|days}",
   "outlook.now": "{name}: {day}",
   "outlook.moon": "The date can move by a day.",
   "outlook.have": "{n} left",
@@ -880,14 +883,14 @@ const en = {
   "outlook.otherDay": "First day",
   "outlook.otherAsk": "Ask AI",
   "outlook.badDay": "Type the name and choose the day.",
-  "outlook.runsOut": "{name}: lasts about {n} days",
+  "outlook.runsOut": "{name}: lasts about {n} {n|day|days}",
   "outlook.runsOutNow": "{name}: may finish today",
   "outlook.nothing": "Nothing will run out in the next few days, as far as your sales show.",
   "outlook.noHistory": "The app does not know your sales yet. Let AI make a first guess, and correct it.",
   "outlook.toPlan": "See what to buy",
-  "plan.needSetup": "To plan, the app needs a buying price and a daily sale for your items. {cost} have no price and {daily} have no daily sale.",
+  "plan.needSetup": "To plan, the app needs a buying price and a daily sale for your items. {cost} {cost|has|have} no price and {daily} {daily|has|have} no daily sale.",
   "plan.ownEvents": "My own events",
-  "setup.missingCost": "{n} items have no buying price, so their profit is not known.",
+  "setup.missingCost": "{n} {n|item has|items have} no buying price, so {n|its|their} profit is not known.",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -895,6 +898,11 @@ export type TranslationKey = keyof typeof en;
 // Every English key needs a Hindi one. A missing key fails the type check.
 const hi: Record<TranslationKey, string> = {
   "lang": "hi",
+
+  "title.customer": "एक ग्राहक",
+  "title.delivery": "एक डिलीवरी",
+  "title.item": "एक सामान की ख़रीद",
+  "title.passbook": "पासबुक",
 
   "auth.tagline": "अपना स्टॉक, उधार और बिक्री देखने के लिए साइन इन करें।",
   "auth.signIn": "साइन इन",
@@ -1037,12 +1045,8 @@ const hi: Record<TranslationKey, string> = {
 
   "landing.signIn": "साइन इन",
   "landing.createAccount": "खाता बनाएँ",
-  "landing.heroTitle": "आपकी किराना दुकान के लिए ऑपरेशन ऐप",
-  "landing.heroSubtitle": "स्टॉक, बिक्री और ग्राहकों का उधार - सब एक ही जगह, साथ में कुछ AI शॉर्टकट्स जो दोबारा टाइप करने की ज़रूरत को कम करते हैं।",
-  "landing.heroNote":
-    "यह सिर्फ़ एक चैटबॉट नहीं है - यह एक पूरा दुकान प्रबंधन ऐप है, और \"GPT\" उसकी कई सुविधाओं में से एक है: एक चैट असिस्टेंट जिससे आप अपने स्टॉक और ग्राहकों के बारे में पूछ सकते हैं।",
-  "landing.getStarted": "मुफ़्त में शुरू करें",
-  "landing.haveAccount": "मेरे पास पहले से खाता है",
+  "landing.heroTitle": "बिल, स्टॉक और उधार, एक ही ऐप में",
+  "landing.heroSubtitle": "बिल बनाएँ, स्टॉक देखें और जानें कि किस पर कितना उधार है, हिंदी या अंग्रेज़ी में।",
   "landing.builtFor": "भारतीय किराना दुकानों के लिए बनाया गया।",
   "landing.posText": "एक टैप में बिल बनाएँ, नकद, UPI या उधार लें, और PDF रसीद WhatsApp पर भेजें।",
   "landing.scanText": "सप्लायर के बिल की फ़ोटो लें - AI सामान, फ़्री पैक और दाम पढ़ता है, और स्टॉक में डालने से पहले आप आया हुआ माल गिन लेते हैं।",
@@ -1253,10 +1257,10 @@ const hi: Record<TranslationKey, string> = {
   "receive.counted": "आपने गिने",
   "receive.allCame": "सारे {n} आ गए",
   "receive.missing": "कम",
-  "receive.short": "{n} कम हैं। एक बार फिर गिनें।",
+  "receive.short": "{n} कम {n|है|हैं}। एक बार फिर गिनें।",
   "receive.extra": "बिल से {n} ज़्यादा।",
   "receive.matches": "बिल से मेल खाता है।",
-  "receive.badOnes": "{n} ख़राब निकले।",
+  "receive.badOnes": "{n} ख़राब {n|निकला|निकले}।",
   "receive.cost": "एक का ख़र्च {cost} पड़ा।",
   "receive.costShort": "एक का ख़र्च {cost} पड़ा। सारे {n} आते तो {full}।",
   "receive.costHigh": "यह आपके बेचने के दाम ({price}) से ज़्यादा है।",
@@ -1387,7 +1391,7 @@ const hi: Record<TranslationKey, string> = {
   "money.credit": "बिक चुके माल के लिए सप्लायर ने {amount} लौटाए। यह मुनाफ़े में है।",
   "money.blocked": "आपका पैसा कहाँ है",
   "money.inStock": "स्टॉक में, लागत के दाम पर",
-  "money.inStockUnknown": "{n} सामान इसमें नहीं हैं, क्योंकि उनकी लागत पता नहीं।",
+  "money.inStockUnknown": "{n} सामान इसमें नहीं {n|है|हैं}, क्योंकि {n|उसकी|उनकी} लागत पता नहीं।",
   "money.atSellingPrices": "बेचने के दाम पर स्टॉक",
   "money.sellingNote": "आज के दाम पर सब बिक जाए तो इतना आएगा। यह मुनाफ़ा नहीं है और ऊपर की रकम में नहीं जुड़ा है।",
   "money.inUdhaar": "ग्राहकों के पास, उधार में",
@@ -1482,14 +1486,14 @@ const hi: Record<TranslationKey, string> = {
   "delivery.howMany": "कितने",
   "delivery.howMuch": "कितने पैसे (₹)",
   "delivery.save": "सेव करें",
-  "delivery.didReplace": "{n} आ गए",
+  "delivery.didReplace": "{n} {n|आ गया|आ गए}",
   "delivery.didCredit": "{n} के {amount} वापस मिले",
-  "delivery.didClose": "{n} छोड़ दिए",
+  "delivery.didClose": "{n} {n|छोड़ दिया|छोड़ दिए}",
   "delivery.undone": "वापस लिया",
   "delivery.undo": "वापस लें",
   "delivery.undoTitle": "इसे वापस लें?",
-  "delivery.undoReplaced": "{n} फिर स्टॉक से निकलेंगे और सप्लायर से बाकी रहेंगे।",
-  "delivery.undoOther": "{n} फिर सप्लायर से बाकी रहेंगे।",
+  "delivery.undoReplaced": "{n} फिर स्टॉक से {n|निकलेगा|निकलेंगे} और सप्लायर से बाकी {n|रहेगा|रहेंगे}।",
+  "delivery.undoOther": "{n} फिर सप्लायर से बाकी {n|रहेगा|रहेंगे}।",
   "delivery.undoYes": "हाँ, वापस लें",
   "delivery.lineBill": "बिल में {expected}, गिने {counted}",
   "delivery.unitCost": "एक का {cost}",
@@ -1502,7 +1506,7 @@ const hi: Record<TranslationKey, string> = {
   "delivery.error.signin": "कृपया फिर से साइन इन करें।",
   "delivery.error.quantity": "कितने हैं लिखें, जैसे 2।",
   "delivery.error.amount": "रकम रुपये में लिखें, जैसे 15 या 15.50।",
-  "delivery.error.tooMany": "सिर्फ़ {n} बाकी हैं।",
+  "delivery.error.tooMany": "सिर्फ़ {n} बाकी {n|है|हैं}।",
   "delivery.error.sold": "इनमें से कुछ बिक चुके हैं। स्टॉक में गिनती बदलें।",
   "delivery.error.used": "यह दूसरे आँकड़ों के साथ सेव हो चुका है। पेज फिर खोलें।",
   "delivery.error.notSaved": "जवाब नहीं आया। फिर दबाएँ: दो बार नहीं गिना जाएगा।",
@@ -1703,10 +1707,10 @@ const hi: Record<TranslationKey, string> = {
   "setup.sellsAt": "बिकता है {price} में",
   "setup.guess": "AI से रोज़ की बिक्री का अंदाज़ा लें",
   "setup.guessing": "AI अंदाज़ा लगा रहा है…",
-  "setup.guessed": "{n} अंदाज़े भर दिए। ये सिर्फ़ अंदाज़े हैं: ठीक करें, फिर सेव करें।",
+  "setup.guessed": "{n} {n|अंदाज़ा भर दिया|अंदाज़े भर दिए}। {n|यह सिर्फ़ अंदाज़ा है|ये सिर्फ़ अंदाज़े हैं}: ठीक करें, फिर सेव करें।",
   "setup.guessNone": "हर सामान का आँकड़ा पहले से है।",
   "setup.save": "सब सेव करें",
-  "setup.saved": "{n} सामान सेव हुए।",
+  "setup.saved": "{n} सामान सेव {n|हुआ|हुए}।",
   "setup.bad": "यह आँकड़ा देखें: {item}",
   "setup.empty": "पहले सामान जोड़ें।",
   "money.monthly": "महीने का किराया, वेतन, बिजली और दूसरे ख़र्च (₹)",
@@ -1755,16 +1759,16 @@ const hi: Record<TranslationKey, string> = {
   "outlook.toPlan": "क्या मँगाना है देखें",
   "plan.needSetup": "सूची बनाने के लिए सामान का ख़रीद दाम और रोज़ की बिक्री चाहिए। {cost} का दाम और {daily} की बिक्री नहीं है।",
   "plan.ownEvents": "मेरे अपने मौक़े",
-  "setup.missingCost": "{n} सामान का ख़रीद दाम नहीं है, इसलिए उनका मुनाफ़ा पता नहीं।",
+  "setup.missingCost": "{n} सामान का ख़रीद दाम नहीं है, इसलिए {n|उसका|उनका} मुनाफ़ा पता नहीं।",
 };
 
 const dictionaries: Record<Locale, Record<TranslationKey, string>> = { en, hi };
 
 export type Translate = (key: TranslationKey, values?: Record<string, string | number>) => string;
 
-/** Text for a key, with {name}-style gaps filled in. */
+/** Text for a key, with its gaps filled in. */
 export function translate(locale: Locale, key: TranslationKey, values: Record<string, string | number> = {}): string {
-  return dictionaries[locale][key].replace(/\{(\w+)\}/g, (gap, name: string) => String(values[name] ?? gap));
+  return fill(dictionaries[locale][key], values);
 }
 
 export function isLocale(value: unknown): value is Locale {

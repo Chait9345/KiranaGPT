@@ -205,3 +205,19 @@ test("no code that iPhones before iOS 16.4 cannot read: one such line stops the 
   const root = new URL("../../src/", import.meta.url);
   for (const file of (await readdir(root, { recursive: true })).filter((f) => /\.tsx?$/.test(f))) assert.ok(!/\(\?<[=!]/.test(await readFile(new URL(file, root), "utf8")), file);
 });
+
+test("one is one: singular words in English and Hindi, and no text is left with a gap", async () => {
+  const { translate } = await import("../../src/lib/i18n/dictionary.ts"), { sayIn, agentWords } = await import("../../src/lib/agent-words.ts"), { fill } = await import("../../src/lib/i18n/fill.ts");
+  assert.equal(translate("en", "setup.missingCost", { n: 1 }), "1 item has no buying price, so its profit is not known.");
+  assert.equal(translate("en", "setup.missingCost", { n: 2 }), "2 items have no buying price, so their profit is not known.");
+  assert.equal(translate("en", "outlook.runsOut", { name: "Milk", n: 1 }), "Milk: lasts about 1 day");
+  assert.equal(translate("hi", "money.inStockUnknown", { n: 1 }), "1 सामान इसमें नहीं है, क्योंकि उसकी लागत पता नहीं।");
+  assert.equal(translate("hi", "money.inStockUnknown", { n: 3 }), "3 सामान इसमें नहीं हैं, क्योंकि उनकी लागत पता नहीं।");
+  assert.equal(sayIn("english")("moneyUnknown", { n: 1 }), "1 item is not counted, because its cost is not known.");
+  assert.equal(sayIn("hinglish")("moneyUnknown", { n: 2 }), "2 saamaan ismein nahi gine gaye, kyunki unki laagat pata nahi.");
+  for (const [value, word] of [[1, "day"], ["1", "day"], ["1 kg", "day"], [0, "days"], [11, "days"], [1.5, "days"], ["1.5 kg", "days"], ["1,000", "days"], [undefined, "days"]]) assert.equal(fill("{n|day|days}", { n: value }), word, String(value));
+  assert.equal(fill("{a} and {b}", { a: "x" }), "x and {b}");
+  const { readFileSync } = await import("node:fs");
+  const all = [readFileSync(new URL("../../src/lib/i18n/dictionary.ts", import.meta.url), "utf8"), JSON.stringify(agentWords)].join();
+  for (const [gap] of all.matchAll(/\{\w+\|[^}]*\}/g)) assert.match(gap, /^\{\w+\|[^|]+\|[^|]+\}$/);
+});

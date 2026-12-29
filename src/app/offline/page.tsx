@@ -1,6 +1,6 @@
 import { ReloadWhenOnline } from "./ReloadWhenOnline";
 
-export const metadata = { title: "Offline · KiranaGPT" };
+export const metadata = { title: "Offline · इंटरनेट नहीं है" };
 
 // Shown by the service worker without a connection. Both languages, because it
 // is stored before we know which one the owner uses. No shop data.

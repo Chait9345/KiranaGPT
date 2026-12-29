@@ -4,10 +4,12 @@ import { redirect } from "next/navigation";
 import { InventoryClient } from "@/components/features/InventoryClient";
 import { InventoryQuickAdd } from "@/components/features/InventoryQuickAdd";
 import { headButton, PageHead } from "@/components/ui/page-head";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { readStock } from "@/lib/shop-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+
+export const generateMetadata = pageTitle("nav.stock");
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const supabase = await createSupabaseServerClient();

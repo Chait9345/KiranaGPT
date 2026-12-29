@@ -6,8 +6,10 @@ import { secondaryButton } from "@/components/ui/button-styles";
 import { FormError, inputClass } from "@/components/ui/field";
 import { PageHead } from "@/components/ui/page-head";
 import { billFields, toSavedBill } from "@/lib/bills";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("bill.list");
 
 const SIZE = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;

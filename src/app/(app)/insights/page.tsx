@@ -12,7 +12,7 @@ import type { AiCall } from "@/lib/ai";
 import { logAi } from "@/lib/ai-access";
 import { pickWithAi } from "@/lib/dimaag-ai";
 import type { Translate } from "@/lib/i18n/dictionary";
-import { getLocale, getTranslate } from "@/lib/i18n/server";
+import { getLocale, getTranslate, pageTitle } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
 import { whatsappLink, whatsappNumber } from "@/lib/phone";
 import { readShopNow } from "@/lib/read-todo";
@@ -22,6 +22,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { istDay, istDayStart } from "@/lib/time";
 import { firstOnes, todoRow, type ToDo, type ToDoRow } from "@/lib/todo";
 import { cn } from "@/lib/utils";
+
+export const generateMetadata = pageTitle("nav.dimaagAi");
 
 export const runtime = "nodejs";
 

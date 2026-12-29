@@ -2,6 +2,38 @@
 
 What was built for Bharat AI Launchpad 2027, by date. Work before 24 December 2026 is the starting point (commit `b7cf53f`, 23 August 2026).
 
+## A clearer layout, 29 December 2026
+
+The look, the prices and the way stock, udhaar, profit and the forecast are worked out are the same.
+
+**Everywhere**
+- One name for each screen and action, in English and Hindi. The menu is in groups, and every screen has the same header.
+- The + button is in the top bar, so it no longer covers anything.
+- The new names also work by voice. The old ones still do.
+- The browser tab says which page is open, in the chosen language, and never names a customer.
+- "1 item" and "1 day" are written correctly.
+
+**Sell**
+- On a phone the bar at the bottom has the total, View cart, Cash and UPI. The first tap asks, the second saves, and a quick double tap does not count.
+- "Sale saved" and problems show where the eyes are, and screen readers say them.
+
+**Home**
+- New sale and today's numbers come first and fit on the first screen. Then a smaller picture of the shop, Needs you, a short forecast and the latest five bills.
+- Stock at selling prices is now on Profit and money, and the number of customers who owe is on Udhaar.
+
+**Dimaag AI, and Profit and money**
+- Dimaag AI starts with what to do first, then one line for yesterday's sales.
+- Profit and money starts with the profit. Long explanations open with "How is this worked out?". Warnings always show.
+- No longer shown: the number of bills in the last 7 days, and their sales split into cash and UPI.
+
+**Front page**
+- A shorter text, with "Try the demo shop" first. The language can be changed on sign-in, sign-up and the demo page.
+
+**For developers**
+- The service worker is off in `npm run dev`, where it kept serving old code.
+
+Not yet seen: a real phone, a real screen reader, and the live database and AI.
+
 ## Microphone and scanner on the iPhone, 26 December 2026
 
 - The microphone works without the browser's speech service: the app records the sentence and the server turns it into text. A blocked microphone is explained.

@@ -2,9 +2,11 @@ import { redirect } from "next/navigation";
 
 import { ShopForm } from "@/components/features/ShopForm";
 import { PageHead } from "@/components/ui/page-head";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { readShop } from "@/lib/shop";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("shop.title");
 
 export default async function SettingsPage() {
   const t = await getTranslate();

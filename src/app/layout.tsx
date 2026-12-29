@@ -9,7 +9,7 @@ import { WelcomeOverlay } from "@/components/shell/WelcomeOverlay";
 import { getLocale } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
-  title: "KiranaGPT",
+  title: { default: "KiranaGPT", template: "%s · KiranaGPT" },
   description: "AI-powered OS for Indian small retailers",
   manifest: "/manifest.json",
   icons: {

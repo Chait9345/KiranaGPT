@@ -5,8 +5,10 @@ import { DemoButton } from "@/components/features/DemoButton";
 import { DoorPage } from "@/components/shop/DoorPage";
 import { primaryButton } from "@/components/ui/button-styles";
 import { FormError } from "@/components/ui/field";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("demo.title");
 
 /** A link to share: anyone can try the app here without signing up. */
 export default async function DemoPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

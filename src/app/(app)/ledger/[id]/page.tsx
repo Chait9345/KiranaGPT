@@ -4,13 +4,15 @@ import { CustomerActions } from "@/components/features/CustomerActions";
 import { KhataList } from "@/components/features/KhataList";
 import { FormError } from "@/components/ui/field";
 import { PageHead } from "@/components/ui/page-head";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { readKhata } from "@/lib/khata";
 import { rupees } from "@/lib/money";
 import { maskedPhone } from "@/lib/phone";
 import { isId } from "@/lib/ids";
 import { readShop } from "@/lib/shop";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("title.customer");
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

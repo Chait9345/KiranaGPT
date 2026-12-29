@@ -1,4 +1,6 @@
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, pageTitle } from "@/lib/i18n/server";
+
+export const generateMetadata = pageTitle("title.passbook");
 
 // Customer passbooks used to read the database without a login. The security
 // rules rightly block that, so the page always showed "₹ 0", which is worse than

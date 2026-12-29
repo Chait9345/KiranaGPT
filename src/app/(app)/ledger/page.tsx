@@ -7,12 +7,14 @@ import { ShopPicture } from "@/components/shop/ShopPicture";
 import { secondaryButton } from "@/components/ui/button-styles";
 import { PageHead } from "@/components/ui/page-head";
 import { FormError } from "@/components/ui/field";
-import { getTranslate } from "@/lib/i18n/server";
+import { getTranslate, pageTitle } from "@/lib/i18n/server";
 import { rupees } from "@/lib/money";
 import { maskedPhone } from "@/lib/phone";
 import { readCustomers } from "@/lib/shop-data";
 import { creditFacts } from "@/lib/shop-facts";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const generateMetadata = pageTitle("ledger.title");
 
 export default async function LedgerPage() {
   const db = await createSupabaseServerClient();
