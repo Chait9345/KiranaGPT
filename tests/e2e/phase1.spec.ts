@@ -89,11 +89,17 @@ test.describe("screens that read sales", () => {
       ($1, (select id from public.khatabook where customer_name = 'Asha Sample'), '[{"item_name":"Rice","quantity":1,"amount":90}]', 90, 'pending', now())`, [a]);
   });
 
-  test("Dimaag shows today's real sales, and the AI gets only the jobs it may choose from", async ({ page }) => {
+  test("Home shows today's real sales, Dimaag yesterday's, and the AI gets only the jobs it may choose from", async ({ page }) => {
     await sql("update public.inventory set stock_level = 2 where item_name = 'Soap'");
-    await signIn(page, "audit", "/insights");
+    await sql(`insert into public.transactions (owner_id, items, total_amount, payment_status, payment_method, created_at) values
+      ($1, '[]', 30, 'paid', 'cash', now() - interval '1 day'), ($1, '[]', 45, 'paid', 'upi', now() - interval '1 day'), ($1, '[]', 700, 'paid', 'cash', now() - interval '2 days')`, [users.audit.id]);
+    const [{ id }] = await sql<{ id: string }>("insert into public.transactions (owner_id, items, total_amount, payment_status, created_at) values ($1, '[]', 500, 'paid', now() - interval '1 day') returning id", [users.audit.id]);
+    await sql("insert into public.bill_cancellations (bill_id, owner_id) values ($1, $2)", [id, users.audit.id]);
+    await signIn(page, "audit");
+    await expect(page.getByText("Cash ₹50 · UPI ₹0 · Udhaar ₹90")).toBeVisible();
+    await page.goto("/insights");
     await expect(page.getByRole("heading", { name: "Order Soap" })).toBeVisible();
-    await expect(page.getByText("Cash ₹50 · UPI ₹0 · Udhaar ₹90").first()).toBeVisible();
+    await expect(page.getByText("Yesterday's sales: ₹75 · Bills: 2 · Cash ₹30 · UPI ₹45 · Udhaar ₹0")).toBeVisible(); // not today's, older or cancelled ones
     const calls = await bench<Array<{ ai?: { messages: Array<{ content: string }> } }>>("calls");
     const facts = calls.flatMap((c) => c.ai?.messages.map((m) => m.content) ?? []).at(-1);
     expect(facts).toContain('"job":"Order Soap"');

@@ -74,8 +74,16 @@ test("UPI is kept apart from cash, and cancelled bills leave every total", async
   await pay(page, "Cash");
   await expect(saved(page)).toContainText("Bill 2");
   expect(await bills()).toEqual([{ no: 1, total: 25, method: "upi" }, { no: 2, total: 24, method: "cash" }]);
-  await page.goto("/insights");
-  await expect(page.getByText("Cash ₹24 · UPI ₹25 · Udhaar ₹0")).toHaveCount(2); // today, and the last 7 days
+  const totals = async (today: string, sales: string, received: string) => {
+    await page.goto("/dashboard");
+    await expect(page.getByText(today)).toHaveCount(1);
+    await page.goto("/money?days=week");
+    const part = (name: string) => page.getByRole("heading", { name, exact: true }).locator("..");
+    await expect(part("Sales").getByText(sales, { exact: true })).toBeVisible();
+    await expect(part("Sales").getByText("Sold on udhaar: ₹0")).toBeVisible();
+    await expect(part("Money received").getByText(received, { exact: true })).toBeVisible();
+  };
+  await totals("Cash ₹24 · UPI ₹25 · Udhaar ₹0", "₹49", "Cash ₹24 · UPI ₹25");
 
   await page.goto("/bills?no=1");
   await page.getByRole("link", { name: /Bill 1/ }).click();
@@ -84,8 +92,7 @@ test("UPI is kept apart from cash, and cancelled bills leave every total", async
   await expect(page.getByRole("article").getByText("Cancelled")).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel this bill" })).toHaveCount(0);
   expect(await stockOf("Soap", 25)).toBe(6);
-  await page.goto("/insights");
-  await expect(page.getByText("Cash ₹24 · UPI ₹0 · Udhaar ₹0")).toHaveCount(2);
+  await totals("Cash ₹24 · UPI ₹0 · Udhaar ₹0", "₹24", "Cash ₹24 · UPI ₹0");
 });
 
 test("a lost answer: when the connection is back, the app finds the saved bill by itself", async ({ page }) => {
